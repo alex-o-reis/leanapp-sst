@@ -1,0 +1,2724 @@
+[
+  {
+    "id": "01",
+    "title": "DOCUMENTAÇÃO OBRA",
+    "reference_score": "10.00",
+    "items": [
+      {
+        "id": "01-001",
+        "text": "PGR - PROGRAMA DE GERENCIAMENTO DE RISCOS",
+        "weight": 2
+      },
+      {
+        "id": "01-002",
+        "text": "PCMSO - PROGRAMA DE CONTROLE MEDICO E SAÚDE OCUPACIONAL",
+        "weight": 2
+      },
+      {
+        "id": "01-003",
+        "text": "INVENTARIO DE RISCO - TERCEIROS",
+        "weight": 2
+      },
+      {
+        "id": "01-004",
+        "text": "SCPO - SISTEMA DE COMUNICAÇÃO PREVIA DE INCIO DE OBRAS",
+        "weight": 2
+      },
+      {
+        "id": "01-005",
+        "text": "LIVRO DE INSPEÇÃO DO MINISTERIO DOTRABALHO",
+        "weight": 2
+      },
+      {
+        "id": "01-006",
+        "text": "PROJETOS ANEXOS AO PGR -INSTALAÇÕES ELETRICAS TEMPORARIAS/CANTEIRO DE OBRAS/ PROTEÇÕES COLETIVAS/ MAQUINAS E EQUIPAMENTOS",
+        "weight": 2
+      },
+      {
+        "id": "01-007",
+        "text": "ART´S - PROJETOS/LAUDOS/MAQUINAS E EQUIPAMENTOS/ ENTRE OUTROS",
+        "weight": 2
+      },
+      {
+        "id": "01-008",
+        "text": "LAUDOS - ATERRAMENTO/ MAQUINAS/ EQUIPAMENTOS/ ENTRE OUTROS/DETETIZAÇÃO E DESRATILIZAÇÃO",
+        "weight": 2
+      },
+      {
+        "id": "01-009",
+        "text": "PT - PERMISSÃO DE TRABALHO",
+        "weight": 2
+      },
+      {
+        "id": "01-010",
+        "text": "APR - ANALISE PRELIMINAR DE RISCO",
+        "weight": 2
+      },
+      {
+        "id": "01-011",
+        "text": "DEDETIZAÇÃO E DESRATIZAÇÃO",
+        "weight": 2
+      }
+    ]
+  },
+  {
+    "id": "02",
+    "title": "DOCUMENTAÇÃO DE LIBERAÇÃO",
+    "reference_score": "10.00",
+    "items": [
+      {
+        "id": "02-001",
+        "text": "CHECK LIST DE MAQUINAS E EQUIPAMENTOS",
+        "weight": 1
+      },
+      {
+        "id": "02-002",
+        "text": "LAUDO DE INSALUBRIDADE",
+        "weight": 1
+      },
+      {
+        "id": "02-003",
+        "text": "LAUDO DE PERICULOSIDADE",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "03",
+    "title": "DOCUMENTAÇÃO COLABORADOR",
+    "reference_score": "10.00",
+    "items": [
+      {
+        "id": "03-001",
+        "text": "ASO - ATESTADO DE SAÚDE OCUPACIONAL",
+        "weight": 1
+      },
+      {
+        "id": "03-002",
+        "text": "FICHA DE REGISTRO",
+        "weight": 1
+      },
+      {
+        "id": "03-003",
+        "text": "CTPS - CARTEIRA DE TRABALHO E PREVIDENCIA SOCIAL",
+        "weight": 1
+      },
+      {
+        "id": "03-004",
+        "text": "OS- ORDEM DE SERVIÇO POR FUNÇÃO",
+        "weight": 1
+      },
+      {
+        "id": "03-005",
+        "text": "FICHA DE ENNTREGA DE EPI -EQUIPAMENTO DE PROTEÇÃO INDIVIDUAL - NR-06",
+        "weight": 1
+      },
+      {
+        "id": "03-006",
+        "text": "CERTIFICADO DE TREINAMENTO DE NR-18 (SEGURANÇA E SAÚDE NO TRABALHO NA INDUSTRIA DA CONSTRUÇÃO CIVIL)",
+        "weight": 1
+      },
+      {
+        "id": "03-007",
+        "text": "CERTIFICADO DE TREINAMENTO DE NR-10 (SEGURANÇA EM INSTALAÇÕES E SERVIÇOS EM ELETRICIDADE)",
+        "weight": 1
+      },
+      {
+        "id": "03-008",
+        "text": "CERTIFICADO DE QUALIFICAÇÃO - ELETRICISTAS/ OPERADOR DE MAQUINAS E EQUIPAMENTOS/ SOLDADOR/ ENTRE OUTROS",
+        "weight": 1
+      },
+      {
+        "id": "03-009",
+        "text": "CERTIFICADO DE TREINAMANTO DE NR-12 (MAQUINAS E EQUIPAMENTOS)",
+        "weight": 1
+      },
+      {
+        "id": "03-010",
+        "text": "CERTIFICADO DE TREINAMENTO DE NR-35 (TRABALHO EM ALTURA)",
+        "weight": 1
+      },
+      {
+        "id": "03-011",
+        "text": "CERTIFICADO DE TREINAMENTO DE NR-18 (CADEIRA SUSPENSA / BALANCIM)",
+        "weight": 1
+      },
+      {
+        "id": "03-012",
+        "text": "CERTIFICADO DE CAPACITAÇÃO DIVERSOS",
+        "weight": 1
+      },
+      {
+        "id": "03-013",
+        "text": "AVALIAÇÃO DE NR-35 (TRABALHO EM ALTURA)",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "04",
+    "title": "CONTAINER",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "04-001",
+        "text": "POSSUI 2 OU MAIS ABERTURAS PARA CIRCULAÇÃO DE AR",
+        "weight": 1
+      },
+      {
+        "id": "04-002",
+        "text": "PÉ DIREITO MÍNIMO DE 2,40M",
+        "weight": 1
+      },
+      {
+        "id": "04-003",
+        "text": "PISO E COBERTURA EM PERFEITO ESTADO DE CONSERVAÇÃO?",
+        "weight": 1
+      },
+      {
+        "id": "04-004",
+        "text": "MEIO DE VENTILAÇÃO QUE GARANTA CONFORTO TERMICO",
+        "weight": 1
+      },
+      {
+        "id": "04-005",
+        "text": "ATERRAMENTO",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "05",
+    "title": "LOCALIZAÇÃO AREA DE VIVENCIA",
+    "reference_score": "10.00",
+    "items": [
+      {
+        "id": "05-001",
+        "text": "DESLOCAMENTO DO LOCAL DE TRABALHO ATÉ A AREA DE VIVENCIA MENOR QUE 150 METROS",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "06",
+    "title": "VESTIARIO",
+    "reference_score": "10.00",
+    "items": [
+      {
+        "id": "06-001",
+        "text": "BANCOS EM NUMERO SUFICIENTES COM LARGURA DE 30CM",
+        "weight": 1
+      },
+      {
+        "id": "06-002",
+        "text": "VENTILAÇÃO E ILUMINAÇÃO - NATURAL OU FORÇADA",
+        "weight": 1
+      },
+      {
+        "id": "06-003",
+        "text": "PISOS E PAREDES DE MATERIAL IMPERMEAVEL E LAVAVEL",
+        "weight": 1
+      },
+      {
+        "id": "06-004",
+        "text": "MANTIDO EM BOAS CONDIÇÕES DE CONSERVAÇÃO, HIGIENE E LIMPEZA",
+        "weight": 1
+      },
+      {
+        "id": "06-005",
+        "text": "TOALHEIRO PARA SECAGEM DAS TOALHAS",
+        "weight": 1
+      },
+      {
+        "id": "06-006",
+        "text": "ARMÁRIOS COM TRANCA/CADEADO E BOM ESTADO",
+        "weight": 1
+      },
+      {
+        "id": "06-007",
+        "text": "ARMÁRIOS INDIVIDUAIS SIMPLES E/OU DUPLOS COM SISTEMA DE TRANCAMENTO",
+        "weight": 1
+      },
+      {
+        "id": "06-008",
+        "text": "SINALIZAÇÕES EM GERAL",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "07",
+    "title": "CHUVEIRO",
+    "reference_score": "10.00",
+    "items": [
+      {
+        "id": "07-001",
+        "text": "POSSUIR ATERRAMENTO",
+        "weight": 1
+      },
+      {
+        "id": "07-002",
+        "text": "CONDIÇÕES DE CONSERVAÇÃO, HIGIENE E LIMPEZA",
+        "weight": 1
+      },
+      {
+        "id": "07-003",
+        "text": "CHUVEIROS (1 PARA CADA 10) COLABORADORES OU FRAÇÃO",
+        "weight": 1
+      },
+      {
+        "id": "07-004",
+        "text": "POSSUIR DIMENSÕES NO MINIMO DE 0,80 (OITENTA CENTIMETROS) POR 0,80 (OITENTA CENTIMETROS)",
+        "weight": 1
+      },
+      {
+        "id": "07-005",
+        "text": "PISO DE MATERIAL IMPERMEAVEL E LAVAVEL",
+        "weight": 1
+      },
+      {
+        "id": "07-006",
+        "text": "PORTA COM SISTEMA DE TRANCA",
+        "weight": 1
+      },
+      {
+        "id": "07-007",
+        "text": "ESTRADOS",
+        "weight": 1
+      },
+      {
+        "id": "07-008",
+        "text": "SUPORTE PARA SABONETE",
+        "weight": 1
+      },
+      {
+        "id": "07-009",
+        "text": "CABIDEIROS PARA COLOCAÇÃO DE TOALHAS",
+        "weight": 1
+      },
+      {
+        "id": "07-010",
+        "text": "INSTALAÇÕES ELETRICAS DE ACORDO COM PROJETO",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "08",
+    "title": "INSTALAÇÕES SANITARIAS",
+    "reference_score": "10.00",
+    "items": [
+      {
+        "id": "08-001",
+        "text": "MICTORIO (1 PARA CADA 20) 0,60 CM COM DIVISORIA OU 0,80 SEM DIVISORIA OU INDIVIDUAL",
+        "weight": 1
+      },
+      {
+        "id": "08-002",
+        "text": "MATERIAL IMPERMEÁVEL",
+        "weight": 1
+      },
+      {
+        "id": "08-003",
+        "text": "BACIA SANITARIA (SINFONADA) COM ASSENTO E TAMPA",
+        "weight": 1
+      },
+      {
+        "id": "08-004",
+        "text": "DIVISÓRIAS COM ALTURA QUE MANTENHAM SEU INTERIOR INDEVASSÁVEL COM VÃO INFERIOR QUE FACILITE A LIMPEZA E A VENTILAÇÃO",
+        "weight": 1
+      },
+      {
+        "id": "08-005",
+        "text": "PORTAS INDEPENDENTES, PROVIDAS DE FECHO QUE IMPEÇAM O DEVASSAMENTO",
+        "weight": 1
+      },
+      {
+        "id": "08-006",
+        "text": "LIXEIRAS (EM CASO DE BANHEIRO FEMININO POSSUIR TAMPA)",
+        "weight": 1
+      },
+      {
+        "id": "08-007",
+        "text": "FORNECIMENTO DE PAPEL HIGIÊNICO",
+        "weight": 1
+      },
+      {
+        "id": "08-008",
+        "text": "SER LIGADO À REDE GERAL DE ESGOTOS OU À FOSSA SÉPTICA",
+        "weight": 1
+      },
+      {
+        "id": "08-009",
+        "text": "LAVATÓRIO INDIVIDUAL OU COLETIVO, TIPO CALHA (1 PARA CADA 20) A CADA 0,60 CM",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "09",
+    "title": "REFEITORIO",
+    "reference_score": "10.00",
+    "items": [
+      {
+        "id": "09-001",
+        "text": "MARMITEIROS TIPO ESTUFA (ATERRADO)",
+        "weight": 1
+      },
+      {
+        "id": "09-002",
+        "text": "VENTILADORES OU ABERTURAS QUE GARANTAM CONFORTO TERMICO",
+        "weight": 1
+      },
+      {
+        "id": "09-003",
+        "text": "MESAS COM TAMPO E/OU MATERIAL LAVÁVEL",
+        "weight": 1
+      },
+      {
+        "id": "09-004",
+        "text": "MATERIAL OU DISPOSITIVO PARA A LIMPEZA, ENXUGO OU SECAGEM DAS MÃOS",
+        "weight": 1
+      },
+      {
+        "id": "09-005",
+        "text": "DETERGENTE PARA LAVAGEM DOS UTENSILIOS",
+        "weight": 1
+      },
+      {
+        "id": "09-006",
+        "text": "PIA PARA LAVAGEM DE UTENSILIOS",
+        "weight": 1
+      },
+      {
+        "id": "09-007",
+        "text": "CESTO DE LIXO COM TAMPA",
+        "weight": 1
+      },
+      {
+        "id": "09-008",
+        "text": "BEBEDOUROS (DIMENSIONAMENTO, HIGIENIZADO E ATERRADO)",
+        "weight": 1
+      },
+      {
+        "id": "09-009",
+        "text": "MEIO DE RECREAÇÃO E LOCAL PARA DESCANSO",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "10",
+    "title": "PADARIA",
+    "reference_score": "10.00",
+    "items": [
+      {
+        "id": "10-001",
+        "text": "OS FUNCIONÁRIOS DEVEM TER OS CABELOS PRESOS E COBERTOS POR TOUCAS OU REDES",
+        "weight": 1
+      },
+      {
+        "id": "10-002",
+        "text": "AS UNHAS DEVEM ESTAR CURTAS E SEM ESMALTE OU BASE, NÃO É PERMITIDO O USO DE JOIAS E MAQUIAGEM DURANTE A MANIPULAÇÃO DE ALIMENTOS.",
+        "weight": 1
+      },
+      {
+        "id": "10-003",
+        "text": "OS EQUIPAMENTOS DEVEM ESTAR ALINHADOS ÀS NORMAS DE SEGURANÇA.",
+        "weight": 1
+      },
+      {
+        "id": "10-004",
+        "text": "O AMBIENTE DEVE SER LIMPO, ORGANIZADO, COM BOA ILUMINAÇÃO E VENTILAÇÃO",
+        "weight": 1
+      },
+      {
+        "id": "10-005",
+        "text": "O AMBIENTE DEVE TER ESGOTO OU FOSSA SÉPTICA E CAIXAS DE GORDURA",
+        "weight": 1
+      },
+      {
+        "id": "10-006",
+        "text": "AS CAIXAS DE GORDURA DEVEM ESTAR LONGE DA ÁREA DE MANIPULAÇÃO DOS ALIMENTOS",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "11",
+    "title": "EPI´S",
+    "reference_score": "10.00",
+    "items": [
+      {
+        "id": "11-001",
+        "text": "VERIFICAR A UTILIZAÇÃO, CONDIÇÃO, CONSERVAÇÃO DOS EQUIPAMENTOS DE PROTEÇÃO INDIVIDUAL E ACESSÓRIOS DE ACORDO COM CADA ATIVIDADE",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "12",
+    "title": "CONTROLE DE ACESSO (PORTARIA)",
+    "reference_score": "10.00",
+    "items": [
+      {
+        "id": "12-001",
+        "text": "INSTALAÇÃO DE CATRACA DE CONTROLE DE ACESSO DE COLABORADORES E VISITANTES",
+        "weight": 1
+      },
+      {
+        "id": "12-002",
+        "text": "CONTROLE DE ENTRADA E SAÍDA DE CAMINHÕES E MATERIAIS",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "13",
+    "title": "GERAL - USO DE UNIFORME",
+    "reference_score": "5.00",
+    "items": [
+      {
+        "id": "13-001",
+        "text": "VERIFICAR O FORNECIMENTO, UTILIZAÇÃO E CONSERVAÇÃO DOS UNIFORMES (CALÇA E CAMISA) DE TODOS OS COLABORADORES QUE PRESTA SERVIÇO NOS CANTEIROS DE OBRA",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "14",
+    "title": "CPA",
+    "reference_score": "10.00",
+    "items": [
+      {
+        "id": "14-001",
+        "text": "CALENDARIO ANUAL DAS REUNIÕES",
+        "weight": 1
+      },
+      {
+        "id": "14-002",
+        "text": "ATA DE REUNIÃO",
+        "weight": 1
+      },
+      {
+        "id": "14-003",
+        "text": "CURSO DE DESIGNADO",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "15",
+    "title": "EMERGENCIA",
+    "reference_score": "10.00",
+    "items": [
+      {
+        "id": "15-001",
+        "text": "PLANO DE ATENDIMENTO DE EMERGENCIA",
+        "weight": 1
+      },
+      {
+        "id": "15-002",
+        "text": "KIT DE PRIMEIROS SOCORROS",
+        "weight": 1
+      },
+      {
+        "id": "15-003",
+        "text": "SINALIZAÇÃO DE EMERGENCIA",
+        "weight": 1
+      },
+      {
+        "id": "15-004",
+        "text": "ILUMINAÇÃO DE EMERGENCIA",
+        "weight": 1
+      },
+      {
+        "id": "15-005",
+        "text": "SINAL SONORO",
+        "weight": 1
+      },
+      {
+        "id": "15-006",
+        "text": "PONTO DE ENCONTRO",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "16",
+    "title": "PROTEÇÃO CONTRA INCENDIO",
+    "reference_score": "10.00",
+    "items": [
+      {
+        "id": "16-001",
+        "text": "DIMENSIONAMENTO OBRIGATÓRIO (ENGENHARIA, REFEITÓRIO, ALMOXARIFADO, VESTIÁRIO, QUADRO DE DISTRIBUIÇÃO, PORTARIA, MÁQUINAS E EQUIPAMENTOS)",
+        "weight": 1
+      },
+      {
+        "id": "16-002",
+        "text": "DEVE EXISTIR UM LAYOUT ATUALIZADO INCLUINDO O DIMENSIONAMENTO DOS EXTINTORES, O MESMO DEVE SER ANEXADO AO PGR.",
+        "weight": 1
+      },
+      {
+        "id": "16-003",
+        "text": "CONTROLE DE EXTINTORES MENSAL",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "17",
+    "title": "DEMOLIÇÃO",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "17-001",
+        "text": "ACESSOS ADEQUADOS (RAMPAS, ESCADAS E PLATAFORMAS DE TRABALHO)",
+        "weight": 1
+      },
+      {
+        "id": "17-002",
+        "text": "PROJETO DE ESCORAMENTO",
+        "weight": 1
+      },
+      {
+        "id": "17-003",
+        "text": "PROTEÇÃO CONTRA QUEDAS DE ALTURA (GUARDA-CORPO)",
+        "weight": 1
+      },
+      {
+        "id": "17-004",
+        "text": "CONTROLE DE POEIRA",
+        "weight": 1
+      },
+      {
+        "id": "17-005",
+        "text": "DISPOSIÇÃO DOS MATERIAIS RETIRADOS",
+        "weight": 1
+      },
+      {
+        "id": "17-006",
+        "text": "TRÂNSITO DE VEICULOS E PESSOAS",
+        "weight": 1
+      },
+      {
+        "id": "17-007",
+        "text": "PROTEÇÃO PARA OS VIZINHOS",
+        "weight": 1
+      },
+      {
+        "id": "17-008",
+        "text": "AMBIENTE PREPARADO, ISOLADO, SINALIZADO E SEGURO",
+        "weight": 1
+      },
+      {
+        "id": "17-009",
+        "text": "PLANO DE DEMOLIÇÃO CONTEMPLANDO PROCEDIMENTO / PLANO DE EMERGÊNCIA E EVACUAÇÃO DA ÁREA",
+        "weight": 1
+      },
+      {
+        "id": "17-010",
+        "text": "INTERFERÊNCIAS (REDES DE ELÉTRICA, ÁGUA / ESGOTO / TELEFONIA)",
+        "weight": 1
+      },
+      {
+        "id": "17-011",
+        "text": "ABERTURAS DE PISO",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "18",
+    "title": "ESCAVAÇÃO E FUNDAÇÃO",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "18-001",
+        "text": "LIVRO DE ANOTAÇÕES DO ENGENHEIRO RESP. PELA FUNDAÇÃO",
+        "weight": 1
+      },
+      {
+        "id": "18-002",
+        "text": "ESCAVAÇÃO SUPERIOR A 1,25M, ATENDE A NR-18",
+        "weight": 1
+      },
+      {
+        "id": "18-003",
+        "text": "TALUDES ESTÁVEIS",
+        "weight": 1
+      },
+      {
+        "id": "18-004",
+        "text": "COBERUTRA CONTRA INTEMPÉRIES",
+        "weight": 1
+      },
+      {
+        "id": "18-005",
+        "text": "ACESSO ADEQUADOS / SINALIZAÇÕES DE SEGURANÇA",
+        "weight": 1
+      },
+      {
+        "id": "18-006",
+        "text": "PROTEÇÕES EM GERAL",
+        "weight": 1
+      },
+      {
+        "id": "18-007",
+        "text": "BORDAS DA ESCAVAÇÃO LIVRES DE MATERIAL NO MINIMO 1 METRO",
+        "weight": 1
+      },
+      {
+        "id": "18-008",
+        "text": "MEDIDAS DE PROTEÇÃO CONTRA RISCOS EM CABOS ELÉTRICOS, TUBULAÇÕES DE ÁGUA, ESGOTO, GÁS E OUTROS.",
+        "weight": 1
+      },
+      {
+        "id": "18-009",
+        "text": "ESCORAMENTO",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "19",
+    "title": "TUBULÃO",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "19-001",
+        "text": "PROFUNDIDADE MENOR QUE 15M",
+        "weight": 2
+      },
+      {
+        "id": "19-002",
+        "text": "ENCAMISAMENTO EM TODA A SUA EXTENSÃO",
+        "weight": 2
+      },
+      {
+        "id": "19-003",
+        "text": "SONDAGEM OU ESTUDO GEOTÉCNICO LOCAL, PARA PROFUNDIDADE SUPERIOR A 3 M",
+        "weight": 2
+      },
+      {
+        "id": "19-004",
+        "text": "POSSUIR DIÂMETRO MÍNIMO DE 0,9 M",
+        "weight": 2
+      },
+      {
+        "id": "19-005",
+        "text": "PLANO DE RESGATE E REMOÇÃO",
+        "weight": 2
+      },
+      {
+        "id": "19-006",
+        "text": "SARILHO, PROJETADO POR PROFISSIONAL LEGALMENTE HABILITADO, FIXADO NO TERRENO, FABRICADO EM MATERIAL RESISTENTE E COM RODAPÉ DE 0,2 M (VINTE CENTÍMETROS) EM SUA BASE, DIMENSIONADO CONFORME A CARGA E APOIADO COM, NO MÍNIMO, 0,5 M (CINQUENTA CENTÍMETROS) DE AFASTAMENTO EM RELAÇÃO À BORDA DO TUBULÃO;",
+        "weight": 2
+      },
+      {
+        "id": "19-008",
+        "text": "SER DOTADO DE SISTEMA DE SEGURANÇA COM TRAVAMENTO;",
+        "weight": 2
+      },
+      {
+        "id": "19-009",
+        "text": "POSSUIR DUPLA TRAVA DE SEGURANÇA NO SARILHO, SENDO UMA DE CADA LADO;",
+        "weight": 2
+      },
+      {
+        "id": "19-010",
+        "text": "POSSUIR CORDA DE CABO DE FIBRA SINTÉTICA QUE ATENDA ÀS RECOMENDAÇÕES DO ANEXO II DESTA NR",
+        "weight": 2
+      },
+      {
+        "id": "19-011",
+        "text": "UTILIZAR CORDA DE SUSTENTAÇÃO DO BALDE COM COMPRIMENTO DE MODO QUE HAJA, EM QUALQUER POSIÇÃO DE TRABALHO, NO MÍNIMO 6 (SEIS) VOLTAS SOBRE O TAMBOR",
+        "weight": 2
+      },
+      {
+        "id": "19-012",
+        "text": "TER GANCHO COM TRAVA DE SEGURANÇA NA EXTREMIDADE DA CORDA DO BALDE",
+        "weight": 2
+      },
+      {
+        "id": "19-013",
+        "text": "DEPOSITAR MATERIAIS LONGE DA BORDA DO TUBULÃO, COM DISTÂNCIA DETERMINADA PELO ESTUDO GEOTÉCNICO;",
+        "weight": 2
+      },
+      {
+        "id": "19-014",
+        "text": "TER COBERTURA QUANDO O SERVIÇO FOR EXECUTADO A CÉU ABERTO",
+        "weight": 2
+      },
+      {
+        "id": "19-015",
+        "text": "ISOLAR, SINALIZAR E FECHAR OS POÇOS NOS INTERVALOS E NO TÉRMINO DA JORNADA DE TRABALHO",
+        "weight": 2
+      },
+      {
+        "id": "19-016",
+        "text": "IMPEDIR O TRÂNSITO DE VEÍCULOS NOS LOCAIS DE TRABALHO",
+        "weight": 2
+      },
+      {
+        "id": "19-017",
+        "text": "UTILIZAR ILUMINAÇÃO BLINDADA E À PROVA DE EXPLOSÃO",
+        "weight": 2
+      }
+    ]
+  },
+  {
+    "id": "20",
+    "title": "MINI PÁ CARREGADEIRA/MINI CARREGADEIRA",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "20-001",
+        "text": "MANUAL DE INSTRUÇÕES E MANUTENÇÃO DO EQUIPAMENTO, EXPEDIDO PELO FABRICANTE EM PORTUGUÊS. CASO O MANUAL DO EQUIPAMENTO TENHA SIDO EXTRAVIADO O PROPRIETÁRIO PODERÁ APRESENTAR UM MANUAL CONTENDO TODOS OS RISCOS OPERACIONAIS E SUAS MEDIDAS, ESSE DOCUMENTO DEVE SER CONFECCIONADO POR PROFISSIONAL LEGALMENTE HABILITADO",
+        "weight": 1
+      },
+      {
+        "id": "20-002",
+        "text": "LAUDO DE INTEGRIDADE DO EQUIPAMENTO E ART (DEVE DESCREVER O MODELO DO EQUIPAMENTO E SUAS FERRAMENTAS DE ENCAIXE",
+        "weight": 1
+      },
+      {
+        "id": "20-003",
+        "text": "HABILITAÇÃO DO OPERADOR",
+        "weight": 1
+      },
+      {
+        "id": "20-004",
+        "text": "LIVRO DE MANUTENÇÃO",
+        "weight": 1
+      },
+      {
+        "id": "20-005",
+        "text": "EQUIPAMENTO CABINADO E COM AR-CONDICIONADO",
+        "weight": 1
+      },
+      {
+        "id": "20-006",
+        "text": "ALARME SONORO DE RÉ/LUZES DE RÉ/EXTINTOR",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "21",
+    "title": "RETROESCAVADEIRA/ROLOCOMPRESSOR/TRATOR TIPO DUMPER/TRATOR ESTEIRA/ROLO PÉ DE CARNEIRO/PAVIMENTADORA/MOTO NIVELADORA",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "21-001",
+        "text": "MANUAL DE INSTRUÇÕES E MANUTENÇÃO DO EQUIPAMENTO, EXPEDIDO PELO FABRICANTE EM PORTUGUÊS. CASO O MANUAL DO EQUIPAMENTO TENHA SIDO EXTRAVIADO O PROPRIETÁRIO PODERÁ APRESENTAR UM MANUAL CONTENDO TODOS OS RISCOS OPERACIONAIS E SUAS MEDIDAS, ESSE DOCUMENTO DEVE SER CONFECCIONADO POR PROFISSIONAL LEGALMENTE HABILITADO",
+        "weight": 1
+      },
+      {
+        "id": "21-002",
+        "text": "LAUDO DE INTEGRIDADE DO EQUIPAMENTO E ART (DEVE DESCREVER O MODELO DO EQUIPAMENTO E SUAS FERRAMENTAS DE ENCAIXE",
+        "weight": 1
+      },
+      {
+        "id": "21-003",
+        "text": "HABILITAÇÃO DO OPERADOR",
+        "weight": 1
+      },
+      {
+        "id": "21-004",
+        "text": "LIVRO DE MANUTENÇÃO",
+        "weight": 1
+      },
+      {
+        "id": "21-005",
+        "text": "EQUIPAMENTO CABINADO E COM AR-CONDICIONADO",
+        "weight": 1
+      },
+      {
+        "id": "21-006",
+        "text": "ALARME SONORO DE RÉ/LUZES DE RÉ/EXTINTOR",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "22",
+    "title": "BATE ESTACA",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "22-001",
+        "text": "MANUAL DE INSTRUÇÕES E MANUTENÇÃO DO EQUIPAMENTO, EXPEDIDO PELO FABRICANTE EM PORTUGUÊS. CASO O MANUAL DO EQUIPAMENTO TENHA SIDO EXTRAVIADO O PROPRIETÁRIO PODERÁ APRESENTAR UM MANUAL CONTENDO TODOS OS RISCOS OPERACIONAIS E SUAS MEDIDAS, ESSE DOCUMENTO DEVE SER CONFECCIONADO POR PROFISSIONAL LEGALMENTE HABILITADO",
+        "weight": 1
+      },
+      {
+        "id": "22-002",
+        "text": "LAUDO DE INTEGRIDADE DO EQUIPAMENTO E ART",
+        "weight": 1
+      },
+      {
+        "id": "22-003",
+        "text": "IDENTIFICAÇÃO DO OPERADOR",
+        "weight": 1
+      },
+      {
+        "id": "22-004",
+        "text": "CRONOGRAMA DE MANUTENÇÃO",
+        "weight": 1
+      },
+      {
+        "id": "22-005",
+        "text": "LIVRO DE MANUTENÇÕES REALIZADAS",
+        "weight": 1
+      },
+      {
+        "id": "22-006",
+        "text": "PROJETO E ART DE FABRICAÇÃO",
+        "weight": 1
+      },
+      {
+        "id": "22-007",
+        "text": "PROTEÇÕES DAS PARTES MÓVEIS E CABOS TENSIONADOS (POLIAS, CABOS ETC.)",
+        "weight": 1
+      },
+      {
+        "id": "22-008",
+        "text": "BOTÃO DE EMERGÊNCIA (BLOCK STOP)",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "23",
+    "title": "PERFURATRIZ/HELICE CONTINUA/ESTACA HELICE",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "23-001",
+        "text": "MANUAL DE INSTRUÇÕES E MANUTENÇÃO DO EQUIPAMENTO, EXPEDIDO PELO FABRICANTE EM PORTUGUÊS. CASO O MANUAL DO EQUIPAMENTO TENHA SIDO EXTRAVIADO O PROPRIETÁRIO PODERÁ APRESENTAR UM MANUAL CONTENDO TODOS OS RISCOS OPERACIONAIS E SUAS MEDIDAS, ESSE DOCUMENTO DEVE SER CONFECCIONADO POR PROFISSIONAL LEGALMENTE HABILITADO",
+        "weight": 1
+      },
+      {
+        "id": "23-002",
+        "text": "LAUDO DE INTEGRIDADE DO EQUIPAMENTO E ART",
+        "weight": 1
+      },
+      {
+        "id": "23-003",
+        "text": "IDENTIFICAÇÃO DO OPERADOR",
+        "weight": 1
+      },
+      {
+        "id": "23-004",
+        "text": "CRONOGRAMA DE MANUTENÇÃO",
+        "weight": 1
+      },
+      {
+        "id": "23-005",
+        "text": "LIVRO DE MANUTENÇÕES REALIZADAS",
+        "weight": 1
+      },
+      {
+        "id": "23-006",
+        "text": "PROJETO E ART DE FABRICAÇÃO",
+        "weight": 1
+      },
+      {
+        "id": "23-007",
+        "text": "PROTEÇÕES DAS PARTES MÓVEIS E CABOS TENSIONADOS (POLIAS, CABOS ETC.)",
+        "weight": 1
+      },
+      {
+        "id": "23-008",
+        "text": "BOTÃO DE EMERGÊNCIA (BLOCK STOP)",
+        "weight": 1
+      },
+      {
+        "id": "23-009",
+        "text": "VERIFICAÇÃO DOS SENSORES DE SEGURANÇA",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "24",
+    "title": "PERFURATRIZ/TIRANTE",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "24-001",
+        "text": "LAUDO DE INTEGRIDADE DO EQUIPAMENTO E ART",
+        "weight": 1
+      },
+      {
+        "id": "24-002",
+        "text": "IDENTIFICAÇÃO DO OPERADOR",
+        "weight": 1
+      },
+      {
+        "id": "24-003",
+        "text": "CRONOGRAMA DE MANUTENÇÃO",
+        "weight": 1
+      },
+      {
+        "id": "24-004",
+        "text": "LIVRO DE MANUTENÇÕES REALIZADAS",
+        "weight": 1
+      },
+      {
+        "id": "24-005",
+        "text": "PROJETO E ART DE FABRICAÇÃO",
+        "weight": 1
+      },
+      {
+        "id": "24-006",
+        "text": "PROTEÇÕES DAS PARTES MÓVEIS E CABOS TENSIONADOS (POLIAS, CABOS ETC.)",
+        "weight": 1
+      },
+      {
+        "id": "24-007",
+        "text": "BOTÃO DE EMERGÊNCIA (BLOCK STOP)",
+        "weight": 1
+      },
+      {
+        "id": "24-008",
+        "text": "VERIFICAÇÃO DOS SENSORES DE SEGURANÇA",
+        "weight": 1
+      },
+      {
+        "id": "24-009",
+        "text": "MANUAL DE INSTRUÇÕES E MANUTENÇÃO DO EQUIPAMENTO, EXPEDIDO PELO FABRICANTE EM PORTUGUÊS",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "25",
+    "title": "CAMINHÃO BOMBA DE CONCRETO",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "25-001",
+        "text": "VAZAMENTOS NAS MANGUEIRAS, RUÍDOS, TUBULAÇÃO, ENGASTES, BORRACHAS DE VEDAÇÃO, CALÇO NAS RODAS, SINALIZAÇÃO",
+        "weight": 1
+      },
+      {
+        "id": "25-002",
+        "text": "TUBULAÇÃO DE CONCRETO DEVE SER INSTALADA DE FORMA SEGURA A AEDIFICAÇÃO",
+        "weight": 1
+      },
+      {
+        "id": "25-003",
+        "text": "CONDIÇÕES DOS MANGOTES BORRACHAS DE VEDAÇÃO E PRESILHAS",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "26",
+    "title": "CAMINHÃO BETONEIRA",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "26-001",
+        "text": "PROTEÇÃO DAS PARTES MÓVEIS, CALÇO DAS RODAS E SINALIZAÇÃO",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "27",
+    "title": "ARMAÇÃO",
+    "reference_score": "10.00",
+    "items": [
+      {
+        "id": "27-001",
+        "text": "MESA ESTAVEL",
+        "weight": 1
+      },
+      {
+        "id": "27-002",
+        "text": "COBERTURA ADEQUADA",
+        "weight": 1
+      },
+      {
+        "id": "27-003",
+        "text": "ILUMINAÇÃO PROTEGIDA CONTRA PROJEÇÃO DE PARTICULAS",
+        "weight": 1
+      },
+      {
+        "id": "27-004",
+        "text": "PROTEÇÃO DE VERGALHÕES",
+        "weight": 1
+      },
+      {
+        "id": "27-005",
+        "text": "ARMAZENADOS FORA DE LOCAL DE ACESSO, IDENTIFICADOS E ELEVADOS DO PISO",
+        "weight": 1
+      },
+      {
+        "id": "27-006",
+        "text": "A MÁQUINA DE CORTE DE VERGALHÕES DE AÇO EM OBRA DEVE POSSUIR PROTEÇÕES DE SUAS PARTES DE TRANSMISSÕES, COIFA PROTETORA DO DISCO",
+        "weight": 1
+      },
+      {
+        "id": "27-007",
+        "text": "PLACAS DE SINALIZAÇÃO DE SEGURANÇA E PLACA COM IDENTIFICAÇÃO DOS OPERADORES TREINADOS",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "28",
+    "title": "CARPINTARIA",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "28-001",
+        "text": "MESA ESTAVEL",
+        "weight": 1
+      },
+      {
+        "id": "28-002",
+        "text": "COBERTURA ADEQUADA",
+        "weight": 1
+      },
+      {
+        "id": "28-003",
+        "text": "ILUMINAÇÃO PROTEGIDA CONTRA PROJEÇÃO DE PARTICULAS",
+        "weight": 1
+      },
+      {
+        "id": "28-004",
+        "text": "ARMAZENADOS FORA DE LOCAL DE ACESSO, IDENTIFICADOS E ELEVADOS DO PISO",
+        "weight": 1
+      },
+      {
+        "id": "28-005",
+        "text": "PLACAS DE SINALIZAÇÃO DE SEGURANÇA E PLACA COM IDENTIFICAÇÃO DOS OPERADORES TREINADOS",
+        "weight": 1
+      },
+      {
+        "id": "28-006",
+        "text": "MAQUINA DE CORTE COM LAMINA EM BOM ESTADO, PROTEÇÃO ADEQUADA, COIFA RETRATIL CONFORME.",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "29",
+    "title": "FORMA - MONTAGEM",
+    "reference_score": "5.00",
+    "items": [
+      {
+        "id": "29-001",
+        "text": "POSTE DE ANCORAGEM DA LINHA DE VIDA INSTALADO CONFORME PROJETO",
+        "weight": 1
+      },
+      {
+        "id": "29-002",
+        "text": "POSTE DE ANCORAGEM DA LINHA INSTALADO E FIXADO DE FORMA SEGURA A EDIFICAÇÃO",
+        "weight": 1
+      },
+      {
+        "id": "29-003",
+        "text": "TRAVA QUEDAS RETRATIL INSTALADO AO POSTE DE ANCORAGEM COM FITA DE ANCORAGEM E MOSQUETÃO",
+        "weight": 1
+      },
+      {
+        "id": "29-004",
+        "text": "TRAVA QUEDAS RETRATIL, FITA DE ANCORAGEM E MOSQUETÃO EM PERFEITO ESTADO DE CONSERVAÇÃO PARA USO",
+        "weight": 1
+      },
+      {
+        "id": "29-005",
+        "text": "INSTALAÇÃO DE PROTEÇÃO DE PERIFERIA PRE CONCRETAGEM ANTES DO INCIO DAS ATIVIDADES NA LAJE ESTA CONFORME PROJETO",
+        "weight": 1
+      },
+      {
+        "id": "29-006",
+        "text": "INSTALAÇÃO DE PROTEÇÃO DE ESCADA PRE CONCRETAGEM ANTES DO INCIO DAS ATIVIDADES NA LAJE ESTA CONFORME PROJETO",
+        "weight": 1
+      },
+      {
+        "id": "29-007",
+        "text": "INSTALAÇÃO DO ASSOALHO DO PISO DO ELEVADOR ANTES DO INCIO DOS SERVIÇOS SOBRE A LAJE",
+        "weight": 1
+      },
+      {
+        "id": "29-008",
+        "text": "INSTALAÇÃO DAS PROTEÇÕES DE ABERTURAS DE PISO (SHAFT) ANTES DO INCIO DOS SERVIÇOS SOBRE A LAJE",
+        "weight": 1
+      },
+      {
+        "id": "29-009",
+        "text": "INSTALAÇÃO, MONTAGEM E ASCENSÃO DA PLATAFORMA DE TRABALHO LADO EXTERNO DA TORRE ESTACONFORME PROJETO",
+        "weight": 1
+      },
+      {
+        "id": "29-010",
+        "text": "SUPORTE, PISO E GUARDA CORPO DA PLATAFORMA DE TRABALHO ESTÃO INSTALADOS E MONTADOS DE FORMA SEGURA",
+        "weight": 1
+      },
+      {
+        "id": "29-011",
+        "text": "INSTALAÇÃO, MONTAGEM E ASCENSÃO DA PLATAFORMA DE TRABALHO DENTRO DA CAIXA DO POÇO DO ELEVADOR ESTA CONFORME PROJETO",
+        "weight": 1
+      },
+      {
+        "id": "29-012",
+        "text": "BANCOS UTILIZADOS PARA MONTAGEM DA FORMA ESTAO EM PERFEITO ESTADO DE CONSERÇÃO PARA USO",
+        "weight": 1
+      },
+      {
+        "id": "29-013",
+        "text": "SUPORTE E PISO DA PLATAFORMA DE TRABALHO DENTRO DA CAIXA DO POÇO DO ELEVADOR ESTÃO INSTALADOS E MONTADOS DE FORMA SEGURA",
+        "weight": 1
+      },
+      {
+        "id": "29-014",
+        "text": "POSSUI ILUMINAÇÃO ADEQUADA ANTES DO INCIO DOS SERVIÇOS DE CONCRETAGEM",
+        "weight": 1
+      },
+      {
+        "id": "29-015",
+        "text": "POSSUI SINALIZAÇÃO DE SEGURANÇA COM OS RISCOS E IDENTIFICAÇÃO DOS COLABORADORES AUTORIZADOS A REALIZAREM ATIVIDADES SOBRE AS PLATAFORMAS DE TRABALHO EXTERNA E DA CAIXA DO POÇO DO ELEVADOR",
+        "weight": 1
+      },
+      {
+        "id": "29-016",
+        "text": "TUBULAÇÃO DE CONCRETO ESTA INSTALADA DE FORMA SEGURA A EDIFICAÇÃO, MANGOTE POSSUI TRAVAS DE PROTEÇÃO QUE IMPEÇA SUA ABERTURA",
+        "weight": 1
+      },
+      {
+        "id": "29-017",
+        "text": "ESTRUTURA ENCAIXADA E PARAFUSADA (CAPELA)",
+        "weight": 1
+      },
+      {
+        "id": "29-018",
+        "text": "MADEIRITE E TELAELETROSOLDADA EM BOM ESTADO DE CONSERVAÇÃO PARA O TELHADO E BEM FIXADA NA ESTRUTURA (CAPELA)",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "30",
+    "title": "FORMA - DESFORMA",
+    "reference_score": "0.00",
+    "items": [
+      {
+        "id": "30-001",
+        "text": "PROIBIDO O ACUMULO DE PEÇAS E MATERIAL SOBRE A PLATAFORMA DE TRABALHO DO LADO EXTERNO",
+        "weight": 1
+      },
+      {
+        "id": "30-002",
+        "text": "PROIBIDO O ACUMULO DE PEÇAS E MATERIAL SOBRE A PLATAFORMA DE TRABALHO DA CAIXA DO POÇO DO ELEVADOR",
+        "weight": 1
+      },
+      {
+        "id": "30-003",
+        "text": "PROIBIDO O ACUMULO DE PEÇAS E MATERIAL NOS CORREDORES E ESCADA DE ACESSO AS LAJES",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "31",
+    "title": "TORRE",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "31-001",
+        "text": "FECHAMENTO TOTAL DA CAIXA DOS POÇOS DOS ELEVADORES FIXADO DE FORMA SEGURA A EDIFICAÇÃO CONFORME PROJETO",
+        "weight": 1
+      },
+      {
+        "id": "31-002",
+        "text": "FECHAMENTO DAS ABERTURAS DE PISO (SHAFT) E PAREDE FIXADOS DE FORMA SEGURA A EDIFICAÇÃO CONFORME PROJETO",
+        "weight": 1
+      },
+      {
+        "id": "31-003",
+        "text": "FECHAMENTO DAS ABERTURAS DE FINAL DE CORREDOR FIXADAS DE FORMA SEGURA A EDIFICAÇÃO CONFORME PROJETO",
+        "weight": 1
+      },
+      {
+        "id": "31-004",
+        "text": "NA REALIZAÇÃO DE SERVIÇOS ACIMA DA ALTURA DO PEITORIAL DE JANELA EXTISTE PROTEÇÃO INSTALADA DE FORMA SEGURA A EDIFICAÇÃO CONFORME PROJETO",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "32",
+    "title": "ENTORNO DA TORRE",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "32-001",
+        "text": "INSTALAÇÃO, SINALIZAÇÃO E IDENTIFICAÇÃO DE CAMINHO SEGURO DE ACESSO A OBRA NO ENTORNO DA TORRE AFASTADO DO LOCAL DE RISCO DE QUEDA DE MATERIAL E OBJETOS",
+        "weight": 1
+      },
+      {
+        "id": "32-002",
+        "text": "INSTALAÇÃO DE FORMA SEGURA DA GALERIA DE ACESSO A TORRE COM MADEIRITE E TELA ELETROSOLDADA FIXADA SOBRE A ESTRUTURA",
+        "weight": 1
+      },
+      {
+        "id": "32-003",
+        "text": "INSTALAÇÃO DE PROTEÇÃO DE CALÇADA E VIZINHOS COM PROJETO E ART",
+        "weight": 1
+      },
+      {
+        "id": "32-004",
+        "text": "INSTALAÇÃO DE PLATAFORMA PRINCIPAL (BANDEJA) EM TODO PERIMETRO DA TORRE CONFORME PROJETO",
+        "weight": 1
+      },
+      {
+        "id": "32-005",
+        "text": "INSTALAÇÃO DE SISTEMA DE LINHA DE VIDA COM CABO DE AÇO PARA ANCORAGEM DO CINTO DE SEGURANÇA EM TODO PERIMETRO DA TORRE",
+        "weight": 1
+      },
+      {
+        "id": "32-006",
+        "text": "A PLATAFORMA PRINCIPAL (BANDEJA) DEVE ESTAR LIMPA E EM PERFEITO ESTADO DE CONSERVAÇÃO",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "33",
+    "title": "ESTRUTURA DE CONCRETO",
+    "reference_score": "0.00",
+    "items": [
+      {
+        "id": "33-001",
+        "text": "POSTE DE ANCORAGEM DA LINHA DE VIDA INSTALADO CONFORME PROJETO",
+        "weight": 1
+      },
+      {
+        "id": "33-002",
+        "text": "FECHAMENTO TOTAL DA CAIXA DOS POÇOS DOS ELEVADORES FIXADO DE FORMA SEGURA A EDIFICAÇÃO CONFORME PROJETO",
+        "weight": 1
+      },
+      {
+        "id": "33-003",
+        "text": "CABO DE AÇO DA LINHA DE VIDA FIXADO DE FORMA SEGURA AO POSTE",
+        "weight": 1
+      },
+      {
+        "id": "33-004",
+        "text": "INSTALAÇÃO DE PROTEÇÃO DE PERIFERIA PRE CONCRETAGEM ANTES DO INICIO DAS ATIVIDADES NA LAJE ESTA CONFORME PROJETO",
+        "weight": 1
+      },
+      {
+        "id": "33-005",
+        "text": "INSTALAÇÃO DE PROTEÇÃO DE PERIFERIA PÓS CONCRETAGEM ANTES DO INICIO DAS ATIVIDADES NA LAJE ESTA CONFORME PROJETO",
+        "weight": 1
+      },
+      {
+        "id": "33-006",
+        "text": "INSTALAÇÃO DE PROTEÇÃO PRE CONCRETAGEM DA CAIXA DO POÇO DO ELEVADOR ANTES DO INICIO DAS ATIVIDADES NA LAJE ESTA CONFORME PROJETO",
+        "weight": 1
+      },
+      {
+        "id": "33-007",
+        "text": "INSTALAÇÃO DE PROTEÇÃO CONTRA QUEDA DE MATERIAIS E PESSOAS NA ESCADA DEFINITIVA DA TORRE",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "34",
+    "title": "ALVENARIA",
+    "reference_score": "10.00",
+    "items": [
+      {
+        "id": "34-001",
+        "text": "INSTALAÇÃO DE SISTEMA DE LINHA DE VIDA COM CABO DE AÇO PARA ANCORAGEM DO CINTO DE SEGURANÇA EM TODO PERIMETRO DA TORRE",
+        "weight": 1
+      },
+      {
+        "id": "34-002",
+        "text": "UTILIZAÇÃO DE PLATAFORMAS DE TRABALHO E/OU BANCOS NA REALIZAÇÃO DOS SERVIÇOS DE ALVENARIA",
+        "weight": 1
+      },
+      {
+        "id": "34-003",
+        "text": "INSTALAÇÃO DE PROTEÇÃO NAS ABERTURAS DE PISO E PAREDE FIXADAS DE FORMA SEGURA A EDIFICAÇÃO",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "35",
+    "title": "FORMA (CASAS)",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "35-001",
+        "text": "INSTALAÇÃO DE PROTEÇÃO DE PERIFERIA PRE CONCRETAGEM ANTES DO INICIO DAS ATIVIDADES NA LAJE ESTA CONFORME PROJETO",
+        "weight": 1
+      },
+      {
+        "id": "35-002",
+        "text": "INSTALAÇÃO DE LINHA DE VIDA PARA MONTAGEM DA LAJE",
+        "weight": 1
+      },
+      {
+        "id": "35-003",
+        "text": "INSTALAÇÃO DE LINHA DE VIDA PARA MONTAGEM DO OITÃO CONFORME PROJETO",
+        "weight": 1
+      },
+      {
+        "id": "35-004",
+        "text": "INSTALAÇÃO DE LINHA DE VIDA PARA MONTAGEM DO TELHADO",
+        "weight": 1
+      },
+      {
+        "id": "35-005",
+        "text": "UTILIZAÇÃO DE ANDAIME E/OU PLATAFORMA DE TRABALHO PARA MONTAGEM DA FORMA DE FORMA SEGURA",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "36",
+    "title": "ALVENARIA ESTRUTURAL - FASE ESTRUTURA",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "36-001",
+        "text": "INSTALAÇÃO DE PROTEÇÃO DE PERIFERIA PRE CONCRETAGEM ANTES DO INCIO DAS ATIVIDADES NA LAJE ESTA CONFORME PROJETO",
+        "weight": 1
+      },
+      {
+        "id": "36-002",
+        "text": "INSTALAÇÃO DE PROTEÇÃO DE ESCADA PRE CONCRETAGEM ANTES DO INCIO DAS ATIVIDADES NA LAJE ESTA CONFORME PROJETO",
+        "weight": 1
+      },
+      {
+        "id": "36-003",
+        "text": "PROTEÇÃO DO POÇO DE ELEVADOR E INSTALÇÃO DE TELA ELETROSOLDADA PRÉ CONCRETAGEM",
+        "weight": 1
+      },
+      {
+        "id": "36-004",
+        "text": "SISTEMA DE LINHA DE VIDA COM POSTE",
+        "weight": 1
+      },
+      {
+        "id": "36-005",
+        "text": "PLATAFORMA PRINCIPAL (BANDEJA PRIMÁRIA)",
+        "weight": 1
+      },
+      {
+        "id": "36-006",
+        "text": "INSTALAÇÃO DE LINHA DE VIDA COM CABO DE 3/8 FIXADO SEGURA EDIFICAÇÃO PARA LIMPEZA E MANUTENÇÃO DA PLATAFORMA PRINCIPAL",
+        "weight": 1
+      },
+      {
+        "id": "36-007",
+        "text": "FECHAMENTO TOTAL DA CAIXA DO POÇO DO ELEVADOR, PÓS SERVIÇOS DE CONCRETAGEM",
+        "weight": 1
+      },
+      {
+        "id": "36-008",
+        "text": "INSTALAÇÃO DE ASSOALHO SOBRE A TELA ELETROSOLDADA NO BALANÇO DE TRÊS EM TRÊS PAVIMENTOS",
+        "weight": 1
+      },
+      {
+        "id": "36-009",
+        "text": "FECHAMENTOS DA ABERTURA DE PISO E PAREDE (SHAFT)",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "37",
+    "title": "ALVENARIA ESTRUTURAL - FASE ACABAMENTO",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "37-001",
+        "text": "PROTEÇÃO DE JANELA",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "38",
+    "title": "TELA DE FACHADA",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "38-001",
+        "text": "EM SITUAÇÃO DE EXPOSIÇÃO DE VIZINHOS, PEDESTRES E COLABORADORES A TELA DE FACHADA DEVERÁ SER INSTALADA E MANTIDA ATÉ CONCLUSÃO DO REVESTIMENTO EXTERNO (FACHADA). A TELA DE PROTEÇÃO DEVE TER MANUTENÇÃO PREVENTIVAS SEMPRE QUE NECESSÁRIO, NÃO PODENDO CONTER RASGOS E ABERTURAS EM SUA ESTRUTURA.",
+        "weight": 1
+      },
+      {
+        "id": "38-002",
+        "text": "DEVE SER COLOCADO NOS VEÍCULOS QUE ESTIVEREM ESTACIONADOS NA ÁREA DE PROJEÇÃO CAPAS INDUSTRIALIZADAS PARA PROTEÇÃO DOS MESMOS. PARA INSTALAÇÃO DA TELA FACHADEIRA DEVERÁ HAVER PROJETO DE INSTALAÇÃO QUE CONTEMPLE OS PONTOS DE FIXAÇÃO",
+        "weight": 1
+      },
+      {
+        "id": "38-003",
+        "text": "INSTALAÇÃO CONFORME PROJETO",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "39",
+    "title": "SLQA - SISTEMA LIMITADOR DE QUEDAS DE ALTURA",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "39-001",
+        "text": "INSTALADO CONFORME PROJETO, DEVE TER MANUTENÇÃO PREVENTIVAS SEMPRE QUE NECESSÁRIO",
+        "weight": 1
+      },
+      {
+        "id": "39-002",
+        "text": "OS POSTES ESTÃO FIXADOS DE FORMA SEGURA A ESTRUTURA E EM PERFEITO ESTADO DE CONSERVAÇÃO E USO",
+        "weight": 1
+      },
+      {
+        "id": "39-003",
+        "text": "O SISTEMA DE REDE E TELA MOSQUETEIRA ESTÃO EM PERFEITO ESTADO DE CONSERVAÇÃO E USO, NÃO PODENDO CONTER RASGOS E ABERTURAS EM SUA ESTRUTURA.",
+        "weight": 1
+      },
+      {
+        "id": "39-004",
+        "text": "AS PRESILHAS DE FIXAÇÃO ESTÃO FIXADAS DE FORMA SEGURA E EM PERFEITO ESTADO DE CONSERVAÇÃO E USO",
+        "weight": 1
+      },
+      {
+        "id": "39-005",
+        "text": "AS CORDAS DE AMARRAÇÃO ESTÃO FIXADAS DE FORMA SEGURA A ESTRUTURA E EM PERFEITO ESTADO DE CONSERVAÇÃO E USO",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "40",
+    "title": "ANDAIME SUSPENSO LEVE MANUAL/ELETRICO (BALANCIM)",
+    "reference_score": "10.00",
+    "items": [
+      {
+        "id": "40-001",
+        "text": "PROJETO E ART DE FABRICAÇÃO",
+        "weight": 1
+      },
+      {
+        "id": "40-002",
+        "text": "PROJETO E ART DE MONTAGEM E DESMONTAGEM DO BALANCIM",
+        "weight": 1
+      },
+      {
+        "id": "40-003",
+        "text": "PROGRAMA DE MANUTENÇÃO - CRONOGRAMA PRÉVIA DAS DATAS DAS MANUTENÇÕES PREVENTIVAS",
+        "weight": 1
+      },
+      {
+        "id": "40-004",
+        "text": "MANUAL DE OPERAÇÃO E MANUTENÇÃO (EXPEDIDO PELO FABRICANTE EM PORTUGUÊS)",
+        "weight": 1
+      },
+      {
+        "id": "40-005",
+        "text": "CERTIFICADO QUALIDADE / CONFORMIDADE (PARAFUSOS DE FIXAÇÃO, CABOS DE AÇO, GRAMPOS)",
+        "weight": 1
+      },
+      {
+        "id": "40-006",
+        "text": "MEMORIAL DE CÁLCULO ESTRUTURAL",
+        "weight": 1
+      },
+      {
+        "id": "40-007",
+        "text": "LAUDO TÉCNICO (ENSAIOS ESTÁTICOS E DINÂMICOS)",
+        "weight": 1
+      },
+      {
+        "id": "40-008",
+        "text": "LAUDO ELÉTRICO DO EQUIPAMENTO (CASO DE BALANCIM ELÉTRICO)",
+        "weight": 1
+      },
+      {
+        "id": "40-009",
+        "text": "TERMO DE LIBERAÇÃO PARA USO",
+        "weight": 1
+      },
+      {
+        "id": "40-010",
+        "text": "BOTÃO DE EMERGÊNCIA (BLOCK STOP)/DUPLA TRAVA DE SEGURANÇA",
+        "weight": 1
+      },
+      {
+        "id": "40-011",
+        "text": "PLACA DE IDENTIFICAÇÃO, ONDE CONSTE A CARGA MÁXIMA DE TRABALHO PERMITIDA, NUMERAÇÃO E OPERADOR",
+        "weight": 1
+      },
+      {
+        "id": "40-012",
+        "text": "EM CASO DE SUSTENTAÇÃO DE ANDAIMES SUSPENSOS EM PLATIBANDA OU BEIRAL DA EDIFICAÇÃO, ESSA DEVERÁ SER PRECEDIDA DE ESTUDOS DE VERIFICAÇÃO ESTRUTURAL SOB RESPONSABILIDADE DE UM PROFISSIONAL LEGALMENTE HABILITADO",
+        "weight": 1
+      },
+      {
+        "id": "40-013",
+        "text": "SE O EQUIPAMENTO POSSUIR MAIS DE 20 ANOS DE FABRICAÇÃO APRESENTAR LAUDO ESTRUTURAL E OPERACIONAL QUANTO À INTEGRIDADE ESTRUTURAL E ELETROMECÂNICA",
+        "weight": 1
+      },
+      {
+        "id": "40-014",
+        "text": "É PROIBIDA A FIXAÇÃO DE SISTEMAS DE SUSTENTAÇÃO DOS ANDAIMES POR MEIO DE SACOS COM AREIA, PEDRAS OU QUALQUER OUTRO MEIO SIMILAR",
+        "weight": 1
+      },
+      {
+        "id": "40-015",
+        "text": "CORDA DE POLIAMIDA 12MM EM BOM ESTADO DE CONSERVAÇÃO PARA USO, AMARRAÇÃO PARA ANCORAGEM UTILIZANDO NÓ 8",
+        "weight": 1
+      },
+      {
+        "id": "40-016",
+        "text": "SINALIZAÇÃO E ISOLAMENTO NO LOCAL DE MONTAGEM E DESCIDA DO BALANCIM",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "41",
+    "title": "CADEIRA SUSPENSA",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "41-001",
+        "text": "CORDA DE POLIAMIDA DE 12 MM ESTÁ PRESA NA ESTRUTURA RESISTENTE E INDEPENDENTE",
+        "weight": 1
+      },
+      {
+        "id": "41-002",
+        "text": "OS NÓS TIPO 8 DA CORDA ESTÃO ADEQUADOS E BEM AMARRADOS",
+        "weight": 1
+      },
+      {
+        "id": "41-003",
+        "text": "A CORDA POLIAMIDA 12MM ESTÁ DIMENSIONADA PARA CARGAS A SUSTENTAR",
+        "weight": 1
+      },
+      {
+        "id": "41-004",
+        "text": "O CABO DE AÇO ESTÁ DIMENSIONADO PARA CARGA A SUSTENTAR",
+        "weight": 1
+      },
+      {
+        "id": "41-005",
+        "text": "A CADEIRA SUSPENSA ESTÁ COM CARACTERES LEGIVEIS CONTENDO CNPJ, RAZÃO SOCIAL DO FABRICANTE E NÚMERO DE SÉRIE",
+        "weight": 1
+      },
+      {
+        "id": "41-006",
+        "text": "A CADEIRA SUSPENSA TIPO MANIVELA POSSUI DUPLA TRAVA DE SEGURANÇA",
+        "weight": 1
+      },
+      {
+        "id": "41-007",
+        "text": "A CADEIRA SUSPENSA TIPO MANUAL POSSUI TRAVA DE SEGURANÇA EM BOM ESTADO E CONSERVAÇÃO",
+        "weight": 1
+      },
+      {
+        "id": "41-008",
+        "text": "O BLOCK STOP (CADEIRA SUSPENSA TIPO MANIVELA) ESTÁ EM BOAS CONDIÇÕES",
+        "weight": 1
+      },
+      {
+        "id": "41-009",
+        "text": "AS INFORMAÇÕES SOBRE GIRO CORRETO NA PARTE EXTERNA DA CAIXA DE MANIVELA ESTÁ LEGIVEL",
+        "weight": 1
+      },
+      {
+        "id": "41-010",
+        "text": "EXISTE CABO GUIA PARA ANCORAGEM DO CINTO DE SEGURANÇA INDEPENDENTE",
+        "weight": 1
+      },
+      {
+        "id": "41-011",
+        "text": "A ÁREA DE TRABALHO CONTÉM ISOLAMENTO E ESTÁ ADEQUADA",
+        "weight": 1
+      },
+      {
+        "id": "41-012",
+        "text": "OS CABOS DE AÇO POSSUEM TRÊS CLIPES EM CADA EXTREMIDADE NO SENTIDO DO CABO CONTÍNUO",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "42",
+    "title": "SISTEMA DE ANCORAGEM",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "42-001",
+        "text": "NAS EDIFICAÇÕES COM ALTURA IGUAL OU SUPERIOR A 12 METROS, A PARTIR DO NÍVEL DO TÉRREO, DEVE SER INSTALADO DISPOSITIVO DE ANCORAGEM SPIQ",
+        "weight": 1
+      },
+      {
+        "id": "42-002",
+        "text": "INSTALADO CONFORME PROJETO",
+        "weight": 1
+      },
+      {
+        "id": "42-003",
+        "text": "DISPOSTOS A ATENDER TODO O PERIMETRO DA EDIFICAÇÃO, SUPORTAR CARGA DE TRABALHO DE NO MINIMO 1500KGF, CONSTAR NO PROJETO ESTRUTURAL DA EDIFICAÇÃO, SER CONSTITUIDO DE MATERIAL RESISTENTE A INTERPERIES, COMO AÇO INOXIDAVEL OU MATERIAL EQUIVALENTE",
+        "weight": 1
+      },
+      {
+        "id": "42-004",
+        "text": "DEVEM POSSUIR NA SUA ESTRUTURA DE FORMA INDELEVEL E BEM VISIVEL: RAZÃO SOCIAL E CNPJ DO FABRICANTE, MODELO OU CÓDIGO DO PRODUTO, NUMERO DE FABRICAÇÃO/SÉRIE, MATERIAL DO QUAL É CONSTITUIDO, NUMERO MAXIMO DE TRABALHADORES CONECTADOS SIMULTANEAMENTE E PICTOGRAMA",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "43",
+    "title": "ANDAIME MULTIDIRECIONAL",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "43-001",
+        "text": "MANUAL DE MONTAGEM, OPERAÇÃO E MANUTENÇÃO (EXPEDIDO PELO FABRICANTE EM PORTUGUÊS)",
+        "weight": 1
+      },
+      {
+        "id": "43-002",
+        "text": "PROJETO DE INSTALAÇÃO, MONTAGEM E DESMONTAGEM CONTEMPLANDO FIXAÇÃO OU ESTAIAMENTO DO EQUIPAMENTO ASSIM COMO OS PONTOS DE ANCORAGEM DE LINHA DE VIDA",
+        "weight": 1
+      },
+      {
+        "id": "43-003",
+        "text": "ART DO RESPONSÁVEL PELA FABRICAÇÃO DO EQUIPAMENTO",
+        "weight": 1
+      },
+      {
+        "id": "43-004",
+        "text": "ART DE PROJETO, INSTALAÇÃO, MONTAGEM, DESMONTAGEM E MANUTENÇÃO",
+        "weight": 1
+      },
+      {
+        "id": "43-005",
+        "text": "ANDAIME DEVE POSSUIR GUARDA CORPO, RODAPÉ, ESCADA DE ACESSO SEGURO, PISO DE FORRAÇÃO COMPLETA E TELA TAPFORT EM TODO PERIMETRO DO ANDAIME",
+        "weight": 1
+      },
+      {
+        "id": "43-006",
+        "text": "SAPATAS NIVELADAS E EM BOM ESTADO",
+        "weight": 1
+      },
+      {
+        "id": "43-007",
+        "text": "SINALIZAÇÃO DE SEGURANÇA E DE LIBERAÇÃO",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "44",
+    "title": "ANDAIME FACHADEIRO",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "44-001",
+        "text": "MANUAL DE MONTAGEM, OPERAÇÃO E MANUTENÇÃO (EXPEDIDO PELO FABRICANTE EM PORTUGUÊS)",
+        "weight": 1
+      },
+      {
+        "id": "44-002",
+        "text": "PROJETO DE INSTALAÇÃO, MONTAGEM E DESMONTAGEM CONTEMPLANDO FIXAÇÃO OU ESTAIAMENTO DO EQUIPAMENTO ASSIM COMO OS PONTOS DE ANCORAGEM DE LINHA DE VIDA",
+        "weight": 1
+      },
+      {
+        "id": "44-003",
+        "text": "ART DO RESPONSÁVEL PELA FABRICAÇÃO DO EQUIPAMENTO",
+        "weight": 1
+      },
+      {
+        "id": "44-004",
+        "text": "ART DE PROJETO, INSTALAÇÃO, MONTAGEM, DESMONTAGEM E MANUTENÇÃO",
+        "weight": 1
+      },
+      {
+        "id": "44-005",
+        "text": "ANDAIME DEVE POSSUIR GUARDA CORPO, RODAPÉ, ESCADA DE ACESSO SEGURO, PISO DE FORRAÇÃO COMPLETA E TELA TAPFORT EM TODO PERIMETRO DO ANDAIME",
+        "weight": 1
+      },
+      {
+        "id": "44-006",
+        "text": "SAPATAS NIVELADAS E EM BOM ESTADO",
+        "weight": 1
+      },
+      {
+        "id": "44-007",
+        "text": "SINALIZAÇÃO DE SEGURANÇA E DE LIBERAÇÃO",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "45",
+    "title": "ANDAIME SIMPLESMENTE APOIADO",
+    "reference_score": "10.00",
+    "items": [
+      {
+        "id": "45-001",
+        "text": "MANUAL DE MONTAGEM, OPERAÇÃO E MANUTENÇÃO (EXPEDIDO PELO FABRICANTE EM PORTUGUÊS)",
+        "weight": 1
+      },
+      {
+        "id": "45-002",
+        "text": "ART DO RESPONSÁVEL PELA FABRICAÇÃO DO EQUIPAMENTO",
+        "weight": 1
+      },
+      {
+        "id": "45-003",
+        "text": "ANDAIME DEVE POSSUIR GUARDA CORPO, RODAPÉ, ESCADA DE ACESSO SEGURO, PISO DE FORRAÇÃO COMPLETA E TELA TAPFORT EM TODO PERIMETRO DO ANDAIME",
+        "weight": 1
+      },
+      {
+        "id": "45-004",
+        "text": "SAPATAS NIVELADAS E EM BOM ESTADO",
+        "weight": 1
+      },
+      {
+        "id": "45-005",
+        "text": "SINALIZAÇÃO DE SEGURANÇA E DE LIBERAÇÃO",
+        "weight": 1
+      },
+      {
+        "id": "45-006",
+        "text": "PROJETO DE INSTALAÇÃO, MONTAGEM E DESMONTAGEM CONTEMPLANDO FIXAÇÃO OU ESTAIAMENTO DO EQUIPAMENTO, QUANDO ULTRAPASSAR A ALTURA SEGURA DE TRABALHO",
+        "weight": 1
+      },
+      {
+        "id": "45-007",
+        "text": "ART DE PROJETO, INSTALAÇÃO, MONTAGEM, DESMONTAGEM E MANUTENÇÃO, QUANDO ULTRAPASSAR A ALTURA SEGURA DE TRABALHO",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "46",
+    "title": "ELEVADOR DE OBRA",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "46-001",
+        "text": "MANUAL DE MONTAGEM, OPERAÇÃO E MANUTENÇÃO (EXPEDIDO PELO FABRICANTE EM PORTUGUÊS)",
+        "weight": 1
+      },
+      {
+        "id": "46-002",
+        "text": "ART DO RESPONSÁVEL PELA FABRICAÇÃO DO EQUIPAMENTO",
+        "weight": 1
+      },
+      {
+        "id": "46-003",
+        "text": "ART DE PROJETO, INSTALAÇÃO, MONTAGEM, DESMONTAGEM E MANUTENÇÃO",
+        "weight": 1
+      },
+      {
+        "id": "46-004",
+        "text": "MONTADO CONFORME PROJETO",
+        "weight": 1
+      },
+      {
+        "id": "46-005",
+        "text": "OPERADOR QUALIFICADO E HABILITADO",
+        "weight": 1
+      },
+      {
+        "id": "46-006",
+        "text": "POSSUIR ATERRAMENTO E LAUDO COM ART",
+        "weight": 1
+      },
+      {
+        "id": "46-007",
+        "text": "NAS CONSTRUÇÕES COM ALTURA IGUAL OU SUPERIOR A 24 METROS O ELEVADOR DEVERA SER INSTALADO A PARTIR DE 15 METROS DE DESLOCAMENTO",
+        "weight": 1
+      },
+      {
+        "id": "46-008",
+        "text": "INSTALAÇÃO DE REGUA OU MODO CEGO DE FIM DE CURSO",
+        "weight": 1
+      },
+      {
+        "id": "46-009",
+        "text": "CABINE COM DIVISORIA PARA MATERIAL E OPERADOR",
+        "weight": 1
+      },
+      {
+        "id": "46-010",
+        "text": "CHAVE DE PARTIDA E BLOQUEIO",
+        "weight": 1
+      },
+      {
+        "id": "46-011",
+        "text": "SISTEMA DE ABERTURA DE PORTA DE ELEVAÇÃO DA RAMPA",
+        "weight": 1
+      },
+      {
+        "id": "46-012",
+        "text": "CANCELA DE PROTEÇÃO EM TODOS OS PAVIMENTOS COM TRAVAMENTO",
+        "weight": 1
+      },
+      {
+        "id": "46-013",
+        "text": "SISTEMA DE TRAVAMENTO QUANDO HOUVER ABERTURA DE PORTAS E CANCELAS",
+        "weight": 1
+      },
+      {
+        "id": "46-014",
+        "text": "SISTEMA DE FRENAGEM PARA EMERGENCIAS",
+        "weight": 1
+      },
+      {
+        "id": "46-015",
+        "text": "MANUTENÇÃO PREVENTIVA MENSAL",
+        "weight": 1
+      },
+      {
+        "id": "46-016",
+        "text": "SISTEMA QUE IMPEÇA ATIVIDADE QUANDO ULTRAPASSAR O LIMITE DE CARGA MAXIMA",
+        "weight": 1
+      },
+      {
+        "id": "46-017",
+        "text": "TESTE DE FREIOS",
+        "weight": 1
+      },
+      {
+        "id": "46-018",
+        "text": "AS RAMPAS DE ACESSO A TORRE DO ELEVADOR DEVEM POSSUIR GUARDA CORPO, RODAPE, TELA, PISO RESISTENTE SEM ABERTURAS, SER FIXADO DE FORMA SEGURA A ESTRUTURA",
+        "weight": 1
+      },
+      {
+        "id": "46-019",
+        "text": "POSSUIR SINALIZAÇÃO DE SEGURANÇA E OPERADOR",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "47",
+    "title": "GUINDASTE",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "47-001",
+        "text": "PLANO DE RIGGING E ART",
+        "weight": 1
+      },
+      {
+        "id": "47-002",
+        "text": "SINALIZAÇÃO",
+        "weight": 1
+      },
+      {
+        "id": "47-003",
+        "text": "SISTEMA HIDRÁULICO, SISTEMA ELÉTRICO, CABOS DE AÇO, GANCHOS E TRAVAS, RODAS E PNEUS, ESTRUTURA DA LANÇA, PONTO DE FIXAÇÃO DO CABO DO MOITÃO, LUBRIFICAÇÃO, COMPONENTES DE DESGASTE",
+        "weight": 1
+      },
+      {
+        "id": "47-004",
+        "text": "O EQUIPAMENTO DEVE DISPOR DE LONA DE PROTEÇÃO PARA IÇAMENTO DE PALET`S DE BLOCOS ENTRE OUTROS , COMO TAMBÉM DAS CINTAS E PERNAS DE CABOS DE AÇO QUE DEVEM ESTAR EM BOM ESTADO, E OS ACESSÓRIOS DE IÇAMENTO TAIS COMO: CABOS, CINTAS , CAÇAMBAS , PLATAFORMAS, MANILHAS ...ETC. TODOS OS EQUIPAMENTOS DEVERÃO POSSUIR ART ESPECIFICA",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "48",
+    "title": "PEMT - PLATAFORMA ELEVATÓRIA MOVEL DE TRABALHO",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "48-001",
+        "text": "VERIFICAR SE OS MANUAIS DE OPERAÇÃO, SEGURANÇA E RESPONSABILIDADES ESTÃO COMPLETOS E LEGÍVEIS",
+        "weight": 1
+      },
+      {
+        "id": "48-002",
+        "text": "VERIFICAR SE OS ADESIVOS ESTÃO NOS DEVIDOS LUGARES E LEGÍVEIS, VERIFICAR SE HÁ VAZAMENTOS DE ÓLEO, FLUIDO HIDRÁULICO, REFRIGERANTE E DA BATERIA, VERIFICAR O NÍVEL DE CARGA DAS BATERIAS, VERIFICAR SE A PLATAFORMA ESTÁ LIMPA",
+        "weight": 1
+      },
+      {
+        "id": "48-003",
+        "text": "ANALISAR AS CONDIÇÕES CLIMÁTICAS, COMO CHUVA E VENTO, QUE PODEM INTENSIFICAR OS RISCOS, VERIFICAR SE A PEMT ESTÁ EM CONTATO COM FIOS ELÉTRICOS OU EQUIPAMENTOS ENERGIZADOS.",
+        "weight": 1
+      },
+      {
+        "id": "48-004",
+        "text": "LOCAL DE TRANSIÇÃO E TRABALHO DEVE ESTÁ ISOLADO E SINALIZADO",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "49",
+    "title": "EMPILHADEIRA / MANIPULADOR TELESCOPIO",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "49-001",
+        "text": "MANUAL DE OPERAÇÃO DO EQUIPAMENTO",
+        "weight": 1
+      },
+      {
+        "id": "49-002",
+        "text": "LIVRO DE REGISTRO DE MANUTENÇÃO",
+        "weight": 1
+      },
+      {
+        "id": "49-003",
+        "text": "VERIFICAÇÃO DE LUZES DO FREIO, LUZES DE ESTACIONAMENTO, BUZINAS",
+        "weight": 1
+      },
+      {
+        "id": "49-004",
+        "text": "FREIOS, PNEUS, FLUIDOS (ÓLEO, ÁGUA E FLUIDO DE FREIO), LUZES E SINAIS, BATERIA, CONTROLES (VOLANTE, ACELERADOR E FREIO), GARFOS E PLATAFORMA",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "50",
+    "title": "EQUIPAMENTO DE GUINDAR, GRUA , MINI GRUA E VELOX",
+    "reference_score": "8.67",
+    "items": [
+      {
+        "id": "50-001",
+        "text": "LIVRO DE MANUTENÇÕES REALIZADAS",
+        "weight": 1
+      },
+      {
+        "id": "50-002",
+        "text": "MONTADO CONFORME PROJETO",
+        "weight": 1
+      },
+      {
+        "id": "50-003",
+        "text": "MANUTENÇÃO PREVENTIVA MENSAL MONTAGEM CONFORME PROJETO",
+        "weight": 1
+      },
+      {
+        "id": "50-004",
+        "text": "PLANO DE CARGA",
+        "weight": 1
+      },
+      {
+        "id": "50-005",
+        "text": "MANUAL TECNICO",
+        "weight": 1
+      },
+      {
+        "id": "50-006",
+        "text": "A PONTA DA LANÇA E O CABO DE AÇO DE SUSTENTAÇÃO DEVEM FICAR NO MÍNIMO A 3,00M (TRÊS METROS) DE QUALQUER OBSTÁCULO E TER AFASTAMENTO DA REDE ELÉTRICA QUE ATENDA ORIENTAÇÃO DO SST CONCESSIONÁRIA LOCAL.",
+        "weight": 1
+      },
+      {
+        "id": "50-007",
+        "text": "INSTALADO CONFORME PROJETO",
+        "weight": 1
+      },
+      {
+        "id": "50-008",
+        "text": "TERMO DE LIBERAÇÃO TECNICA",
+        "weight": 1
+      },
+      {
+        "id": "50-009",
+        "text": "O EQUIPAMENTO DEVE DISPOR DE LONA DE PROTEÇÃO PARA IÇAMENTO DE PALET´S DE BLOCOS, COMO TAMBÉM DAS CINTAS E PERNAS DE CABOS DE AÇO QUE DEVEM ESTAR EM BOM ESTADO, E OS ACESSÓRIOS DE IÇAMENTO TAIS COMO: CABOS, CINTAS , CAÇAMBAS , PLATAFORMAS, MANILHAS ...ETC. TODOS OS EQUIPAMENTOS DEVERÃO POSSUIR ART ESPECIFICA",
+        "weight": 1
+      },
+      {
+        "id": "50-010",
+        "text": "GANCHO DE IÇAMENTO COM SISTEMA DE TRAVAMENTO FUNCIONAL",
+        "weight": 1
+      },
+      {
+        "id": "50-011",
+        "text": "OPERADOR QUALIFICADO",
+        "weight": 1
+      },
+      {
+        "id": "50-012",
+        "text": "ISOLAMENTO DO LOCAL DE IÇAMENTO",
+        "weight": 1
+      },
+      {
+        "id": "50-013",
+        "text": "ATERRAMENTO CONFORME PROJETO E CASO NECESSARIO SISTEMA DE PARA-RAIOS",
+        "weight": 1
+      },
+      {
+        "id": "50-014",
+        "text": "É OBRIGATÓRIA A INSTALAÇÃO DE DISPOSITIVOS DE SEGURANÇA OU FINS DE CURSO AUTOMÁTICOS COMO LIMITADORES DE MOMENTO, CARGAS OU MOVIMENTOS AO LONGO DA LANÇA.",
+        "weight": 1
+      },
+      {
+        "id": "50-015",
+        "text": "A GRUA DEVE POSSUIR ANEMÔMETRO, ALARME SONORO QUE SERÁ ACIONADO PELO OPERADOR SEMPRE QUE HOUVER MOVIMENTAÇÃO DE CARGA, PLACAS DE INDICAÇÃO DE CAPACIDADE DE CARGA AO LONGO DA LANÇA. O GANCHO DO MOITÃO DEVE POSSUIR TRAVA DE SEGURANÇA.",
+        "weight": 1
+      },
+      {
+        "id": "50-016",
+        "text": "O EQUIPAMENTO DEVE DISPOR DE LONA DE PROTEÇÃO PARA IÇAMENTO DE PALET`S DE BLOCOS, COMO TAMBÉM DAS CINTAS E PERNAS DE CABOS DE AÇO QUE DEVEM ESTAR EM BOM ESTADO, E OS ACESSÓRIOS DE IÇAMENTO TAIS COMO: CABOS, CINTAS , CAÇAMBAS , PLATAFORMAS, MANILHAS ...ETC. TODOS OS EQUIPAMENTOS DEVERÃO POSSUIR ART ESPECIFICA",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "51",
+    "title": "BETONEIRA",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "51-001",
+        "text": "BOTÃO DE EMERGÊNCIA (BLOCK STOP)",
+        "weight": 1
+      },
+      {
+        "id": "51-002",
+        "text": "LOCAL APROPRIADO, TER PISO RESISTENTE, NIVELADO E ANTIDERRAPANTE, COM COBERTURA CAPAZ DE PROTEGER OS TRABALHADORES CONTRA QUEDAS DE MATERIAIS E INTEMPÉRIES, PLACAS DE SINALIZAÇÃO DE SEGURANÇA E PLACA COM IDENTIFICAÇÃO",
+        "weight": 1
+      },
+      {
+        "id": "51-003",
+        "text": "A BETONEIRA DEVE TER A CARCAÇA DO MOTOR ATERRADA ELETRICAMENTE. DISPOR DE CHAVE DE IGNIÇÃO VERIFICAR SE HÁ LIBERAÇÃO DO EQUIPAMENTO PELO SST",
+        "weight": 1
+      },
+      {
+        "id": "51-004",
+        "text": "POSSUI GRADE DE PROTEÇÃO, TRAVA DE SEGURANÇA DA GRADE E DISPOSITIVO DE PARADA AUTOMÁTICO, A PARTIR DA ABERTURA DA GRADE",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "52",
+    "title": "ARGAMASSADEIRA",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "52-001",
+        "text": "INSTALADA EM LOCAL APROPRIADO, TER PISO RESISTENTE, NIVELADO E ANTIDERRAPANTE, COM COBERTURA CAPAZ DE PROTEGER OS TRABALHADORES CONTRA QUEDAS DE MATERIAIS E INTEMPÉRIES.",
+        "weight": 1
+      },
+      {
+        "id": "52-002",
+        "text": "TRAVA DE SEGURANÇA DA GRADE E DISPOSITIVO DE PARADA AUTOMÁTICO, A PARTIR DA ABERTURA DA GRADE.",
+        "weight": 1
+      },
+      {
+        "id": "52-003",
+        "text": "POSSUIR CARCAÇA DO MOTOR ATERRADA ELETRICAMENTE.",
+        "weight": 1
+      },
+      {
+        "id": "52-004",
+        "text": "PLACAS DE SINALIZAÇÃO DE SEGURANÇA E PLACA COM IDENTIFICAÇÃO",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "53",
+    "title": "ROSQUEADEIRA ELETRICA",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "53-001",
+        "text": "MANUAL DE MONTAGEM, OPERAÇÃO E MANUTENÇÃO (EXPEDIDO PELO FABRICANTE EM PORTUGUÊS)",
+        "weight": 1
+      },
+      {
+        "id": "53-002",
+        "text": "PLACAS DE SINALIZAÇÃO DE SEGURANÇA E PLACA COM IDENTIFICAÇÃO",
+        "weight": 1
+      },
+      {
+        "id": "53-003",
+        "text": "REGISTRO DE MANUTENÇÃO",
+        "weight": 1
+      },
+      {
+        "id": "53-004",
+        "text": "ÁREA DE TRABALHO ESTÁ LIMPA E LIVRE DE OBSTRUÇÕES E DISTANTE DE ÁREAS ÚMIDAS OU COM ACUMULAÇÃO DE LÍQUIDOS",
+        "weight": 1
+      },
+      {
+        "id": "53-005",
+        "text": "CONEXÕES ELÉTRICAS E CABOS ESTÃO SEGURAS E SEM DESGASTE E DEVIDAMENTE ATERRADO",
+        "weight": 1
+      },
+      {
+        "id": "53-006",
+        "text": "HÁ PARTES SOLTAS, DESGASTADAS OU DANIFICADAS, BEM COMO O ESTADO DE CONSERVAÇÃO DOS CABOS ELÉTRICOS, INTERRUPTOR, CABEÇOTE, COCCINETES, FILTRO, ESCARIADOR E BOMBA DE ÓLEO",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "54",
+    "title": "COMPRESSOR DE AR",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "54-001",
+        "text": "MANUAL DE MONTAGEM, OPERAÇÃO E MANUTENÇÃO (EXPEDIDO PELO FABRICANTE EM PORTUGUÊS)",
+        "weight": 1
+      },
+      {
+        "id": "54-002",
+        "text": "CONEXÕES ELÉTRICAS E CABOS ESTÃO SEGURAS E SEM DESGASTE E DEVIDAMENTE ATERRADO",
+        "weight": 1
+      },
+      {
+        "id": "54-003",
+        "text": "REGISTRO DE MANUTENÇÃO E TESTE HIDROSTATICO DE ACORDO COM A NR-13",
+        "weight": 1
+      },
+      {
+        "id": "54-004",
+        "text": "O SISTEMA DE ACIONAMENTO POR CORREIA ESTÁ PROTEGIDO",
+        "weight": 1
+      },
+      {
+        "id": "54-005",
+        "text": "RESFRIA SEM OBSTRUÇÕES, NÍVEIS DE ÓLEO ESTÃO CORRETOS, INTERRUPTOR DE PRESSÃO ESTÁ FUNCIONANDO, HÁ VAZAMENTOS DE ÓLEO OU AR, A TEMPERATURA ESTÁ CORRETA, HÁ EXCESSO DE VIBRAÇÃO DAS PEÇAS",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "55",
+    "title": "VIBRADOR DE CONCRETO - GASOLINA",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "55-001",
+        "text": "REGISTRO DE MANUTENÇÃO",
+        "weight": 1
+      },
+      {
+        "id": "55-002",
+        "text": "MANUAL DO EQUIPAMENTO",
+        "weight": 1
+      },
+      {
+        "id": "55-003",
+        "text": "VERIFICAR SE O EQUIPAMENTO POSSUI IDENTIFICAÇÃO DE TENSÃO, VERIFICAR SE O MANGOTE ESTÁ FIXADO, VERIFICAR SE O EQUIPAMENTO POSSUI ALÇAS DE TRANSPORTE, VERIFICAR SE O EQUIPAMENTO POSSUI CHAVE DE ACIONAMENTO, VERIFICAR SE A TAMPA DE ABASTECIMENTO ESTÁ EM BOM ESTÁ DE CONSERVAÇÃO E USO.",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "56",
+    "title": "VIBRADOR DE CONCRETO - ELETRICO",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "56-001",
+        "text": "REGISTRO DE MANUTENÇÃO",
+        "weight": 1
+      },
+      {
+        "id": "56-002",
+        "text": "MANUAL DO EQUIPAMENTO",
+        "weight": 1
+      },
+      {
+        "id": "56-003",
+        "text": "VERIFICAR SE O CABO ELÉTRICO ESTÁ EM BOM ESTADO, VERIFICAR SE O EQUIPAMENTO POSSUI IDENTIFICAÇÃO DE TENSÃO, VERIFICAR SE O MANGOTE ESTÁ FIXADO, VERIFICAR SE O EQUIPAMENTO POSSUI ALÇAS DE TRANSPORTE, VERIFICAR SE O EQUIPAMENTO POSSUI CHAVE DE ACIONAMENTO, VERIFICAR SE O EQUIPAMENTO POSSUI PLUG E CONEXÃO PADRÃO",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "57",
+    "title": "ALISADORA DE CONCRETO - BAMBOLE",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "57-001",
+        "text": "REGISTRO DE MANUTENÇÃO",
+        "weight": 1
+      },
+      {
+        "id": "57-002",
+        "text": "MANUAL DO EQUIPAMENTO",
+        "weight": 1
+      },
+      {
+        "id": "57-003",
+        "text": "VERIFICAR SE O EQUIPAMENTO POSSUI IDENTIFICAÇÃO DE TENSÃO, VERIFICAR SE O MANGOTE ESTÁ FIXADO, VERIFICAR SE O EQUIPAMENTO POSSUI ALÇAS DE TRANSPORTE, VERIFICAR SE O EQUIPAMENTO POSSUI CHAVE DE ACIONAMENTO, VERIFICAR SE A TAMPA DE ABASTECIMENTO ESTÁ EM BOM ESTÁ DE CONSERVAÇÃO E USO.",
+        "weight": 1
+      },
+      {
+        "id": "57-004",
+        "text": "DEFLETOR (SAIA DE BORRACHA) ESTÁ INSTALADO",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "58",
+    "title": "MAQUINA DE SOLDA ELETRICA",
+    "reference_score": "10.00",
+    "items": [
+      {
+        "id": "58-001",
+        "text": "REGISTRO DE MANUTENÇÃO",
+        "weight": 1
+      },
+      {
+        "id": "58-002",
+        "text": "MANUAL DO EQUIPAMENTO",
+        "weight": 1
+      },
+      {
+        "id": "58-003",
+        "text": "VERIFICAR SE O EQUIPAMENTO POSSUI IDENTIFICAÇÃO DE TENSÃO, VERIFICAR SE O MANGOTE ESTÁ FIXADO, VERIFICAR SE O EQUIPAMENTO POSSUI ALÇAS DE TRANSPORTE, VERIFICAR SE O EQUIPAMENTO POSSUI CHAVE DE ACIONAMENTO, VERIFICAR SE A TAMPA DE ABASTECIMENTO ESTÁ EM BOM ESTÁ DE CONSERVAÇÃO E USO.",
+        "weight": 1
+      },
+      {
+        "id": "58-004",
+        "text": "VERIFICAR SE A MÁQUINA ESTÁ EM BOM ESTADO DE CONSERVAÇÃO, VERIFICAR SE OS BOTÕES DE ACIONAMENTO E AS CONEXÕES DOS CABOS ESTÃO FUNCIONANDO CORRETAMENTE, VERIFICAR SE OS EQUIPAMENTOS DE PROTEÇÃO CONTRA UMIDADE ESTÃO FUNCIONANDO E POSSUEM CONJUNTO PLUG E TOMADA",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "59",
+    "title": "MAQUINA DE SOLDA OXIGENIO E ACETILENO",
+    "reference_score": "10.00",
+    "items": [
+      {
+        "id": "59-001",
+        "text": "REGISTRO DE MANUTENÇÃO",
+        "weight": 1
+      },
+      {
+        "id": "59-002",
+        "text": "MANUAL DO EQUIPAMENTO",
+        "weight": 1
+      },
+      {
+        "id": "59-003",
+        "text": "CILINDROS, REGULADORES DE PRESSÃO, MANÔMETROS, MANGUEIRAS, VÁLVULAS DE RETENÇÃO, BICOS, MAÇARICO",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "60",
+    "title": "CALDEIRA MANTA ASFALTICA ELETRICA",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "60-001",
+        "text": "REGISTRO DE MANUTENÇÃO",
+        "weight": 1
+      },
+      {
+        "id": "60-002",
+        "text": "MANUAL DO EQUIPAMENTO",
+        "weight": 1
+      },
+      {
+        "id": "60-003",
+        "text": "INSTALADO EM SUPERFICIE PLANA, COM RODAS TRAVADAS E CALÇO",
+        "weight": 1
+      },
+      {
+        "id": "60-004",
+        "text": "CABOS E CONECTORES EM PERFEITO ESTADO DE CONSERVAÇÃO",
+        "weight": 1
+      },
+      {
+        "id": "60-005",
+        "text": "FUNCIONAMENTO DO TERMOSTATO E BOTÃO DE CHAVE LIGA E DESLIGA",
+        "weight": 1
+      },
+      {
+        "id": "60-006",
+        "text": "KIT DE METIGAÇÃO, LOCAL DE INSTALAÇÃO COM BAIA DE AREIA ISOLADO E SINALIZADO",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "61",
+    "title": "CALDEIRA MANTA ASFALTICA A GÁS (GLP)",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "61-001",
+        "text": "REGISTRO DE MANUTENÇÃO",
+        "weight": 1
+      },
+      {
+        "id": "61-002",
+        "text": "MANUAL DO EQUIPAMENTO",
+        "weight": 1
+      },
+      {
+        "id": "61-003",
+        "text": "INSTALADO EM SUPERFICIE PLANA, COM RODAS TRAVADAS E CALÇO",
+        "weight": 1
+      },
+      {
+        "id": "61-004",
+        "text": "FUNCIONAMENTO DO TERMOSTATO E BOTÃO DE CHAVE LIGA E DESLIGA",
+        "weight": 1
+      },
+      {
+        "id": "61-005",
+        "text": "KIT DE METIGAÇÃO, LOCAL DE INSTALAÇÃO COM BAIA DE AREIA ISOLADO E SINALIZADO",
+        "weight": 1
+      },
+      {
+        "id": "61-006",
+        "text": "VÁLVULA ANTI RETROCESSO E MANGUEIRAS",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "62",
+    "title": "FERRAMENTAS ELETRICAS MANUAIS",
+    "reference_score": "10.00",
+    "items": [
+      {
+        "id": "62-001",
+        "text": "LIXADEIRAS, ESMERILHADERAS, SERRA MANUAL, ENTRE OUTROS, DEVEM POSSUIR PROTEÇÃO DAS PARTES MOVEIS, CABO DE ALIMENTAÇÃO COM DUPLO ISOLAMENTO SEM EMENDAS, E TOMADA, CONDIÇÃO DOS ACESSÓRIOS DE CORTE E PERFURAÇÃO CONFORME ESPECIFICAÇÕES DO FABRICANTE.",
+        "weight": 1
+      },
+      {
+        "id": "62-002",
+        "text": "OS EQUIPAMENTOS DEVEM SER USADOS UTILIZANDO BANCADAS DE TRABALHO ADEQUADAS. PARA CORTE EM LOCO, DEVE SER GARANTIDA A SEGURANÇA DA OPERAÇÃO, UTILIZANDO OS EPI DE ACORDO COM O SERVIÇO A SER EXECUTADO. FICA PROIBIDO A UTILIZAÇÃO DESTES EQUIPAMENTOS SOB AS INTEMPÉRIES DO TEMPO.",
+        "weight": 1
+      },
+      {
+        "id": "62-003",
+        "text": "PLUG ADEQUADO, CABO EM BOM ESTADO, SEM PARTES ENERGIZADAS EXPOSTAS, PROTEÇÃO DO CABO EM BOM ESTADO DE CONSERVAÇÃO",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "63",
+    "title": "PISTOLA FINCA PINO",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "63-001",
+        "text": "É PROIBIDO O USO DE FERRAMENTA DE FIXAÇÃO A PÓLVORA EM AMBIENTES CONTENDO SUBSTÂNCIAS INFLAMÁVEIS OU EXPLOSIVAS.",
+        "weight": 1
+      },
+      {
+        "id": "63-002",
+        "text": "É PROIBIDA A PRESENÇA DE PESSOAS NAS PROXIMIDADES DO LOCAL DO DISPARO, INCLUSIVE O AJUDANTE.",
+        "weight": 1
+      },
+      {
+        "id": "63-003",
+        "text": "AS FERRAMENTAS DE FIXAÇÃO A PÓLVORA DEVEM ESTAR DESCARREGADAS (SEM O PINO FINCA-PINO) SEMPRE QUE FOREM GUARDADAS OU TRANSPORTADAS.",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "64",
+    "title": "ESCADA FIXA VERTICAL",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "64-001",
+        "text": "QUANDO EXTERNA, SER CONSTRUÍDA DE MATERIAIS RESISTENTES ÀS INTEMPÉRIES",
+        "weight": 1
+      },
+      {
+        "id": "64-002",
+        "text": "TER LARGURA ENTRE 0,4M (QUARENTA CENTÍMETROS) E 0,6M (SESSENTA CENTÍMETROS)",
+        "weight": 1
+      },
+      {
+        "id": "64-003",
+        "text": "TER ESPAÇAMENTO ENTRE OS DEGRAUS ENTRE 0,25M (VINTE E CINCO CENTÍMETROS) E 0,3M (TRINTA CENTÍMETROS)",
+        "weight": 1
+      },
+      {
+        "id": "64-004",
+        "text": "TER CORRIMÃO OU CONTINUAÇÃO DOS MONTANTES ULTRAPASSANDO O PISO SUPERIOR OU A PLATAFORMA DE DESCANSO COM ALTURA ENTRE 1,10M (UM METRO E DEZ CENTÍMETROS) E 1,20 (UM METRO E VINTE CENTÍMETROS);",
+        "weight": 1
+      },
+      {
+        "id": "64-005",
+        "text": "ESTAR DISTANCIADA DA ESTRUTURA EM QUE É FIXADA, NO MÍNIMO, 0,15M (QUINZE CENTÍMETROS)",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "65",
+    "title": "ESCADAS INDIVIDUAIS",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "65-001",
+        "text": "SERVIÇOS A CIMA DE 5M DEVEM POSSUIR ANALISE DE RISCO CONTEMPLANDO O USO DE ESCADA",
+        "weight": 1
+      },
+      {
+        "id": "65-002",
+        "text": "COLABORADOR CAPACITADO PARA USO DA ESCADA E SEUS RISCOS",
+        "weight": 1
+      },
+      {
+        "id": "65-003",
+        "text": "SER CERTIFICADA, CONFORME NORMAS TÉCNICAS",
+        "weight": 1
+      },
+      {
+        "id": "65-004",
+        "text": "RESISTIR ÀS CARGAS DE TRABALHO APLICADAS",
+        "weight": 1
+      },
+      {
+        "id": "65-005",
+        "text": "SER CONSTRUÍDA COM MATERIAIS E ACABAMENTO QUE NÃO CAUSEM LESÕES AO USUÁRIO DURANTE O USO",
+        "weight": 1
+      },
+      {
+        "id": "65-006",
+        "text": "SER SUBMETIDA A INSPEÇÃO INICIAL E PERIÓDICA",
+        "weight": 1
+      },
+      {
+        "id": "65-007",
+        "text": "PERFEITO ESTADO DE CONSERVAÇÃO",
+        "weight": 1
+      },
+      {
+        "id": "65-008",
+        "text": "MANUTENÇÃO REALIZADA PELO FABRICANTE OU POR EMPRESA ESPECIALIZADA OU POR TRABALHADOR CAPACITADO QUANDO NECESSARIO",
+        "weight": 1
+      },
+      {
+        "id": "65-009",
+        "text": "AS ESCADAS PORTÁTEIS DEVEM POSSUIR MARCAÇÃO INDELÉVEL, COM DADOS DO FABRICANTE, DESCRIÇÃO DA CARGA MÁXIMA SUPORTADA E AS LIMITAÇÕES DE USO; MÊS E ANO DE FABRICAÇÃO E OU NÚMERO DE SÉRIE; INDICAÇÃO DA INCLINAÇÃO DE USO SEGURO,",
+        "weight": 1
+      },
+      {
+        "id": "65-010",
+        "text": "A ESCADA PORTÁTIL DE USO INDIVIDUAL DEVE SER APOIADA EM PISO ESTÁVEL E POSSUIR BASES (SAPATAS) ANTIDERRAPANTES OU OUTRA MEDIDA QUE IMPEÇA O SEU ESCORREGAMENTO.",
+        "weight": 1
+      },
+      {
+        "id": "65-011",
+        "text": "É PROIBIDA A COLOCAÇÃO DE ESCADA PORTÁTIL DE ENCOSTO DE USO INDIVIDUAL NAS PROXIMIDADES DE PORTAS, ÁREAS DE CIRCULAÇÃO E ABERTURAS OU VÃOS, EXCETO QUANDO ADOTADAS MEDIDAS DE PREVENÇÃO.",
+        "weight": 1
+      },
+      {
+        "id": "65-012",
+        "text": "A ESCADA PORTÁTIL DE ENCOSTO DE USO INDIVIDUAL DEVE ULTRAPASSAR O NÍVEL SUPERIOR, NO MÍNIMO, EM 1M (UM METRO), QUANDO UTILIZADA COMO MEIO DE ACESSO.",
+        "weight": 1
+      },
+      {
+        "id": "65-013",
+        "text": "QUANDO SE TRATAR DE ESCADA EXTENSÍVEL PORTÁTIL DE ENCOSTO DE USO INDIVIDUAL ESTA DEVE SER FIXADA EM MAIS DE UM PONTO; E AS GUIAS E TRAVAS DEVEM ASSEGURAR O TRAVAMENTO ENTRE AS PARTES DESLIZANTES DA ESCADA EXTENSÍVEL.",
+        "weight": 1
+      },
+      {
+        "id": "65-015",
+        "text": "A ESCADA EXTENSÍVEL PORTÁTIL DE ENCOSTO DE USO INDIVIDUAL DEVE SER DOTADA DE DISPOSITIVO LIMITADOR DE CURSO, COLOCADO NO QUARTO VÃO A PARTIR DA CATRACA.",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "66",
+    "title": "ESCADAS AUTOSSUSTENTAVEL",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "66-001",
+        "text": "SER UTILIZADA SOMENTE COM OS LIMITADORES DE ABERTURA OPERANTES E NAS POSIÇÕES INDICADAS PELO FABRICANTE",
+        "weight": 1
+      },
+      {
+        "id": "66-002",
+        "text": "O EMPREGO DE FERRAMENTAS E MATERIAIS PARA A EXECUÇÃO DOS SERVIÇOS, QUANDO DA UTILIZAÇÃO DE ESCADA PORTÁTIL AUTOSSUSTENTÁVEL DE USO INDIVIDUAL, NÃO DEVE COMPROMETER SUA ESTABILIDADE E, SE APOIADOS NA ESCADA, DEVEM ESTAR PROTEGIDOS CONTRA QUEDA ACIDENTAL",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "67",
+    "title": "RAMPAS E PASSARELAS",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "67-001",
+        "text": "AS RAMPAS E PASSARELAS NÃO DEVEM POSSUIR RESSALTOS ENTRE O PISO DA RAMPA OU PASSARELA E AS SUPERFÍCIES A SEREM ATINGIDAS. PARA OBTER UM MAIOR FLUXO DE TRABALHADORES, SEM PREJUDICAR SUA SEGURANÇA, A LARGURA DA RAMPA OU PASSARELA É DADA EM FUNÇÃO DO NÚMERO DE TRABALHADORES QUE A UTILIZAM. DESSE MODO SE ESTABELECE: QUE A MESMA DEVE TER NO MÍNIMO 0,80M (OITENTA CENTÍMETROS)",
+        "weight": 1
+      },
+      {
+        "id": "67-002",
+        "text": "AS RAMPAS E PASSARELAS PROVISÓRIAS DEVEM SER CONSTRUÍDAS E MANTIDAS EM PERFEITAS CONDIÇÕES DE USO E SEGURANÇA, DEVEM SER FIXADAS NO PISO INFERIOR E SUPERIOR, NÃO ULTRAPASSANDO 30° (TRINTA GRAUS) DE INCLINAÇÃO EM RELAÇÃO AO PISO. NAS RAMPAS PROVISÓRIAS, COM INCLINAÇÃO SUPERIOR A 18° (DEZOITO GRAUS), DEVEM SER FIXADAS PEÇAS TRANSVERSAIS, ESPAÇADAS EM 0,40M (QUARENTA CENTÍMETROS), NO MÁXIMO, PARA APOIO DOS PÉS.",
+        "weight": 1
+      },
+      {
+        "id": "67-003",
+        "text": "DEVEM SER PROVIDAS DE UM GUARDA-CORPO COM ALTURA DE 1,20 M (UM METRO E VINTE CENTÍMETROS) PARA O TRAVESSÃO SUPERIOR, 0,70 M (SETENTA CENTÍMETROS) PARA O TRAVESSÃO INTERMEDIÁRIO, COM RODAPÉ 0,20 M (VINTE CENTÍMETROS) DE ALTURA, AS ÁREAS PRÓXIMAS AOS ACESSOS DAS RAMPAS OU PASSARELAS DEVERÃO SER PROTEGIDAS POR SISTEMA DE GUARDA-CORPO, BEM COMO SER SINALIZADAS.",
+        "weight": 1
+      },
+      {
+        "id": "67-004",
+        "text": "AS EXTREMIDADES DAS PASSARELAS DEVEM ESTAR APOIADAS DE FORMA RÍGIDA E SEGURA, E DEVERÃO SER FIXADOS DE MODO A GARANTIR SUA ESTABILIDADE.",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "68",
+    "title": "INSTALAÇÕES ELETRICAS PROVISORIAS",
+    "reference_score": "10.00",
+    "items": [
+      {
+        "id": "68-001",
+        "text": "INSTALAÇÕES ELETRICAS DE ACORDO COM PROJETO",
+        "weight": 1
+      },
+      {
+        "id": "68-002",
+        "text": "A OBRA DEVE POSSUIR QUADROS PRINCIPAIS E DE DISTRIBUIÇÃO DE ENERGIA",
+        "weight": 1
+      },
+      {
+        "id": "68-003",
+        "text": "A OBRA POSSUI ROBÔS FIXOS OU MÓVEIS.",
+        "weight": 1
+      },
+      {
+        "id": "68-004",
+        "text": "ILUMINAÇÃO PROVISÓRIA INSTALADA NO CANTEIRO E LOCAIS DE ACESSO COMO ESCADARIAS, PAVIMENTOS DA TORRE E DURANTE A EXECUÇÃO DE ATIVIDADES.",
+        "weight": 1
+      },
+      {
+        "id": "68-005",
+        "text": "SISTEMAS DE ILUMINAÇÃO PORTÁTEIS. (LUMINÁRIAS PENDENTES E REFLETORES)",
+        "weight": 1
+      },
+      {
+        "id": "68-006",
+        "text": "AS REDES ELÉTRICAS DEVEM POSSUIR CABOS ENERGIZADOS DE DISTRIBUIÇÃO DE ENERGIA DEVIDAMENTE PROTEGIDOS.",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "69",
+    "title": "DUTOS DE ENTULHO",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "69-001",
+        "text": "SUPORTE ESTÁ BEM FIXADO AO PEITORIL",
+        "weight": 1
+      },
+      {
+        "id": "69-002",
+        "text": "POSSUI TÁBUA ENTRE A ALVENARIA E OS PARAFUSOS DE FIXAÇÃO PARA GARANTIR UMA MELHOR DISTRIBUIÇÃO DE FORÇA DURANTE O USO",
+        "weight": 1
+      },
+      {
+        "id": "69-003",
+        "text": "MONTAGEM ESTÁ ENCAIXADA A BASE DO DUTO INFERIOR NA BASE DO SUPERIOR",
+        "weight": 1
+      },
+      {
+        "id": "69-004",
+        "text": "CORRENTES ENCAIXADAS NOS GANCHOS DO SUPORTE METALICO",
+        "weight": 1
+      },
+      {
+        "id": "69-005",
+        "text": "BOCA COLETORA DO DUTO INTERMEDIÁRIO NÃO ESTÁ APOIADA NO PEITORIL DA JANELA",
+        "weight": 1
+      },
+      {
+        "id": "69-006",
+        "text": "ALINHAMEMTO DOS SUPORTES METÁLICOS",
+        "weight": 1
+      },
+      {
+        "id": "69-007",
+        "text": "VERIFICAR SE HÁ ALGUMA OBSTRUÇÃO QUE ESTEJA IMPEDINDO O SISTEMA DE ESCOAMENTO",
+        "weight": 1
+      },
+      {
+        "id": "69-008",
+        "text": "SE HÁ O ISOLAMENRO ADEQUADO",
+        "weight": 1
+      },
+      {
+        "id": "69-009",
+        "text": "SE A CAÇAMBA ESTÁ NA DIREÇÃO CERTA EMBAIXO DO DUTO",
+        "weight": 1
+      },
+      {
+        "id": "69-010",
+        "text": "SE O DUTO NÃO ESTÁ RACHADO OU QUEBRADO",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "70",
+    "title": "MÁQUINAS E EQUIPAMENTOS DIVERSOS",
+    "reference_score": "-",
+    "items": [
+      {
+        "id": "70-001",
+        "text": "MANUAL DO EQUIPAMENTO, REGISTRO DE MNUTENÇÃO, CONDIÇÕES DE SEGURANÇA DO EQUIPAMENTO",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "71",
+    "title": "ORDEM E LIMPEZA",
+    "reference_score": "10.00",
+    "items": [
+      {
+        "id": "71-001",
+        "text": "O CANTEIRO DE OBRAS DEVE APRESENTAR-SE ORGANIZADO, LIMPO E DESIMPEDIDO, NOTADAMENTE NAS VIAS DE CIRCULAÇÃO, PASSAGENS E ESCADARIAS; O ENTULHO E QUAISQUER SOBRAS DE MATERIAIS DEVEM SER REGULAMENTE COLETADOS E REMOVIDOS; POR OCASIÃO DE SUA REMOÇÃO, DEVEM SER TOMADOS CUIDADOS ESPECIAIS, DE FORMA A EVITAR POEIRA EXCESSIVA E EVENTUAIS RISCOS",
+        "weight": 1
+      },
+      {
+        "id": "71-002",
+        "text": "É PROIBIDO MANTER LIXO OU ENTULHO ACUMULADO OU EXPOSTO EM LOCAIS INADEQUADOS DO CANTEIRO DE OBRAS.",
+        "weight": 1
+      },
+      {
+        "id": "71-003",
+        "text": "A OBRA DEVE GARANTIR A RETIRADA DE ÁGUA EMPOSSADA NOS POÇOS DE ELEVADORES DEFINITIVOS, CREMALHEIRA, CAIXAS/VALAS DE FUNDAÇÃO. DEVENDO MANTER AS BOMBAS PARA ESTA ATIVIDADE LOCADAS NO CANTEIRO.",
+        "weight": 1
+      }
+    ]
+  }
+]

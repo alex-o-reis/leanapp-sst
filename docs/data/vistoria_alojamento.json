@@ -1,0 +1,436 @@
+[
+  {
+    "id": "A01",
+    "title": "SALA",
+    "reference_score": null,
+    "items": [
+      {
+        "id": "ALO-001",
+        "text": "01.01.SOFÁ PARA ATENDER O EFETIVO",
+        "weight": 1
+      },
+      {
+        "id": "ALO-002",
+        "text": "01.02.TV",
+        "weight": 1
+      },
+      {
+        "id": "ALO-003",
+        "text": "01.03.TER ILUMINACAO NATURAL E/OU ARTIFICIAL",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "A02",
+    "title": "CHUVEIROS",
+    "reference_score": null,
+    "items": [
+      {
+        "id": "ALO-004",
+        "text": "02.01.A AREA MINIMA NECESSARIA PARA UTILIZACAO DE CADA CHUVEIRO E DE 0 / 80M2 (OITENTA CENTIMETROS QUADRADOS) / COM ALTURA DE 2 / 10M (DOIS METROS E DEZ CENTIMETROS) DO PISO",
+        "weight": 1
+      },
+      {
+        "id": "ALO-005",
+        "text": "02.02.OS CHUVEIROS ELETRICOS DEVEM SER ATERRADOS ADEQUADAMENTE",
+        "weight": 1
+      },
+      {
+        "id": "ALO-006",
+        "text": "02.03.DEVE HAVER UM SUPORTE PARA SABONETE E CABIDE PARA TOALHA / CORRESPONDENTE A CADA CHUVEIRO",
+        "weight": 1
+      },
+      {
+        "id": "ALO-007",
+        "text": "02.04.OS CHUVEIROS DEVEM SER DE METAL OU PLASTICO / INDIVIDUAIS OU COLETIVOS / DISPONDO DE AGUA QUENTE",
+        "weight": 1
+      },
+      {
+        "id": "ALO-008",
+        "text": "02.05.OS PISOS DOS LOCAIS ONDE FOREM INSTALADOS OS CHUVEIROS DEVEM TER CAIMENTO QUE ASSEGURE O ESCOAMENTO DA AGUA PARA A REDE DE ESGOTO / QUANDO HOUVER / E SER DE MATERIAL ANTIDERRAPANTE OU PROVIDO DE ESTRADOS DE MADEIRA",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "A03",
+    "title": "VASOS SANITÁRIOS",
+    "reference_score": null,
+    "items": [
+      {
+        "id": "ALO-009",
+        "text": "03.01.TER AREA MINIMA DE 1 / 00M2 (UM METRO QUADRADO)",
+        "weight": 1
+      },
+      {
+        "id": "ALO-010",
+        "text": "03.02.DISPOR DE ASSENTOS PARA OS VASOS SANITARIOS",
+        "weight": 1
+      },
+      {
+        "id": "ALO-011",
+        "text": "03.03.SER LIGADO A REDE GERAL DE ESGOTOS OU A FOSSA SEPTICA / COM INTERPOSICAO DE SIFOES HIDRAULICOS",
+        "weight": 1
+      },
+      {
+        "id": "ALO-012",
+        "text": "03.04.TER CAIXA DE DESCARGA OU VALVULA AUTOMATICA",
+        "weight": 1
+      },
+      {
+        "id": "ALO-013",
+        "text": "03.05.SER DO TIPO SIFONADO",
+        "weight": 1
+      },
+      {
+        "id": "ALO-014",
+        "text": "03.06.TER RECIPIENTE COM TAMPA / PARA DEPOSITO DE PAPEIS USADOS / SENDO OBRIGATORIO O FORNECIMENTO DE PAPEL HIGIENICO",
+        "weight": 1
+      },
+      {
+        "id": "ALO-015",
+        "text": "03.07.TER DIVISORIAS COM ALTURA MINIMA DE 1 / 80M (UM METRO E OITENTA CENTIMETROS)",
+        "weight": 1
+      },
+      {
+        "id": "ALO-016",
+        "text": "03.08.SER PROVIDO DE PORTA COM TRINCO INTERNO E BORDA INFERIOR DE / NO MAXIMO / 0 / 15M (QUINZE CENTIMETROS) DE ALTURA",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "A04",
+    "title": "DIMENSIONAMENTO",
+    "reference_score": null,
+    "items": [
+      {
+        "id": "ALO-017",
+        "text": "04.01.NSTALAÇÃO SANITARIA , RESPEITADA A PROPORÇÃO DE 01 (UMA) INSTALAÇÃO SANITÁRIA COM CHUVEIRO PARA CADA 10 (DEZ) TRABALHADORES HOSPEDADOS OU FRAÇÃO",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "A05",
+    "title": "VETORES",
+    "reference_score": null,
+    "items": [
+      {
+        "id": "ALO-018",
+        "text": "05.01.CONTROLE DE PRAGAS E VETORES REALIZADO POR EMPRESA CREDENCIADA.",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "A06",
+    "title": "ÁREA DE LAZER",
+    "reference_score": null,
+    "items": [
+      {
+        "id": "ALO-019",
+        "text": "06.01.A EMPRESA PODERA CONTRATAR SERVICOS DE TERCEIROS PARA ATENDER AO DISPOSTO NA NORMA E SEM ONUS PARA O TRABALHADOR",
+        "weight": 1
+      },
+      {
+        "id": "ALO-020",
+        "text": "06.02.AS AREAS DE VIVENCIA DEVEM POSSUIR LOCAL PROPRIO / COBERTO / VENTILADO E ILUMINADO PARA QUE O TRABALHADOR ALOJADO POSSA LAVAR / SECAR E PASSAR SUAS ROUPAS DE USO PESSOAL",
+        "weight": 1
+      },
+      {
+        "id": "ALO-021",
+        "text": "06.03.NAS AREAS DE VIVENCIA DEVEM SER PREVISTOS LOCAIS PARA RECREACAO DOS TRABALHADORES ALOJADOS / PODENDO SER UTILIZADO O LOCAL DE REFEICOES PARA ESTE FIM",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "A07",
+    "title": "LAVANDERIA",
+    "reference_score": null,
+    "items": [
+      {
+        "id": "ALO-022",
+        "text": "07.01.A EMPRESA PODERA CONTRATAR SERVICOS DE TERCEIROS PARA ATENDER AO DISPOSTO NA NORMA E SEM ONUS PARA O TRABALHADOR",
+        "weight": 1
+      },
+      {
+        "id": "ALO-023",
+        "text": "07.02.ESTE LOCAL DEVE SER DOTADO DE TANQUES INDIVIDUAIS OU COLETIVOS EM NUMERO ADEQUADO",
+        "weight": 1
+      },
+      {
+        "id": "ALO-024",
+        "text": "07.03.AS AREAS DE VIVENCIA DEVEM POSSUIR LOCAL PROPRIO / COBERTO / VENTILADO E ILUMINADO PARA QUE O TRABALHADOR ALOJADO POSSA LAVAR / SECAR E PASSAR SUAS ROUPAS DE USO PESSOAL",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "A08",
+    "title": "LOCAL PARA REFEIÇÕES",
+    "reference_score": null,
+    "items": [
+      {
+        "id": "ALO-025",
+        "text": "08.01.TER PE-DIREITO MINIMO DE 2 / 80M (DOIS METROS E OITENTA CENTIMETROS) / OU RESPEITANDO-SE O QUE DETERMINA O CODIGO DE OBRAS DO MUNICIPIO / DA OBRA",
+        "weight": 1
+      },
+      {
+        "id": "ALO-026",
+        "text": "08.02.TER VENTILACAO E ILUMINACAO NATURAL E/OU ARTIFICIAL",
+        "weight": 1
+      },
+      {
+        "id": "ALO-027",
+        "text": "08.03.TER PISO DE CONCRETO / CIMENTADO OU DE OUTRO MATERIAL LAVAVEL",
+        "weight": 1
+      },
+      {
+        "id": "ALO-028",
+        "text": "08.04.TER PAREDES QUE PERMITAM O ISOLAMENTO DURANTE AS REFEICOES",
+        "weight": 1
+      },
+      {
+        "id": "ALO-029",
+        "text": "08.05.TER CAPACIDADE PARA GARANTIR O ATENDIMENTO DE TODOS OS TRABALHADORES NO HORARIO DAS REFEICOES",
+        "weight": 1
+      },
+      {
+        "id": "ALO-030",
+        "text": "08.01.TER COBERTURA QUE PROTEJA DAS INTEMPERIES",
+        "weight": 1
+      },
+      {
+        "id": "ALO-031",
+        "text": "08.02.NAO TER COMUNICACAO DIRETA COM AS INSTALAÇÕES SANITARIAS",
+        "weight": 1
+      },
+      {
+        "id": "ALO-032",
+        "text": "08.03.NAO ESTAR SITUADO EM SUBSOLOS OU POROES DAS EDIFICACOES",
+        "weight": 1
+      },
+      {
+        "id": "ALO-033",
+        "text": "08.04.TER LIXEIRAS PARA DESCARTE DE DETRITOS COM TAMPA",
+        "weight": 1
+      },
+      {
+        "id": "ALO-034",
+        "text": "08.05.TER ASSENTOS EM NUMERO SUFICIENTE PARA ATENDER AOS USUARIOS",
+        "weight": 1
+      },
+      {
+        "id": "ALO-035",
+        "text": "08.06.TER MESAS COM TAMPOS LISOS E LAVAVEIS",
+        "weight": 1
+      },
+      {
+        "id": "ALO-036",
+        "text": "08.07.TER LAVATORIO INSTALADO EM SUAS PROXIMIDADES OU NO SEU INTERIOR",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "A09",
+    "title": "ESTRUTURA",
+    "reference_score": null,
+    "items": [
+      {
+        "id": "ALO-037",
+        "text": "09.01.TER INSTALACOES ELETRICAS ADEQUADAMENTE PROTEGIDAS",
+        "weight": 1
+      },
+      {
+        "id": "ALO-038",
+        "text": "09.02.O NUMERO DE FUNCIONARIOS ALOJADOS ESTA ADEQUADO A ESTRUTURA DO LOCAL?",
+        "weight": 1
+      },
+      {
+        "id": "ALO-039",
+        "text": "09.03.AS CONTAS DE AGUA E LUZ ESTAO PAGAS EM DIA?",
+        "weight": 1
+      },
+      {
+        "id": "ALO-040",
+        "text": "09.04.OBRIGATORIO FORNECIMENTO DE AGUA POTAVEL/ FILTRADA E FRESCA/ POR MEIO DE BEBEDOUROS JATO INCLINADO OU EQUIP SIMILIAR QUE GARANTA AS MESMAS CONDICOES/ NA PROPORCAO DE 1 PARA CADA GRUPO DE 25 TRABALHADORES OU FRACAO",
+        "weight": 1
+      },
+      {
+        "id": "ALO-041",
+        "text": "09.05.O ALOJAMENTO DEVE SER MANTIDO EM PERMANENTE ESTADO DE CONSERVACAO / HIGIENE E LIMPEZA",
+        "weight": 2
+      },
+      {
+        "id": "ALO-042",
+        "text": "09.01.FOGÃO EM BOM ESTADO DE CONSEVAÇÃO E SEM VASAMENTO DE GÁS",
+        "weight": 1
+      },
+      {
+        "id": "ALO-043",
+        "text": "09.02.BOTIJÃO DE GÁS LOCALIZADO NA ÁRES EXTERNA DO ALOJAMENTO",
+        "weight": 1
+      },
+      {
+        "id": "ALO-044",
+        "text": "09.03.É PROIBIDO CONSUMO E PERMANENCIA DE BEBIDAS ALCOOLICAS E DROGAS NO ALOJAMENTO",
+        "weight": 2
+      },
+      {
+        "id": "ALO-045",
+        "text": "09.04.TER PAREDES DE ALVENARIA / MADEIRA OU MATERIAL EQUIVALENTE",
+        "weight": 1
+      },
+      {
+        "id": "ALO-046",
+        "text": "09.05.NAO ESTAR SITUADOS EM SUBSOLOS OU POROES DAS EDIFICACOES",
+        "weight": 1
+      },
+      {
+        "id": "ALO-047",
+        "text": "09.06.TER PE-DIREITO DE 2 / 50M (DOIS METROS E CINQUENTA CENTIMETROS) PARA CAMA SIMPLES E DE 3 / 00M (TRES METROS) PARA CAMAS DUPLAS",
+        "weight": 1
+      },
+      {
+        "id": "ALO-048",
+        "text": "09.07.TER AREA MINIMA DE 3 / 00M2 (TRES METROS) QUADRADOS POR MODULO CAMA/ARMARIO / INCLUINDO A AREA DE CIRCULACAO",
+        "weight": 1
+      },
+      {
+        "id": "ALO-049",
+        "text": "09.08.TER ILUMINACAO NATURAL E/OU ARTIFICIAL",
+        "weight": 1
+      },
+      {
+        "id": "ALO-050",
+        "text": "09.09.TER AREA DE VENTILACAO DE NO MINIMO 1/10 (UM DECIMO) DA AREA DO PISO",
+        "weight": 1
+      },
+      {
+        "id": "ALO-051",
+        "text": "09.10.TER COBERTURA QUE PROTEJA DAS INTEMPERIES",
+        "weight": 1
+      },
+      {
+        "id": "ALO-052",
+        "text": "09.11.TER PISO DE CONCRETO / CIMENTADO / MADEIRA OU MATERIAL EQUIVALENTE",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "A10",
+    "title": "LAVATÓRIOS",
+    "reference_score": null,
+    "items": [
+      {
+        "id": "ALO-053",
+        "text": "10.01.DISPOR DE RECIPIENTE PARA COLETA DE PAPEIS USADOS COM TAMPA",
+        "weight": 1
+      },
+      {
+        "id": "ALO-054",
+        "text": "10.02.TER ESPACAMENTO MINIMO ENTRE AS TORNEIRAS DE 0 / 60M (SESSENTA CENTIMETROS) / QUANDO COLETIVOS",
+        "weight": 1
+      },
+      {
+        "id": "ALO-055",
+        "text": "10.03.TER REVESTIMENTO INTERNO DE MATERIAL LISO / IMPERMEAVEL E LAVAVEL",
+        "weight": 1
+      },
+      {
+        "id": "ALO-056",
+        "text": "10.04.SER LIGADOS DIRETAMENTE A REDE DE ESGOTO / QUANDO HOUVER",
+        "weight": 1
+      },
+      {
+        "id": "ALO-057",
+        "text": "10.05.FICAR A UMA ALTURA DE 0 / 90M (NOVENTA CENTIMETROS)",
+        "weight": 1
+      },
+      {
+        "id": "ALO-058",
+        "text": "10.01.POSSUIR TORNEIRA DE METAL OU DE PLASTICO",
+        "weight": 1
+      },
+      {
+        "id": "ALO-059",
+        "text": "10.02.SER INDIVIDUAL OU COLETIVO / TIPO CALHA",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "A11",
+    "title": "DORMITÓRIO",
+    "reference_score": null,
+    "items": [
+      {
+        "id": "ALO-060",
+        "text": "11.01.SER SEPARADO POR SEXO",
+        "weight": 1
+      },
+      {
+        "id": "ALO-061",
+        "text": "11.02.CAPACIDADE MÁXIMA PARA 8 TRABALHADORES",
+        "weight": 1
+      },
+      {
+        "id": "ALO-062",
+        "text": "11.03.POSSUIR VENTILAÇÃO NATURAL E ARTIFICIAL",
+        "weight": 1
+      },
+      {
+        "id": "ALO-063",
+        "text": "11.04.É PROIBIDO O USO DE OUTRAS AREAS DA RESIDENCIA COMO DORMITORIOS / (COZINHA / SALA / VARANDAS E SANITARIOS)",
+        "weight": 1
+      },
+      {
+        "id": "ALO-064",
+        "text": "11.05.AS CAMAS DEVEM DISPOR DE LENCOL / FRONHA E TRAVESSEIRO EM CONDICOES ADEQUADAS DE HIGIENE / BEM COMO COBERTOR / QUANDO AS CONDICOES CLIMATICAS ASSIM O EXIGIREM",
+        "weight": 1
+      },
+      {
+        "id": "ALO-065",
+        "text": "11.01.DIMENSÕES COMPATÍVEL COM O COLCHÃO A SER UTILIZADO",
+        "weight": 1
+      },
+      {
+        "id": "ALO-066",
+        "text": "11.02.COLCHÕES CERTIFICADOS PELO INMETRO;",
+        "weight": 1
+      },
+      {
+        "id": "ALO-067",
+        "text": "11.03.A CAMA SUPERIOR DO BELICHE DEVE TER PROTECAO LATERAL E ESCADA FIXA NA ESTRUTURA",
+        "weight": 1
+      },
+      {
+        "id": "ALO-068",
+        "text": "11.04.A ALTURA LIVRE PERMITIDA ENTRE UMA CAMA E OUTRA E ENTRE A ULTIMA E O TETO E DE / NO MINIMO / 1 / 20M (UM METRO E VINTE CENTIMETROS)",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "A12",
+    "title": "ARMARIOS",
+    "reference_score": null,
+    "items": [
+      {
+        "id": "ALO-069",
+        "text": "12.01.POSSUIR ARMÁRIO PARA GUARDAR EPIS, PODENDO SER DE MADEIRA COM DIVISORIAS QUE ATENDA A TODOS TRABALHADORES.",
+        "weight": 1
+      },
+      {
+        "id": "ALO-070",
+        "text": "12.02.POSSUIR ARMÁRIO TIPO INSALUBRE SIMPLES OU DUPLOS COM SISTEMA DE TRANCAMENTO PARA ITENS E ROUPAS PESSOAIS.",
+        "weight": 1
+      }
+    ]
+  }
+]

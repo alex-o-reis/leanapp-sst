@@ -4,10 +4,14 @@
 class SstApi
 {
     /**
-     * Monta a URL completa para um endpoint da kore-api.
+     * Monta a URL completa para um endpoint da kore-api (ou retorna data URL no modo demo).
      */
     static url(endpoint)
     {
+        if (String(endpoint || '').startsWith('data:'))
+        {
+            return endpoint;
+        }
         let base = (typeof KoreConfig !== 'undefined' && KoreConfig.API_URL) ? KoreConfig.API_URL : 'http://localhost:8000/';
         if (!base.endsWith('/'))
         {
@@ -17,10 +21,14 @@ class SstApi
     }
 
     /**
-     * Executa requisição AJAX genérica retornando uma Promise.
+     * Executa requisição AJAX genérica (ou delega para SstDemoStore no modo GitHub Pages).
      */
     static request(method, endpoint, data = null)
     {
+        if (window.KORE_STATIC_DEMO && typeof SstDemoStore !== 'undefined')
+        {
+            return SstDemoStore.handle(method, endpoint, data);
+        }
         return new Promise(function(resolve, reject)
         {
             let opts = {

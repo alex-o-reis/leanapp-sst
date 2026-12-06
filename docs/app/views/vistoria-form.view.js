@@ -1,0 +1,881 @@
+/**
+ * VistoriaFormView — Lançamento, Edição, Retomada e Impressão de Vistorias SST.
+ * Carrega dinamicamente os grupos/itens do Tipo de Vistoria selecionado,
+ * faz auto-save contínuo por item, calcula nota ponderada parcial em tempo real,
+ * suporta fotos, Plano de Ação, Enquadramento NR-28 e impressão limpa em PDF.
+ */
+class VistoriaFormView extends View
+{
+    constructor(params)
+    {
+        super();
+        this.params = params || {};
+        this.vistoriaId = this.params.id ? Number(this.params.id) : null;
+        this.bases = [];
+        this.obras = [];
+        this.tipos = [];
+        this.tipoAtual = null;
+        this.respostas = {}; // mapa itemId -> resposta
+        this.expandedGroups = {};
+        this.filtroModo = 'todos'; // todos | pendentes | nc
+        this.filtroBusca = '';
+        this.renderShell();
+        this.inicializarDados();
+    }
+
+    renderShell()
+    {
+        let r = UI.getRenderer();
+        SstApi.setPageTitle(this.vistoriaId ? 'Vistoria #' + this.vistoriaId : 'Nova Vistoria', '#/vistorias');
+
+        let headerActions =
+            UI.href(UI.icon('bi-arrow-left', 'me-1') + 'Voltar', '#/vistorias', '_self', 'btn btn-outline-secondary btn-sm') +
+            UI.button('btn-imprimir-vistoria', UI.icon('bi-printer', 'me-1') + 'Imprimir / PDF', 'btn-outline-primary btn-sm') +
+            UI.button('btn-salvar-vistoria', UI.icon('bi-check2-circle', 'me-1') + 'Salvar Vistoria', 'btn-primary btn-sm');
+
+        let header = r.pageHeader(
+            this.vistoriaId ? 'Editar / Continuar Vistoria #' + this.vistoriaId : 'Nova Vistoria em Campo',
+            'Preencha o cabeçalho e avalie os critérios. As respostas são salvas automaticamente item a item.',
+            headerActions
+        );
+
+        // Bloco 01 — Dados da Vistoria (Cabeçalho)
+        let bloco01 = r.card(
+            UI.icon('bi-card-heading', 'me-2') + '01 · Dados da Vistoria',
+            UI.row(
+                UI.col(4, r.nativeSelect('v-tipo-id', 'Tipo de Vistoria', [{ value: '', text: '-- Selecione o tipo --' }], true)) +
+                UI.col(2, r.nativeSelect('v-base-id', 'Base', [{ value: '', text: '-- Base --' }], true)) +
+                UI.col(3, r.nativeSelect('v-obra-id', 'Obra', [{ value: '', text: '-- Selecione a obra --' }], true)) +
+                UI.col(3, UI.input('date', 'v-data', true, 'Data da Vistoria', SstApi.todayIso()))
+            ) +
+            UI.row(
+                UI.col(3, UI.input('text', 'v-auditor', false, 'Auditor / Responsável', '')) +
+                UI.col(3, UI.input('text', 'v-etapa', false, 'Etapa da Obra', '')) +
+                UI.col(3, UI.input('text', 'v-frente', false, 'Frente / Local', '')) +
+                UI.col(3, UI.input('text', 'v-turno', false, 'Turno', ''))
+            ) +
+            UI.row(
+                UI.col(3, UI.input('number', 'v-trabalhadores', false, 'Trabalhadores Vistoriados', '', false, '', null, 0, null, 1)) +
+                UI.col(3, r.nativeSelect('v-situacao', 'Situação da Vistoria', [
+                    { value: 'em_andamento', text: 'Em andamento' },
+                    { value: 'concluida', text: 'Concluída' }
+                ])) +
+                UI.col(6, UI.div('d-flex align-items-end justify-content-end h-100 pb-3',
+                    UI.span('small text-muted', 'Auto-save pronto', { id: 'v-autosave-status' })
+                ))
+            ),
+            '',
+            'mb-4'
+        );
+
+        // Painel Sticky de Pontuação e Filtros Rápidos
+        let stickySummary = UI.div(
+            'sst-sticky-summary mb-4',
+            UI.div('', '', { id: 'v-resumo-painel' }) +
+            UI.div(
+                'd-flex flex-wrap align-items-center justify-content-between gap-2 mt-3 pt-3 border-top no-print',
+                UI.div('flex-grow-1', UI.input('text', 'v-busca-checklist', false, '', '', false, 'form-control-sm', null, null, null, null), { style: 'max-width: 340px;' }) +
+                UI.div('d-flex flex-wrap gap-1',
+                    UI.button('btn-filtro-todos', 'Todos', 'btn-primary btn-sm v-filtro-modo', { 'data-modo': 'todos' }) +
+                    UI.button('btn-filtro-pendentes', 'Só não respondidos', 'btn-outline-secondary btn-sm v-filtro-modo', { 'data-modo': 'pendentes' }) +
+                    UI.button('btn-filtro-nc', 'Só não conformes', 'btn-outline-danger btn-sm v-filtro-modo', { 'data-modo': 'nc' }) +
+                    UI.button('btn-expandir-todos', UI.icon('bi-arrows-expand', 'me-1') + 'Expandir', 'btn-outline-secondary btn-sm') +
+                    UI.button('btn-recolher-todos', UI.icon('bi-arrows-collapse', 'me-1') + 'Recolher', 'btn-outline-secondary btn-sm')
+                )
+            )
+        );
+
+        // Bloco 02 — Checklist Dinâmico
+        let bloco02 = UI.div('mb-4', '', { id: 'v-checklist-container' });
+
+        // Bloco 03 — Observações Gerais
+        let bloco03 = r.card(
+            UI.icon('bi-chat-left-text', 'me-2') + '03 · Observações Gerais',
+            UI.textarea('Observações da Vistoria', 'v-obs-gerais', 3, ''),
+            UI.div('d-flex justify-content-end gap-2 no-print',
+                UI.button('btn-salvar-concluir', UI.icon('bi-check-all', 'me-1') + 'Salvar e Concluir Vistoria', 'btn-primary')
+            ),
+            'mb-4'
+        );
+
+        jQuery('.conteudo-interno').html(header + bloco01 + stickySummary + bloco02 + bloco03);
+        jQuery('#v-busca-checklist').attr('placeholder', 'Buscar seção ou critério no checklist...');
+        this.bindEvents();
+    }
+
+    bindEvents()
+    {
+        let self = this;
+        jQuery(document).off('.vForm');
+
+        // Cascata Base -> Obras
+        jQuery(document).on('change.vForm', '#v-base-id', function()
+        {
+            self.popularObrasPorBase(jQuery(this).val(), null);
+        });
+
+        // Troca de Tipo de Vistoria carrega grupos e itens dinamicamente
+        jQuery(document).on('change.vForm', '#v-tipo-id', async function()
+        {
+            let tipoId = Number(jQuery(this).val());
+            if (!tipoId)
+            {
+                self.tipoAtual = null;
+                self.renderChecklist();
+                return;
+            }
+            await self.carregarTipoChecklist(tipoId);
+        });
+
+        // Busca e filtros rápidos
+        jQuery(document).on('input.vForm', '#v-busca-checklist', function()
+        {
+            self.filtroBusca = jQuery(this).val().trim().toLowerCase();
+            self.renderChecklist();
+        });
+
+        jQuery(document).on('click.vForm', '.v-filtro-modo', function()
+        {
+            self.filtroModo = jQuery(this).data('modo');
+            jQuery('.v-filtro-modo').removeClass('btn-primary btn-danger').addClass('btn-outline-secondary');
+            jQuery(this).removeClass('btn-outline-secondary btn-outline-danger').addClass(self.filtroModo === 'nc' ? 'btn-danger' : 'btn-primary');
+            self.renderChecklist();
+        });
+
+        jQuery(document).on('click.vForm', '#btn-expandir-todos', function()
+        {
+            if (!self.tipoAtual)
+            {
+                return;
+            }
+            (self.tipoAtual.grupos || []).forEach(function(g)
+            {
+                self.expandedGroups[g.id] = true;
+            });
+            self.renderChecklist();
+        });
+
+        jQuery(document).on('click.vForm', '#btn-recolher-todos', function()
+        {
+            self.expandedGroups = {};
+            self.renderChecklist();
+        });
+
+        // Expandir/recolher grupo individual
+        jQuery(document).on('click.vForm', '.sst-group-header', function()
+        {
+            let gid = Number(jQuery(this).data('gid'));
+            self.expandedGroups[gid] = !self.expandedGroups[gid];
+            jQuery('#sst-group-body-' + gid).toggleClass('d-none', !self.expandedGroups[gid]);
+        });
+
+        // Clique em botão de status de um item (Auto-save!)
+        jQuery(document).on('click.vForm', '.sst-status-btn', async function()
+        {
+            let $btn = jQuery(this);
+            let itemId = Number($btn.data('item-id'));
+            let status = String($btn.data('status'));
+            await self.salvarRespostaItem(itemId, status);
+        });
+
+        // Salvar detalhes do item (Observação, Plano de Ação e NR-28)
+        jQuery(document).on('click.vForm', '.btn-salvar-detalhe-item', async function()
+        {
+            let itemId = Number(jQuery(this).data('item-id'));
+            let resp = self.respostas[itemId];
+            if (!resp || !resp.status)
+            {
+                SstApi.toast('Selecione primeiro um status para este critério.', 'warning');
+                return;
+            }
+            await self.salvarRespostaItem(itemId, resp.status, true);
+        });
+
+        // Upload de foto em um item
+        jQuery(document).on('change.vForm', '.sst-foto-input', async function()
+        {
+            let input = this;
+            let itemId = Number(jQuery(input).data('item-id'));
+            let file = input.files && input.files[0];
+            if (!file)
+            {
+                return;
+            }
+
+            let ok = await self.garantirVistoriaCriada();
+            if (!ok)
+            {
+                return;
+            }
+
+            let reader = new FileReader();
+            reader.onload = async function(e)
+            {
+                let res = await SstApi.post('vistorias/foto/' + self.vistoriaId, {
+                    item_id: itemId,
+                    imagem_base64: e.target.result,
+                    legenda: file.name
+                });
+                if (!self.respostas[itemId])
+                {
+                    self.respostas[itemId] = { item_id: itemId, status: 'pendente_evidencia', observacao: '', fotos: [] };
+                }
+                if (!Array.isArray(self.respostas[itemId].fotos))
+                {
+                    self.respostas[itemId].fotos = [];
+                }
+                self.respostas[itemId].fotos.push(res.data);
+                SstApi.toast('Foto anexada ao critério!');
+                self.atualizarItemNoDom(itemId);
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // Remover foto
+        jQuery(document).on('click.vForm', '.btn-rem-foto', async function()
+        {
+            let fotoId = Number(jQuery(this).data('foto-id'));
+            let itemId = Number(jQuery(this).data('item-id'));
+            await SstApi.del('vistorias/foto/' + fotoId);
+            if (self.respostas[itemId] && Array.isArray(self.respostas[itemId].fotos))
+            {
+                self.respostas[itemId].fotos = self.respostas[itemId].fotos.filter(function(f)
+                {
+                    return Number(f.id) !== fotoId;
+                });
+            }
+            SstApi.toast('Foto removida.');
+            self.atualizarItemNoDom(itemId);
+        });
+
+        // Salvar cabeçalho / vistoria
+        jQuery(document).on('click.vForm', '#btn-salvar-vistoria', async function()
+        {
+            await self.salvarCabecalho(false);
+        });
+
+        jQuery(document).on('click.vForm', '#btn-salvar-concluir', async function()
+        {
+            jQuery('#v-situacao').val('concluida');
+            await self.salvarCabecalho(true);
+        });
+
+        // Imprimir / PDF
+        jQuery(document).on('click.vForm', '#btn-imprimir-vistoria', function()
+        {
+            if (self.tipoAtual)
+            {
+                (self.tipoAtual.grupos || []).forEach(function(g)
+                {
+                    let temResp = (g.itens || []).some(function(it) { return !!self.respostas[it.id]; });
+                    if (temResp)
+                    {
+                        self.expandedGroups[g.id] = true;
+                    }
+                });
+                self.renderChecklist();
+            }
+            window.print();
+        });
+    }
+
+    async inicializarDados()
+    {
+        let [tipos, bases, obras] = await Promise.all([
+            SstApi.get('tiposvistoria', { ativo: 1 }),
+            SstApi.get('bases', { ativo: 1 }),
+            SstApi.get('obras', { ativo: 1 })
+        ]);
+
+        this.tipos = tipos || [];
+        this.bases = bases || [];
+        this.obras = obras || [];
+
+        let $tipo = jQuery('#v-tipo-id').empty().append(jQuery('<option>', { value: '', text: '-- Selecione o tipo --' }));
+        this.tipos.forEach(function(t)
+        {
+            $tipo.append(jQuery('<option>', { value: t.id, text: t.nome + ' (' + t.total_itens + ' itens)' }));
+        });
+
+        let $base = jQuery('#v-base-id').empty().append(jQuery('<option>', { value: '', text: '-- Base --' }));
+        this.bases.forEach(function(b)
+        {
+            $base.append(jQuery('<option>', { value: b.id, text: b.codigo + ' — ' + b.nome }));
+        });
+
+        if (this.vistoriaId)
+        {
+            await this.carregarVistoriaExistente(this.vistoriaId);
+        }
+        else if (this.tipos.length > 0)
+        {
+            // Pré-seleciona o primeiro tipo ("Avaliação por critério") e primeira base para agilizar
+            jQuery('#v-tipo-id').val(this.tipos[0].id);
+            if (this.bases.length > 0)
+            {
+                jQuery('#v-base-id').val(this.bases[0].id);
+                this.popularObrasPorBase(this.bases[0].id, null);
+            }
+            await this.carregarTipoChecklist(this.tipos[0].id);
+        }
+
+        // Se aberto com ?print=1, aciona impressão após renderizar
+        if (window.location.hash.includes('print=1'))
+        {
+            setTimeout(function()
+            {
+                jQuery('#btn-imprimir-vistoria').trigger('click');
+            }, 600);
+        }
+    }
+
+    popularObrasPorBase(baseId, obraSelecionada)
+    {
+        let $obra = jQuery('#v-obra-id').empty().append(jQuery('<option>', { value: '', text: '-- Selecione a obra --' }));
+        this.obras.forEach(function(o)
+        {
+            if (!baseId || String(o.base_id) === String(baseId))
+            {
+                $obra.append(jQuery('<option>', { value: o.id, text: o.nome }));
+            }
+        });
+        if (obraSelecionada)
+        {
+            $obra.val(obraSelecionada);
+        }
+    }
+
+    async carregarVistoriaExistente(id)
+    {
+        let v = await SstApi.get('vistorias/' + id);
+        if (!v)
+        {
+            return;
+        }
+        jQuery('#v-tipo-id').val(v.tipo_vistoria_id).prop('disabled', true);
+        jQuery('#v-base-id').val(v.base_id);
+        this.popularObrasPorBase(v.base_id, v.obra_id);
+        jQuery('#v-data').val(v.data_vistoria || SstApi.todayIso());
+        jQuery('#v-auditor').val(v.auditor || '');
+        jQuery('#v-etapa').val(v.etapa_obra || '');
+        jQuery('#v-frente').val(v.frente_local || '');
+        jQuery('#v-turno').val(v.turno || '');
+        jQuery('#v-trabalhadores').val(v.qtd_trabalhadores !== null ? v.qtd_trabalhadores : '');
+        jQuery('#v-situacao').val(v.situacao || 'em_andamento');
+        jQuery('#v-obs-gerais').val(v.observacoes_gerais || '');
+
+        this.respostas = v.respostas || {};
+        await this.carregarTipoChecklist(v.tipo_vistoria_id);
+    }
+
+    async carregarTipoChecklist(tipoId)
+    {
+        this.tipoAtual = await SstApi.get('tiposvistoria/' + tipoId);
+        this.expandedGroups = {};
+        if (this.tipoAtual && this.tipoAtual.grupos && this.tipoAtual.grupos.length > 0)
+        {
+            this.expandedGroups[this.tipoAtual.grupos[0].id] = true;
+        }
+        this.renderResumo();
+        this.renderChecklist();
+    }
+
+    /**
+     * Garante que o cabeçalho da vistoria já foi criado no SQLite antes de auto-salvar um item.
+     */
+    async garantirVistoriaCriada()
+    {
+        if (this.vistoriaId)
+        {
+            return true;
+        }
+        let tipoId = Number(jQuery('#v-tipo-id').val());
+        let baseId = Number(jQuery('#v-base-id').val());
+        let obraId = Number(jQuery('#v-obra-id').val());
+        let data = jQuery('#v-data').val();
+
+        if (!tipoId || !baseId || !obraId || !data)
+        {
+            SstApi.toast('Preencha Tipo de Vistoria, Base, Obra e Data no cabeçalho antes de responder os critérios.', 'warning');
+            return false;
+        }
+
+        let res = await SstApi.post('vistorias', this.coletarCabecalho());
+        this.vistoriaId = Number(res.data.id);
+        jQuery('#v-tipo-id').prop('disabled', true);
+        SstApi.setPageTitle('Vistoria #' + this.vistoriaId, '#/vistorias');
+        return true;
+    }
+
+    coletarCabecalho()
+    {
+        return {
+            tipo_vistoria_id: Number(jQuery('#v-tipo-id').val()),
+            base_id: Number(jQuery('#v-base-id').val()),
+            obra_id: Number(jQuery('#v-obra-id').val()),
+            data_vistoria: jQuery('#v-data').val(),
+            auditor: jQuery('#v-auditor').val(),
+            etapa_obra: jQuery('#v-etapa').val(),
+            frente_local: jQuery('#v-frente').val(),
+            turno: jQuery('#v-turno').val(),
+            qtd_trabalhadores: jQuery('#v-trabalhadores').val(),
+            situacao: jQuery('#v-situacao').val(),
+            observacoes_gerais: jQuery('#v-obs-gerais').val()
+        };
+    }
+
+    async salvarCabecalho(redirecionar)
+    {
+        let payload = this.coletarCabecalho();
+        if (!payload.tipo_vistoria_id || !payload.base_id || !payload.obra_id || !payload.data_vistoria)
+        {
+            SstApi.toast('Preencha Tipo de Vistoria, Base, Obra e Data.', 'warning');
+            return;
+        }
+
+        if (this.vistoriaId)
+        {
+            await SstApi.put('vistorias/' + this.vistoriaId, payload);
+        }
+        else
+        {
+            let res = await SstApi.post('vistorias', payload);
+            this.vistoriaId = Number(res.data.id);
+            jQuery('#v-tipo-id').prop('disabled', true);
+        }
+
+        SstApi.toast('Vistoria salva com sucesso!');
+        if (redirecionar)
+        {
+            window.location.hash = '#/vistorias';
+        }
+    }
+
+    async salvarRespostaItem(itemId, status, exibirToast = false)
+    {
+        let ok = await this.garantirVistoriaCriada();
+        if (!ok)
+        {
+            return;
+        }
+
+        jQuery('#v-autosave-status').text('Salvando item...');
+        let $row = jQuery('#sst-item-row-' + itemId);
+        let obs = $row.find('.sst-item-obs').val() || '';
+
+        let payload = {
+            item_id: itemId,
+            status: status,
+            observacao: obs
+        };
+
+        // Coleta Plano de Ação e NR-28 se visíveis/preenchidos
+        if (status === 'nao_conforme' || status === 'reincidente')
+        {
+            payload.plano_acao = {
+                assunto: $row.find('.pa-assunto').val() || $row.data('item-desc') || '',
+                responsavel: $row.find('.pa-responsavel').val() || '',
+                descricao_achado: obs,
+                acao_corretiva: $row.find('.pa-acao').val() || '',
+                prazo: $row.find('.pa-prazo').val() || '',
+                data_conclusao: $row.find('.pa-conclusao').val() || '',
+                status: $row.find('.pa-status').val() || 'Aberta',
+                observacoes_fechamento: $row.find('.pa-obs-fech').val() || ''
+            };
+            payload.nr28 = {
+                norma: $row.find('.nr-norma').val() || '',
+                subitem_legal: $row.find('.nr-subitem').val() || '',
+                codigo_infracao: $row.find('.nr-codigo').val() || '',
+                tipo_sm: $row.find('.nr-tipo').val() || '',
+                grau_i: $row.find('.nr-grau').val() || '',
+                total_empregados: $row.find('.nr-empregados').val() || '',
+                reincidencia_confirmada: $row.find('.nr-reinc').val() === '1' ? 1 : 0,
+                validador: $row.find('.nr-validador').val() || '',
+                data_validacao: $row.find('.nr-data-val').val() || '',
+                fonte_tabela: $row.find('.nr-fonte').val() || ''
+            };
+        }
+
+        await SstApi.post('vistorias/responder/' + this.vistoriaId, payload);
+
+        let fotosAtuais = (this.respostas[itemId] && this.respostas[itemId].fotos) ? this.respostas[itemId].fotos : [];
+        this.respostas[itemId] = {
+            item_id: itemId,
+            status: status,
+            observacao: obs,
+            fotos: fotosAtuais,
+            plano_acao: payload.plano_acao || null,
+            nr28: payload.nr28 || null
+        };
+
+        jQuery('#v-autosave-status').text('Salvo automaticamente às ' + new Date().toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo' }));
+        if (exibirToast)
+        {
+            SstApi.toast('Detalhes do critério salvos!');
+        }
+
+        this.atualizarItemNoDom(itemId);
+        this.renderResumo();
+    }
+
+    /**
+     * Calcula estatísticas e nota ponderada parcial em tempo real (parcial = fator do tipo, padrão 50%).
+     */
+    calcularResumo()
+    {
+        let total = 0;
+        let respondidos = 0;
+        let cont = { conforme: 0, parcial: 0, nao_conforme: 0, reincidente: 0, na: 0, pendente: 0 };
+        let pesoObtido = 0;
+        let pesoAplicavel = 0;
+        let fatorParcial = this.tipoAtual ? Number(this.tipoAtual.peso_parcial_fator || 0.5) : 0.5;
+
+        let grupos = (this.tipoAtual && this.tipoAtual.grupos) ? this.tipoAtual.grupos : [];
+        let self = this;
+
+        grupos.forEach(function(g)
+        {
+            (g.itens || []).forEach(function(it)
+            {
+                total++;
+                let r = self.respostas[it.id];
+                if (!r || !r.status)
+                {
+                    return;
+                }
+                respondidos++;
+                let peso = Number(r.peso_snapshot || it.peso || 1);
+                if (r.status === 'conforme')
+                {
+                    cont.conforme++;
+                    pesoObtido += peso;
+                    pesoAplicavel += peso;
+                }
+                else if (r.status === 'parcial')
+                {
+                    cont.parcial++;
+                    pesoObtido += (peso * fatorParcial);
+                    pesoAplicavel += peso;
+                }
+                else if (r.status === 'nao_conforme')
+                {
+                    cont.nao_conforme++;
+                    pesoAplicavel += peso;
+                }
+                else if (r.status === 'reincidente')
+                {
+                    cont.reincidente++;
+                    pesoAplicavel += peso;
+                }
+                else if (r.status === 'na')
+                {
+                    cont.na++;
+                }
+                else
+                {
+                    cont.pendente++;
+                }
+            });
+        });
+
+        let nota = pesoAplicavel > 0 ? ((pesoObtido / pesoAplicavel) * 100) : null;
+        return { total: total, respondidos: respondidos, cont: cont, nota: nota };
+    }
+
+    renderResumo()
+    {
+        let r = UI.getRenderer();
+        let st = this.calcularResumo();
+        let pctResp = st.total > 0 ? Math.round((st.respondidos / st.total) * 100) : 0;
+        let notaTone = st.nota === null ? 'secondary' : (st.nota >= 95 ? 'success' : 'warning');
+
+        let linhaTopo = UI.div(
+            'd-flex flex-wrap align-items-center justify-content-between gap-2 mb-2',
+            UI.div('',
+                UI.strong(st.respondidos + ' / ' + st.total + ' itens avaliados') +
+                UI.span('ms-2 text-muted small', '(' + pctResp + '% preenchido)')
+            ) +
+            UI.div('d-flex align-items-center gap-2',
+                UI.span('small text-muted', 'Nota ponderada parcial:') +
+                r.statusBadge(SstApi.formatNota(st.nota), notaTone, 'fs-6')
+            )
+        );
+
+        let chips = UI.div(
+            'd-flex flex-wrap gap-2 mt-2',
+            r.statusBadge('Conformes: ' + st.cont.conforme, 'success') +
+            r.statusBadge('Parciais: ' + st.cont.parcial, 'warning') +
+            r.statusBadge('Não conformes: ' + st.cont.nao_conforme, 'danger') +
+            r.statusBadge('Reincidentes: ' + st.cont.reincidente, 'danger') +
+            r.statusBadge('N/A: ' + st.cont.na, 'secondary') +
+            r.statusBadge('Não verif. / Pendentes: ' + st.cont.pendente, 'info')
+        );
+
+        let ncTotal = st.cont.nao_conforme + st.cont.reincidente;
+        let alertaNr = ncTotal > 0
+            ? UI.div('alert alert-warning py-2 px-3 small mt-2 mb-0',
+                UI.icon('bi-exclamation-triangle-fill', 'me-1') +
+                ncTotal + ' item(ns) não conforme(s) ou reincidente(s) — verifique Plano de Ação e Enquadramento NR-28.')
+            : '';
+
+        jQuery('#v-resumo-painel').html(linhaTopo + r.leanProgress(pctResp, 'primary', '7px') + chips + alertaNr);
+    }
+
+    renderChecklist()
+    {
+        let r = UI.getRenderer();
+        if (!this.tipoAtual || !this.tipoAtual.grupos)
+        {
+            jQuery('#v-checklist-container').html(r.card('', r.emptyState(
+                'bi-ui-checks',
+                'Selecione um Tipo de Vistoria',
+                'Escolha o tipo no bloco 01 para carregar os grupos e critérios do checklist.'
+            )));
+            return;
+        }
+
+        let self = this;
+        let html = '';
+        let gruposVisiveis = 0;
+
+        this.tipoAtual.grupos.forEach(function(g)
+        {
+            let itensFiltrados = (g.itens || []).filter(function(it)
+            {
+                let resp = self.respostas[it.id];
+                if (self.filtroModo === 'pendentes' && resp && resp.status)
+                {
+                    return false;
+                }
+                if (self.filtroModo === 'nc' && (!resp || (resp.status !== 'nao_conforme' && resp.status !== 'reincidente')))
+                {
+                    return false;
+                }
+                if (self.filtroBusca)
+                {
+                    let alvo = (g.codigo + ' ' + g.nome + ' ' + it.codigo + ' ' + it.descricao).toLowerCase();
+                    if (!alvo.includes(self.filtroBusca))
+                    {
+                        return false;
+                    }
+                }
+                return true;
+            });
+
+            if (!itensFiltrados.length)
+            {
+                return;
+            }
+            gruposVisiveis++;
+
+            let totalGrupo = (g.itens || []).length;
+            let respGrupo = (g.itens || []).filter(function(it) { return !!(self.respostas[it.id] && self.respostas[it.id].status); }).length;
+            let aberto = !!self.expandedGroups[g.id] || !!self.filtroBusca || self.filtroModo !== 'todos';
+
+            let headerHtml = UI.div(
+                'sst-group-header d-flex align-items-center justify-content-between gap-2',
+                UI.div('',
+                    r.statusBadge(SstApi.esc(g.codigo), 'navy', 'me-2') +
+                    UI.strong(SstApi.esc(g.nome))
+                ) +
+                UI.div('d-flex align-items-center gap-2',
+                    r.statusBadge(respGrupo + ' / ' + totalGrupo, respGrupo === totalGrupo ? 'success' : 'secondary') +
+                    UI.icon('bi-chevron-down', 'text-muted no-print')
+                ),
+                { 'data-gid': g.id }
+            );
+
+            let itensHtml = itensFiltrados.map(function(it)
+            {
+                return self.renderItemHtml(it);
+            }).join('');
+
+            let bodyHtml = UI.div(aberto ? '' : 'd-none', itensHtml, { id: 'sst-group-body-' + g.id });
+            html += UI.div('card leanapp-card mb-3', headerHtml + bodyHtml);
+        });
+
+        if (!gruposVisiveis)
+        {
+            html = r.card('', r.emptyState('bi-search', 'Nenhum critério encontrado', 'Ajuste a busca ou o filtro rápido acima.'));
+        }
+
+        jQuery('#v-checklist-container').html(html);
+    }
+
+    renderItemHtml(it)
+    {
+        let r = UI.getRenderer();
+        let resp = this.respostas[it.id] || {};
+        let stAtual = resp.status || '';
+        let peso = Number(resp.peso_snapshot || it.peso || 1);
+
+        let opcoes = [
+            { key: 'conforme', label: 'Conforme' },
+            { key: 'parcial', label: 'Atende parcialmente' },
+            { key: 'nao_conforme', label: 'Não conforme' },
+            { key: 'reincidente', label: 'Reincidente' },
+            { key: 'na', label: 'N/A' },
+            { key: 'nao_verificado', label: 'Não verificado' },
+            { key: 'pendente_evidencia', label: 'Pendente de evidência' }
+        ];
+
+        let botoesHtml = opcoes.map(function(op)
+        {
+            let ativoCls = stAtual === op.key ? (' active-' + op.key) : '';
+            return UI.button(
+                '',
+                op.label,
+                'sst-status-btn' + ativoCls,
+                { 'data-item-id': it.id, 'data-status': op.key }
+            );
+        }).join('');
+
+        // Fotos anexadas
+        let fotosHtml = (resp.fotos || []).map(function(f)
+        {
+            let imgUrl = SstApi.url(f.arquivo_path);
+            return UI.div(
+                'position-relative d-inline-block',
+                UI.img(imgUrl, f.legenda || 'Evidência', 'sst-foto-thumb') +
+                UI.button('', UI.icon('bi-x'), 'btn-danger btn-sm position-absolute top-0 end-0 p-0 px-1 btn-rem-foto no-print', {
+                    'data-foto-id': f.id,
+                    'data-item-id': it.id,
+                    title: 'Remover foto'
+                })
+            );
+        }).join('');
+
+        let obsEFoto = UI.row(
+            UI.col(8, UI.input('text', '', false, '', resp.observacao || '', false, 'form-control-sm sst-item-obs')) +
+            UI.col(4, UI.div('d-flex align-items-center gap-2 no-print',
+                UI.element('label', { class: 'btn btn-outline-secondary btn-sm mb-0' },
+                    UI.icon('bi-camera', 'me-1') + 'Foto' +
+                    UI.element('input', { type: 'file', accept: 'image/*', class: 'd-none sst-foto-input', 'data-item-id': it.id })
+                ) +
+                UI.button('', UI.icon('bi-save', 'me-1') + 'Salvar nota', 'btn-outline-primary btn-sm btn-salvar-detalhe-item', { 'data-item-id': it.id })
+            )),
+            'g-2 align-items-center mt-2'
+        );
+
+        let fotosWrap = fotosHtml ? UI.div('d-flex flex-wrap gap-2 mt-2', fotosHtml) : '';
+
+        // Bloco de Plano de Ação + NR-28 quando Não conforme ou Reincidente
+        let ncBox = '';
+        if (stAtual === 'nao_conforme' || stAtual === 'reincidente')
+        {
+            let pa = resp.plano_acao || {};
+            let nr = resp.nr28 || {};
+            let permitePlano = !this.tipoAtual || Number(this.tipoAtual.permite_plano_acao) === 1;
+            let permiteNr = !this.tipoAtual || Number(this.tipoAtual.permite_nr28) === 1;
+
+            let planoHtml = permitePlano ? UI.div(
+                'mb-3',
+                UI.h6(UI.icon('bi-clipboard2-pulse', 'me-1') + 'Plano de Ação · Item Não Conforme', 'fw-bold text-warning-emphasis mb-2') +
+                UI.row(
+                    UI.col(6, UI.input('text', '', false, 'Assunto', pa.assunto || it.descricao, false, 'form-control-sm pa-assunto')) +
+                    UI.col(3, UI.input('text', '', false, 'Responsável', pa.responsavel || '', false, 'form-control-sm pa-responsavel')) +
+                    UI.col(3, r.nativeSelect('', 'Status', [
+                        { value: 'Aberta', text: 'Aberta', selected: (pa.status || 'Aberta') === 'Aberta' },
+                        { value: 'Em andamento', text: 'Em andamento', selected: pa.status === 'Em andamento' },
+                        { value: 'Aguardando validação', text: 'Aguardando validação', selected: pa.status === 'Aguardando validação' },
+                        { value: 'Concluída', text: 'Concluída', selected: pa.status === 'Concluída' }
+                    ], false, 'form-select-sm pa-status'))
+                ) +
+                UI.row(
+                    UI.col(6, UI.input('text', '', false, 'Ação Corretiva', pa.acao_corretiva || '', false, 'form-control-sm pa-acao')) +
+                    UI.col(3, UI.input('date', '', false, 'Prazo', pa.prazo || '', false, 'form-control-sm pa-prazo')) +
+                    UI.col(3, UI.input('date', '', false, 'Conclusão', pa.data_conclusao || '', false, 'form-control-sm pa-conclusao'))
+                ) +
+                UI.input('text', '', false, 'Observações / Evidência de Fechamento', pa.observacoes_fechamento || '', false, 'form-control-sm pa-obs-fech')
+            ) : '';
+
+            let nrHtml = permiteNr ? UI.div(
+                'pt-2 border-top',
+                UI.h6(UI.icon('bi-shield-exclamation', 'me-1') + 'Enquadramento Indicativo NR-28 (Anexo I / II)', 'fw-bold text-danger mb-2') +
+                UI.row(
+                    UI.col(2, UI.input('text', '', false, 'Norma', nr.norma || '', false, 'form-control-sm nr-norma')) +
+                    UI.col(2, UI.input('text', '', false, 'Subitem Legal', nr.subitem_legal || '', false, 'form-control-sm nr-subitem')) +
+                    UI.col(2, UI.input('text', '', false, 'Cód. Infração', nr.codigo_infracao || '', false, 'form-control-sm nr-codigo')) +
+                    UI.col(2, r.nativeSelect('', 'Tipo (S/M)', [
+                        { value: '', text: 'Selecione' },
+                        { value: 'S', text: 'S · Segurança', selected: nr.tipo_sm === 'S' },
+                        { value: 'M', text: 'M · Medicina', selected: nr.tipo_sm === 'M' }
+                    ], false, 'form-select-sm nr-tipo')) +
+                    UI.col(2, r.nativeSelect('', 'Grau (I1–I4)', [
+                        { value: '', text: 'Selecione' },
+                        { value: 'I1', text: 'I1', selected: nr.grau_i === 'I1' },
+                        { value: 'I2', text: 'I2', selected: nr.grau_i === 'I2' },
+                        { value: 'I3', text: 'I3', selected: nr.grau_i === 'I3' },
+                        { value: 'I4', text: 'I4', selected: nr.grau_i === 'I4' }
+                    ], false, 'form-select-sm nr-grau')) +
+                    UI.col(2, UI.input('number', '', false, 'Empregados', nr.total_empregados || '', false, 'form-control-sm nr-empregados'))
+                ) +
+                UI.row(
+                    UI.col(3, r.nativeSelect('', 'Reincidência formal?', [
+                        { value: '0', text: 'Não', selected: Number(nr.reincidencia_confirmada) !== 1 },
+                        { value: '1', text: 'Sim (limite máx.)', selected: Number(nr.reincidencia_confirmada) === 1 }
+                    ], false, 'form-select-sm nr-reinc')) +
+                    UI.col(3, UI.input('text', '', false, 'Validador Técnico', nr.validador || '', false, 'form-control-sm nr-validador')) +
+                    UI.col(3, UI.input('date', '', false, 'Data Validação', nr.data_validacao || '', false, 'form-control-sm nr-data-val')) +
+                    UI.col(3, UI.input('text', '', false, 'Fonte / Versão', nr.fonte_tabela || '', false, 'form-control-sm nr-fonte'))
+                )
+            ) : '';
+
+            if (planoHtml || nrHtml)
+            {
+                ncBox = UI.div(
+                    'sst-nc-box',
+                    planoHtml + nrHtml +
+                    UI.div('text-end mt-2 no-print',
+                        UI.button('', UI.icon('bi-check-lg', 'me-1') + 'Salvar Plano de Ação / NR-28', 'btn-primary btn-sm btn-salvar-detalhe-item', { 'data-item-id': it.id })
+                    )
+                );
+            }
+        }
+
+        let tituloItem = UI.div(
+            'd-flex justify-content-between align-items-start gap-2 mb-2',
+            UI.div('',
+                UI.code(SstApi.esc(it.codigo), 'me-2') +
+                UI.strong(SstApi.esc(it.descricao))
+            ) +
+            r.statusBadge('Peso ' + peso, peso >= 2 ? 'warning' : 'secondary')
+        );
+
+        let rowHtml = UI.div(
+            'sst-item-row',
+            tituloItem +
+            UI.div('d-flex flex-wrap gap-1', botoesHtml) +
+            obsEFoto +
+            fotosWrap +
+            ncBox,
+            { id: 'sst-item-row-' + it.id, 'data-item-desc': it.descricao }
+        );
+
+        return rowHtml;
+    }
+
+    atualizarItemNoDom(itemId)
+    {
+        if (!this.tipoAtual)
+        {
+            return;
+        }
+        let itemEncontrado = null;
+        (this.tipoAtual.grupos || []).forEach(function(g)
+        {
+            (g.itens || []).forEach(function(it)
+            {
+                if (Number(it.id) === Number(itemId))
+                {
+                    itemEncontrado = it;
+                }
+            });
+        });
+
+        if (itemEncontrado)
+        {
+            jQuery('#sst-item-row-' + itemId).replaceWith(this.renderItemHtml(itemEncontrado));
+        }
+    }
+}

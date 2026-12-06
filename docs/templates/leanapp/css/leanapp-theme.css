@@ -1,0 +1,428 @@
+/* leanapp-theme.css — Identidade Visual oficial LeanApp para Kore Framework */
+
+body
+{
+    background-color: var(--background) !important;
+    color: var(--text) !important;
+    font-family: var(--font-family, "DejaVu Sans", Arial, sans-serif);
+    margin: 0;
+    padding: 0;
+}
+
+/* ── Shell SPA (Sidebar + Main) ─────────────────────────────────────────────── */
+.leanapp-wrapper
+{
+    display: flex;
+    min-height: 100vh;
+    width: 100%;
+}
+
+.app-sidebar-leanapp
+{
+    width: 260px;
+    min-width: 260px;
+    background-color: var(--brand-navy) !important;
+    color: #B8C8D4 !important;
+    border-right: 1px solid #14384E;
+    display: flex;
+    flex-direction: column;
+    transition: width 0.2s ease, transform 0.2s ease;
+    z-index: 1030;
+}
+
+.app-sidebar-leanapp .sidebar-brand
+{
+    background-color: #051C2A;
+    border-bottom: 1px solid #14384E;
+    height: 64px;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.app-sidebar-leanapp .brand-link
+{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    text-decoration: none;
+    gap: 8px;
+}
+
+.app-sidebar-leanapp .brand-image
+{
+    max-height: 36px;
+    max-width: 175px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+}
+
+.app-sidebar-leanapp .sidebar-subtitle
+{
+    padding: 12px 18px 6px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--brand-blue-light);
+}
+
+.app-sidebar-leanapp .kore-menu-container
+{
+    list-style: none;
+    padding: 6px 0;
+    margin: 0;
+}
+
+.app-sidebar-leanapp .kore-menu-container .nav-link,
+.app-sidebar-leanapp .kore-menu-container a
+{
+    color: #B8C8D4 !important;
+    border-radius: 6px;
+    margin: 2px 10px;
+    padding: 9px 14px;
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    transition: all 0.15s ease-in-out;
+}
+
+.app-sidebar-leanapp .kore-menu-container .nav-link:hover,
+.app-sidebar-leanapp .kore-menu-container a:hover
+{
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #FFFFFF !important;
+}
+
+.app-sidebar-leanapp .kore-menu-container .nav-link.active,
+.app-sidebar-leanapp .kore-menu-container a.active
+{
+    background-color: #174A4C !important;
+    color: #FFFFFF !important;
+    border-left: 3px solid var(--brand-lime);
+    font-weight: 600;
+}
+
+.app-sidebar-leanapp .sidebar-footer
+{
+    margin-top: auto;
+    padding: 12px 16px;
+    border-top: 1px solid #14384E;
+    font-size: 0.75rem;
+    color: #8CA6B8;
+}
+
+/* ── Main Wrapper & Topbar ──────────────────────────────────────────────────── */
+.leanapp-main-wrapper
+{
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background-color: var(--background);
+}
+
+.leanapp-topbar
+{
+    height: 64px;
+    background-color: var(--surface);
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 1px 4px rgba(8, 40, 59, 0.06);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+}
+
+.leanapp-content
+{
+    flex: 1;
+    padding: 24px;
+}
+
+.leanapp-footer
+{
+    background-color: var(--surface);
+    border-top: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 0.82rem;
+    padding: 12px 24px;
+}
+
+/* ── Botões & Cores Primárias LeanApp ───────────────────────────────────────── */
+.btn-primary
+{
+    background-color: var(--primary) !important;
+    border-color: var(--primary) !important;
+    color: #FFFFFF !important;
+}
+
+.btn-primary:hover,
+.btn-primary:focus
+{
+    background-color: var(--primary-hover) !important;
+    border-color: var(--primary-hover) !important;
+}
+
+.btn-outline-primary
+{
+    color: var(--primary) !important;
+    border-color: var(--primary) !important;
+}
+
+.btn-outline-primary:hover
+{
+    background-color: var(--primary) !important;
+    color: #FFFFFF !important;
+}
+
+.btn-navy
+{
+    background-color: var(--brand-navy) !important;
+    border-color: var(--brand-navy) !important;
+    color: #FFFFFF !important;
+}
+
+.btn-navy:hover
+{
+    background-color: #0E3B56 !important;
+    color: #FFFFFF !important;
+}
+
+/* ── Cards, KPIs & Badges ───────────────────────────────────────────────────── */
+.leanapp-card,
+.card
+{
+    border: 1px solid var(--border) !important;
+    border-radius: 10px !important;
+    box-shadow: 0 1px 3px rgba(8, 40, 59, 0.04) !important;
+    background-color: var(--surface);
+}
+
+.leanapp-card-header,
+.card-header
+{
+    background-color: var(--surface) !important;
+    border-bottom: 1px solid var(--border) !important;
+    color: var(--text) !important;
+    font-weight: 600;
+    padding: 14px 18px;
+}
+
+.leanapp-page-title
+{
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: var(--brand-navy);
+}
+
+.leanapp-kpi-icon
+{
+    width: 48px;
+    height: 48px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.35rem;
+    flex-shrink: 0;
+}
+
+.leanapp-kpi-primary { background-color: #E8F5EC; color: var(--primary); }
+.leanapp-kpi-navy    { background-color: #E6EFF5; color: var(--brand-navy); }
+.leanapp-kpi-warning { background-color: #FEF3C7; color: var(--warning); }
+.leanapp-kpi-danger  { background-color: #FEE2E2; color: var(--danger); }
+.leanapp-kpi-info    { background-color: #DBEAFE; color: var(--info); }
+
+.leanapp-kpi-label
+{
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+}
+
+.leanapp-kpi-value
+{
+    font-size: 1.55rem;
+    font-weight: 700;
+    color: var(--brand-navy);
+    line-height: 1.2;
+}
+
+.leanapp-kpi-subtitle
+{
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+.leanapp-badge
+{
+    font-weight: 600;
+    padding: 0.35em 0.65em;
+    border-radius: 6px;
+}
+
+.leanapp-badge-primary   { background-color: #E8F5EC; color: #166534; }
+.leanapp-badge-success   { background-color: #DCFCE7; color: #166534; }
+.leanapp-badge-warning   { background-color: #FEF3C7; color: #92400E; }
+.leanapp-badge-danger    { background-color: #FEE2E2; color: #B91C1C; }
+.leanapp-badge-info      { background-color: #DBEAFE; color: #1D4ED8; }
+.leanapp-badge-secondary { background-color: #E2E8F0; color: #334155; }
+.leanapp-badge-navy      { background-color: #08283B; color: #FFFFFF; }
+
+.leanapp-empty-icon
+{
+    font-size: 2.5rem;
+    color: var(--brand-blue-light);
+}
+
+/* ── Checklist SST & Botões de Avaliação ────────────────────────────────────── */
+.sst-sticky-summary
+{
+    position: sticky;
+    top: 72px;
+    z-index: 1010;
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--primary);
+    border-radius: 10px;
+    padding: 14px 18px;
+    box-shadow: 0 4px 12px rgba(8, 40, 59, 0.08);
+}
+
+.sst-group-header
+{
+    background-color: #F8FAFC;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    padding: 12px 16px;
+    transition: background-color 0.15s ease;
+}
+
+.sst-group-header:hover
+{
+    background-color: #EFF5F9;
+}
+
+.sst-item-row
+{
+    border-bottom: 1px solid #EDF2F7;
+    padding: 14px 16px;
+}
+
+.sst-item-row:last-child
+{
+    border-bottom: none;
+}
+
+.sst-status-btn
+{
+    font-size: 0.78rem;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background-color: #FFFFFF;
+    color: var(--text);
+    transition: all 0.12s ease;
+}
+
+.sst-status-btn:hover
+{
+    border-color: var(--brand-blue);
+}
+
+.sst-status-btn.active-conforme         { background-color: #166534; border-color: #166534; color: #FFF; }
+.sst-status-btn.active-parcial          { background-color: #D97706; border-color: #D97706; color: #FFF; }
+.sst-status-btn.active-nao_conforme     { background-color: #B91C1C; border-color: #B91C1C; color: #FFF; }
+.sst-status-btn.active-reincidente      { background-color: #7F1D1D; border-color: #7F1D1D; color: #FFF; }
+.sst-status-btn.active-na               { background-color: #475569; border-color: #475569; color: #FFF; }
+.sst-status-btn.active-nao_verificado   { background-color: #1D4ED8; border-color: #1D4ED8; color: #FFF; }
+.sst-status-btn.active-pendente_evidencia { background-color: #7C3AED; border-color: #7C3AED; color: #FFF; }
+
+.sst-nc-box
+{
+    background-color: #FFFBEB;
+    border: 1px solid #FDE68A;
+    border-radius: 8px;
+    padding: 14px;
+    margin-top: 10px;
+}
+
+.sst-foto-thumb
+{
+    width: 72px;
+    height: 72px;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+}
+
+/* ── Tabelas & DataTables ───────────────────────────────────────────────────── */
+.table thead th
+{
+    background-color: #F1F5F9;
+    color: var(--brand-navy);
+    font-weight: 600;
+    font-size: 0.84rem;
+    border-bottom: 2px solid var(--border);
+}
+
+/* ── Responsividade Mobile ──────────────────────────────────────────────────── */
+@media (max-width: 991.98px)
+{
+    .app-sidebar-leanapp
+    {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        transform: translateX(-100%);
+    }
+
+    .app-sidebar-leanapp.sidebar-open
+    {
+        transform: translateX(0);
+    }
+
+    .leanapp-content
+    {
+        padding: 16px;
+    }
+}
+
+/* ── Impressão / Exportação PDF Limpa ───────────────────────────────────────── */
+@media print
+{
+    .app-sidebar-leanapp,
+    .leanapp-topbar,
+    .leanapp-footer,
+    .no-print
+    {
+        display: none !important;
+    }
+
+    .leanapp-main-wrapper,
+    .leanapp-content
+    {
+        padding: 0 !important;
+        margin: 0 !important;
+        background: #FFFFFF !important;
+    }
+
+    .card
+    {
+        box-shadow: none !important;
+        break-inside: avoid;
+    }
+}
