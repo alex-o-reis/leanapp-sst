@@ -1,0 +1,244 @@
+/**
+ * LeanAppRenderer — Renderer oficial da Identidade Visual LeanApp para o Kore Framework.
+ *
+ * Estende BootstrapRenderer (Kore Framework) aplicando tokens, paleta, componentes
+ * e helpers reutilizáveis do LeanApp (#08283B Navy, #166534 Verde, #50C84D Lima).
+ *
+ * Uso no Kore Framework:
+ *   UI.setRenderer(new LeanAppRenderer());
+ */
+class LeanAppRenderer extends BootstrapRenderer
+{
+    /**
+     * Inicializa o renderer com a identificação oficial do LeanApp.
+     */
+    constructor()
+    {
+        super();
+        this.name = 'LeanApp';
+    }
+
+    /**
+     * Renderiza um card padrão LeanApp com cabeçalho limpo e borda suave.
+     *
+     * @param {string} title Título exibido no cabeçalho (opcional).
+     * @param {string} body Conteúdo HTML interno do card.
+     * @param {string} footer Rodapé opcional do card.
+     * @param {string} classes Classes CSS extras para o container do card.
+     * @param {string} headerActions HTML opcional de botões/ações à direita no cabeçalho.
+     * @returns {string}
+     */
+    card(title = '', body = '', footer = '', classes = '', headerActions = '')
+    {
+        let headerHtml = '';
+        if (title || headerActions)
+        {
+            let titleEl = title ? this.span('leanapp-card-title', title) : '';
+            let actionsEl = headerActions ? this.div('d-flex align-items-center gap-2', headerActions) : '';
+            headerHtml = this.div(
+                'card-header leanapp-card-header d-flex align-items-center justify-content-between flex-wrap gap-2',
+                titleEl + actionsEl
+            );
+        }
+
+        let bodyHtml = this.div('card-body', body);
+        let footerHtml = footer ? this.div('card-footer bg-transparent', footer) : '';
+
+        return this.div('card leanapp-card ' + classes, headerHtml + bodyHtml + footerHtml);
+    }
+
+    /**
+     * Renderiza um card de indicador (KPI) no padrão visual do LeanApp.
+     *
+     * @param {Object} config Configuração do KPI: { label, value, subtitle, icon, tone }.
+     * @returns {string}
+     */
+    kpiCard(config = {})
+    {
+        let label = config.label || '';
+        let value = config.value !== undefined ? config.value : '—';
+        let subtitle = config.subtitle || '';
+        let icon = config.icon || 'bi-bar-chart-line';
+        let tone = config.tone || 'primary';
+
+        let iconBox = this.div(
+            'leanapp-kpi-icon leanapp-kpi-' + tone,
+            this.element('i', { class: 'bi ' + icon })
+        );
+
+        let textBox = this.div(
+            'flex-grow-1',
+            this.div('leanapp-kpi-label', label) +
+            this.div('leanapp-kpi-value', String(value)) +
+            (subtitle ? this.div('leanapp-kpi-subtitle', subtitle) : '')
+        );
+
+        return this.div(
+            'card leanapp-card leanapp-kpi-card h-100',
+            this.div('card-body d-flex align-items-center gap-3', iconBox + textBox)
+        );
+    }
+
+    /**
+     * Renderiza um cabeçalho de página padronizado com título, subtítulo e botões de ação.
+     *
+     * @param {string} title Título principal da tela.
+     * @param {string} subtitle Descrição breve da tela.
+     * @param {string} actionsHtml Botões de ação alinhados à direita.
+     * @returns {string}
+     */
+    pageHeader(title = '', subtitle = '', actionsHtml = '')
+    {
+        let left = this.div(
+            '',
+            this.h2(title, 'leanapp-page-title mb-1') +
+            (subtitle ? this.p(subtitle, 'text-muted small mb-0') : '')
+        );
+
+        let right = actionsHtml
+            ? this.div('d-flex align-items-center gap-2 flex-wrap no-print', actionsHtml)
+            : '';
+
+        return this.div(
+            'leanapp-page-header d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4',
+            left + right
+        );
+    }
+
+    /**
+     * Renderiza um botão padronizado LeanApp com suporte a atributos extras.
+     *
+     * @param {string} id ID do elemento.
+     * @param {string} text Texto ou ícone + texto do botão.
+     * @param {string} classes Classes Bootstrap/LeanApp (ex.: 'btn-primary').
+     * @param {Object} attributes Atributos extras (ex.: { 'data-id': 1, title: 'Editar' }).
+     * @returns {string}
+     */
+    button(id = '', text = '', classes = 'btn-primary', attributes = {})
+    {
+        let finalClasses = classes || 'btn-primary';
+        if (!finalClasses.startsWith('btn '))
+        {
+            finalClasses = 'btn ' + finalClasses;
+        }
+        return super.button(id, text, finalClasses, attributes);
+    }
+
+    /**
+     * Renderiza uma badge semântica no padrão visual LeanApp.
+     *
+     * @param {string} text Texto exibido na badge.
+     * @param {string} tone Tom semântico: primary|success|warning|danger|info|secondary|navy.
+     * @param {string} classes Classes extras.
+     * @returns {string}
+     */
+    statusBadge(text = '', tone = 'secondary', classes = '')
+    {
+        return this.span(
+            'badge leanapp-badge leanapp-badge-' + tone + (classes ? ' ' + classes : ''),
+            text
+        );
+    }
+
+    /**
+     * Renderiza um select nativo enxuto (sem SmartBox) para filtros rápidos e formulários densos.
+     *
+     * @param {string} id ID do select.
+     * @param {string} label Rótulo opcional.
+     * @param {Array<Object>} options Lista de { value, text, selected }.
+     * @param {boolean} required Obrigatório.
+     * @param {string} classes Classes extras.
+     * @returns {string}
+     */
+    nativeSelect(id, label = '', options = [], required = false, classes = '')
+    {
+        let optionsHtml = '';
+        if (Array.isArray(options))
+        {
+            for (let i = 0; i < options.length; i++)
+            {
+                let opt = options[i];
+                let optAttrs = { value: opt.value !== undefined ? opt.value : '' };
+                if (opt.selected)
+                {
+                    optAttrs.selected = 'selected';
+                }
+                optionsHtml += this.element('option', optAttrs, opt.text || opt.label || '');
+            }
+        }
+
+        let selectAttrs = {
+            id: id,
+            name: id,
+            class: 'form-select' + (classes ? ' ' + classes : '')
+        };
+        if (required)
+        {
+            selectAttrs.required = true;
+        }
+
+        let selectEl = this.element('select', selectAttrs, optionsHtml);
+        if (!label)
+        {
+            return selectEl;
+        }
+
+        let labelEl = this.element(
+            'label',
+            { for: id, class: 'form-label fw-medium' },
+            label + (required ? ' *' : '')
+        );
+        return this.div('mb-3', labelEl + selectEl);
+    }
+
+    /**
+     * Renderiza um estado vazio amigável para tabelas, listas ou seções sem dados.
+     *
+     * @param {string} icon Classe Bootstrap Icons (ex.: 'bi-clipboard-check').
+     * @param {string} title Título principal.
+     * @param {string} message Descrição curta.
+     * @param {string} actionHtml Botão opcional de ação.
+     * @returns {string}
+     */
+    emptyState(icon = 'bi-inbox', title = 'Nenhum registro encontrado', message = '', actionHtml = '')
+    {
+        return this.div(
+            'leanapp-empty-state text-center py-5 px-3',
+            this.div('leanapp-empty-icon mb-3', this.element('i', { class: 'bi ' + icon })) +
+            this.h5(title, 'fw-semibold mb-1') +
+            (message ? this.p(message, 'text-muted small mb-3') : '') +
+            actionHtml
+        );
+    }
+
+    /**
+     * Renderiza uma barra de progresso estilizada LeanApp.
+     *
+     * @param {number} percent Percentual de 0 a 100.
+     * @param {string} tone Tom da barra (success, warning, danger, primary).
+     * @param {string} height Altura CSS (ex.: '8px').
+     * @returns {string}
+     */
+    leanProgress(percent = 0, tone = 'success', height = '8px')
+    {
+        let safe = Math.max(0, Math.min(100, Number(percent) || 0));
+        let bar = this.div(
+            'progress-bar bg-' + tone,
+            '',
+            {
+                role: 'progressbar',
+                style: 'width: ' + safe + '%',
+                'aria-valuenow': safe,
+                'aria-valuemin': 0,
+                'aria-valuemax': 100
+            }
+        );
+        return this.div('progress leanapp-progress', bar, { style: 'height: ' + height });
+    }
+}
+
+// Registra automaticamente o LeanAppRenderer como renderer padrão ao ser carregado
+if (typeof UI !== 'undefined' && typeof UI.setRenderer === 'function')
+{
+    UI.setRenderer(new LeanAppRenderer());
+}
