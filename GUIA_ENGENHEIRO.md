@@ -1,61 +1,71 @@
-# Guia Rápido — Ambiente de Desenvolvimento com IA (Antigravity)
+# Guia Rápido — Começando com IA no Antigravity (Modo Turbo)
 
-Bem-vindo ao projeto **LeanApp SST**! Este guia prepara sua máquina em poucos minutos para evoluir o sistema com apoio de IA mantendo 100% do padrão visual e arquitetural do **LeanApp** (Kore Framework + SQLite).
-
----
-
-## 1. Pré-requisitos na Máquina
-- **Git**: https://git-scm.com/download/win
-- **PHP 8.1+** (com extensão `pdo_sqlite` habilitada — já vem pronta no Laragon/XAMPP ou pacote oficial do PHP).
-- **Antigravity IDE** (ou outro editor compatível com `GEMINI.md` e `skills/`).
+Bem-vindo ao **LeanApp SST**! Você não precisa instalar Git nem PHP na mão: o próprio **Antigravity** faz toda a configuração automática da sua máquina em poucos minutos.
 
 ---
 
-## 2. Primeiro Acesso (5 minutos)
+## 1. Instale o Antigravity
 
-1. Clone o repositório em uma pasta local (ex.: `C:\projetos\leanapp-sst`):
-   ```powershell
-   git clone https://github.com/alex-o-reis/leanapp-sst.git
-   cd leanapp-sst
-   ```
-2. Execute o configurador automático:
-   ```powershell
-   .\setup_engenheiro.bat
-   ```
-   - Informe seu **nome** e cole o **Token de Acesso** (fornecido pela equipe, sem precisar criar conta no GitHub).
-   - O script automaticamente posiciona o projeto na branch **`engenheiro`**, cria os `.env` locais e popula o banco **SQLite** com todos os checklists oficiais.
-3. Inicie o sistema local:
-   ```powershell
-   .\kore.bat dev
-   ```
-4. Acesse no navegador: **http://localhost:3000**
+1. Acesse **https://antigravity.google** e baixe o instalador para Windows.
+2. Execute o instalador e faça login com sua conta Google.
 
 ---
 
-## 3. Trabalhando com IA no Antigravity
+## 2. Crie a Pasta do Projeto e Ative o Modo Turbo
 
-Basta abrir a pasta `leanapp-sst` no **Antigravity**. O agente carrega automaticamente:
-- `GEMINI.md` e `AGENTS.md` — regras do projeto.
-- `skills/kore-framework/` — arquitetura e componentes do Kore Framework.
-- `skills/leanapp-ui/` — identidade visual `LeanAppRenderer` (cores, toolbars, tabelas, modais).
-- `skills/sst-domain/` — regras de negócio, cálculo de nota ponderada, Plano de Ação e NR-28.
-
-### Regras de ouro (para manter tudo compatível com o LeanApp)
-- Trabalhe sempre na branch **`engenheiro`** (nunca altere diretamente na `main`).
-- Nunca altere arquivos dentro de `kore-api/kore/` ou `kore-front/kore/`.
-- Toda alteração de banco deve ser feita via **migration** (`php kore-api\kore.php migrate` + `make:models`).
-- Nunca escreva HTML cru em JavaScript — use sempre `UI.*` e `LeanAppRenderer`.
+1. Crie uma pasta vazia no seu computador — por exemplo: `C:\projetos\leanapp-sst`.
+2. No **Antigravity**, clique em **Open Folder** (*Abrir Pasta*) e selecione `C:\projetos\leanapp-sst`.
+3. No painel de chat do agente, ative o **Modo Turbo** (execução automática de comandos de terminal) para que o Antigravity instale e configure tudo sem ficar pedindo confirmação a cada passo.
 
 ---
 
-## 4. Enviando suas Alterações para Revisão
+## 3. Cole o Prompt Pronto no Antigravity
 
-Sempre que concluir uma melhoria ou nova tela, envie para a branch `engenheiro` (ou peça para o próprio Antigravity fazer):
+Copie o texto abaixo, preencha seu **nome** e o **Token de Acesso** (fornecido pela equipe — sem precisar criar conta no GitHub) e envie no chat do Antigravity:
 
-```powershell
-git add .
-git commit -m "feat: descreva brevemente a melhoria"
-git push origin engenheiro
+```text
+Configure meu ambiente de desenvolvimento completo nesta pasta para o projeto LeanApp SST:
+- Repositório GitHub: https://github.com/alex-o-reis/leanapp-sst.git
+- Meu nome (para commits): [SEU NOME AQUI]
+- Meu e-mail (opcional): [SEU EMAIL AQUI]
+- Token de Acesso GitHub: [COLE O TOKEN FORNECIDO AQUI]
+
+Execute no modo turbo:
+1. Verifique se Git e PHP 8.1+ (com extensão pdo_sqlite habilitada) estão instalados no Windows; se não estiverem, instale-os automaticamente (ex.: via winget) e atualize o PATH.
+2. Clone o repositório https://github.com/alex-o-reis/leanapp-sst.git nesta pasta e mude para a branch "engenheiro".
+3. Configure git user.name e user.email localmente, e configure o remote origin usando o Token de Acesso (apenas no .git/config local, nunca salvando o token em arquivos versionados).
+4. Copie kore-api/.env.example para kore-api/.env e kore-front/.env.example para kore-front/.env.
+5. Execute as migrations, gere os models e rode o seeder do SQLite:
+   - php kore-api/kore.php migrate
+   - php kore-api/kore.php make:models
+   - php kore-api/kore.php seed
+6. Suba os servidores locais com .\kore.bat dev e abra http://localhost:3000 para confirmar que o sistema carregou sem erros.
 ```
 
-Assim a equipe revisa o histórico de mudanças com segurança e incorpora tudo no **LeanApp**!
+> **Pronto!** Em poucos minutos o sistema estará rodando em **http://localhost:3000** com o banco SQLite já populado com todos os checklists oficiais.
+
+---
+
+## 4. Trabalhando com IA no Dia a Dia
+
+A partir daí, basta pedir normalmente no chat do Antigravity as telas, gráficos, campos ou melhorias que desejar. O Antigravity já lê automaticamente as regras do projeto:
+- `GEMINI.md` e `AGENTS.md` — regras gerais e padrões de código.
+- `skills/kore-framework/` — arquitetura e componentes do Kore Framework.
+- `skills/leanapp-ui/` — identidade visual oficial do **LeanApp** (`LeanAppRenderer`).
+- `skills/sst-domain/` — regras de negócio de Auditorias, Tipos de Auditoria, Planos de Ação e NR-28.
+
+### Regras importantes
+- Trabalhe sempre na branch **`engenheiro`** (nunca direto na `main`).
+- Nunca altere arquivos dentro de `kore-api/kore/` ou `kore-front/kore/`.
+
+---
+
+## 5. Enviando suas Alterações para Revisão
+
+Quando terminar uma melhoria e testar em `http://localhost:3000`, basta pedir no próprio chat do Antigravity:
+
+```text
+Faça commit das minhas alterações e envie para a branch engenheiro no GitHub.
+```
+
+A equipe revisa suas mudanças com segurança e incorpora tudo diretamente no **LeanApp**!
