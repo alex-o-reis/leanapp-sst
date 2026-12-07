@@ -23,29 +23,24 @@ class PlanosAcaoView extends View
             'Acompanhe e dê baixa nas não conformidades e reincidências registradas nas vistorias.'
         );
 
-        let filtros = r.card(
-            UI.icon('bi-funnel', 'me-2') + 'Filtros',
-            UI.row(
-                UI.col(3, r.nativeSelect('pa-filtro-base', 'Base', [{ value: '', text: 'Todas' }])) +
-                UI.col(3, r.nativeSelect('pa-filtro-obra', 'Obra', [{ value: '', text: 'Todas' }])) +
-                UI.col(3, r.nativeSelect('pa-filtro-status', 'Status', [
-                    { value: '', text: 'Todos' },
-                    { value: 'Aberta', text: 'Aberta' },
-                    { value: 'Em andamento', text: 'Em andamento' },
-                    { value: 'Aguardando validação', text: 'Aguardando validação' },
-                    { value: 'Concluída', text: 'Concluída' }
-                ])) +
-                UI.col(3, r.nativeSelect('pa-filtro-atrasados', 'Prazo', [
-                    { value: '', text: 'Todos os prazos' },
-                    { value: '1', text: 'Somente atrasados' }
-                ]))
-            ),
-            '',
-            'mb-4'
-        );
+        let toolbarLeft =
+            r.nativeSelect('pa-filtro-base', '', [{ value: '', text: 'Base: Todas' }], false, 'form-select-sm w-auto') +
+            r.nativeSelect('pa-filtro-obra', '', [{ value: '', text: 'Obra: Todas' }], false, 'form-select-sm w-auto') +
+            r.nativeSelect('pa-filtro-status', '', [
+                { value: '', text: 'Status: Todos' },
+                { value: 'Aberta', text: 'Aberta' },
+                { value: 'Em andamento', text: 'Em andamento' },
+                { value: 'Aguardando validação', text: 'Aguardando validação' },
+                { value: 'Concluída', text: 'Concluída' }
+            ], false, 'form-select-sm w-auto') +
+            r.nativeSelect('pa-filtro-atrasados', '', [
+                { value: '', text: 'Prazo: Todos' },
+                { value: '1', text: 'Somente atrasados' }
+            ], false, 'form-select-sm w-auto');
 
         let tabelaCard = r.card(
-            UI.icon('bi-list-check', 'me-2') + 'Não Conformidades e Ações Corretivas',
+            '',
+            r.tableToolbar(toolbarLeft, '') +
             UI.div('table-responsive',
                 UI.table(
                     UI.thead(UI.tr(
@@ -87,7 +82,7 @@ class PlanosAcaoView extends View
             UI.button('btn-salvar-pa', 'Salvar Alterações', 'btn-primary')
         );
 
-        jQuery('.conteudo-interno').html(header + filtros + tabelaCard + modalEditar);
+        jQuery('.conteudo-interno').html(header + tabelaCard + modalEditar);
         this.bindEvents();
     }
 
@@ -149,13 +144,13 @@ class PlanosAcaoView extends View
             SstApi.get('obras')
         ]);
 
-        let $b = jQuery('#pa-filtro-base').empty().append(jQuery('<option>', { value: '', text: 'Todas' }));
+        let $b = jQuery('#pa-filtro-base').empty().append(jQuery('<option>', { value: '', text: 'Base: Todas' }));
         (bases || []).forEach(function(x)
         {
-            $b.append(jQuery('<option>', { value: x.id, text: x.codigo + ' — ' + x.nome }));
+            $b.append(jQuery('<option>', { value: x.id, text: 'Base: ' + x.codigo }));
         });
 
-        let $o = jQuery('#pa-filtro-obra').empty().append(jQuery('<option>', { value: '', text: 'Todas' }));
+        let $o = jQuery('#pa-filtro-obra').empty().append(jQuery('<option>', { value: '', text: 'Obra: Todas' }));
         (obras || []).forEach(function(x)
         {
             $o.append(jQuery('<option>', { value: x.id, text: x.nome }));
@@ -199,9 +194,10 @@ class PlanosAcaoView extends View
                 tone = 'info';
             }
 
-            let acoes =
-                UI.button('', UI.icon('bi-pencil-square'), 'btn-outline-primary btn-sm me-1 btn-editar-pa', { 'data-id': p.id, title: 'Atualizar Plano' }) +
-                UI.href(UI.icon('bi-box-arrow-up-right'), '#/vistoria-form/' + p.vistoria_id, '_self', 'btn btn-outline-secondary btn-sm', {}, { title: 'Abrir Vistoria' });
+            let acoes = r.tableActions(
+                UI.button('', UI.icon('bi-pencil-square'), 'btn-outline-primary btn-sm btn-editar-pa', { 'data-id': p.id, title: 'Atualizar Plano' }) +
+                UI.href(UI.icon('bi-box-arrow-up-right'), '#/vistoria-form/' + p.vistoria_id, '_self', 'btn btn-outline-secondary btn-sm', {}, { title: 'Abrir Vistoria' })
+            );
 
             return UI.tr(
                 UI.td(UI.strong(SstApi.esc(p.obra_nome || '—')) + UI.br() + UI.small(SstApi.esc(p.base_codigo || ''), 'text-muted')) +

@@ -21,41 +21,33 @@ class VistoriasView extends View
 
         let header = r.pageHeader(
             'Vistorias',
-            'Consulte, filtre, retome vistorias em andamento ou inicie uma nova vistoria de qualquer tipo.',
-            UI.href(
-                UI.icon('bi-plus-lg', 'me-1') + 'Nova Vistoria',
-                '#/vistoria-form',
-                '_self',
-                'btn btn-primary btn-sm'
-            )
+            'Consulte, filtre e gerencie vistorias de campo.'
         );
 
-        let filtrosCard = r.card(
-            UI.icon('bi-funnel', 'me-2') + 'Filtros de Pesquisa',
-            UI.row(
-                UI.col(4, r.nativeSelect('vf-tipo', 'Tipo de Vistoria', [{ value: '', text: 'Todos os tipos' }])) +
-                UI.col(2, r.nativeSelect('vf-base', 'Base', [{ value: '', text: 'Todas' }])) +
-                UI.col(3, r.nativeSelect('vf-obra', 'Obra', [{ value: '', text: 'Todas as obras' }])) +
-                UI.col(3, r.nativeSelect('vf-situacao', 'Situação', [
-                    { value: '', text: 'Todas as situações' },
-                    { value: 'em_andamento', text: 'Em andamento' },
-                    { value: 'concluida', text: 'Concluídas' }
-                ]))
-            ) +
-            UI.row(
-                UI.col(3, UI.input('date', 'vf-data-inicio', false, 'Período — De', '')) +
-                UI.col(3, UI.input('date', 'vf-data-fim', false, 'Período — Até', '')) +
-                UI.col(6, UI.div('d-flex align-items-end gap-2 h-100 pb-3',
-                    UI.button('btn-vf-filtrar', UI.icon('bi-search', 'me-1') + 'Aplicar Filtros', 'btn-primary btn-sm') +
-                    UI.button('btn-vf-limpar', UI.icon('bi-x-circle', 'me-1') + 'Limpar', 'btn-outline-secondary btn-sm')
-                ))
-            ),
-            '',
-            'mb-4'
+        let toolbarLeft =
+            r.nativeSelect('vf-tipo', '', [{ value: '', text: 'Tipo: Todos' }], false, 'form-select-sm w-auto') +
+            r.nativeSelect('vf-base', '', [{ value: '', text: 'Base: Todas' }], false, 'form-select-sm w-auto') +
+            r.nativeSelect('vf-obra', '', [{ value: '', text: 'Obra: Todas' }], false, 'form-select-sm w-auto') +
+            r.nativeSelect('vf-situacao', '', [
+                { value: '', text: 'Situação: Todas' },
+                { value: 'em_andamento', text: 'Em andamento' },
+                { value: 'concluida', text: 'Concluídas' }
+            ], false, 'form-select-sm w-auto') +
+            UI.input('date', 'vf-data-inicio', false, '', '', false, 'form-control-sm w-auto') +
+            UI.input('date', 'vf-data-fim', false, '', '', false, 'form-control-sm w-auto') +
+            UI.button('btn-vf-filtrar', UI.icon('bi-search'), 'btn-outline-primary btn-sm', { title: 'Aplicar filtros' }) +
+            UI.button('btn-vf-limpar', UI.icon('bi-x-lg'), 'btn-outline-secondary btn-sm', { title: 'Limpar filtros' });
+
+        let toolbarRight = UI.href(
+            UI.icon('bi-plus-lg', 'me-1') + 'Nova Vistoria',
+            '#/vistoria-form',
+            '_self',
+            'btn btn-primary btn-sm'
         );
 
         let tabelaCard = r.card(
-            UI.icon('bi-table', 'me-2') + 'Vistorias Registradas',
+            '',
+            r.tableToolbar(toolbarLeft, toolbarRight) +
             UI.div('table-responsive',
                 UI.table(
                     UI.thead(UI.tr(
@@ -75,7 +67,9 @@ class VistoriasView extends View
             )
         );
 
-        jQuery('.conteudo-interno').html(header + filtrosCard + tabelaCard);
+        jQuery('.conteudo-interno').html(header + tabelaCard);
+        jQuery('#vf-data-inicio').attr('title', 'Período — De');
+        jQuery('#vf-data-fim').attr('title', 'Período — Até');
         this.bindEvents();
     }
 
@@ -126,7 +120,7 @@ class VistoriasView extends View
 
     popularSelectObras(baseId)
     {
-        let $obra = jQuery('#vf-obra').empty().append(jQuery('<option>', { value: '', text: 'Todas as obras' }));
+        let $obra = jQuery('#vf-obra').empty().append(jQuery('<option>', { value: '', text: 'Obra: Todas' }));
         this.obrasTodas.forEach(function(o)
         {
             if (!baseId || String(o.base_id) === String(baseId))
@@ -146,16 +140,16 @@ class VistoriasView extends View
 
         this.obrasTodas = obras || [];
 
-        let $tipo = jQuery('#vf-tipo').empty().append(jQuery('<option>', { value: '', text: 'Todos os tipos' }));
+        let $tipo = jQuery('#vf-tipo').empty().append(jQuery('<option>', { value: '', text: 'Tipo: Todos' }));
         (tipos || []).forEach(function(t)
         {
             $tipo.append(jQuery('<option>', { value: t.id, text: t.nome }));
         });
 
-        let $base = jQuery('#vf-base').empty().append(jQuery('<option>', { value: '', text: 'Todas' }));
+        let $base = jQuery('#vf-base').empty().append(jQuery('<option>', { value: '', text: 'Base: Todas' }));
         (bases || []).forEach(function(b)
         {
-            $base.append(jQuery('<option>', { value: b.id, text: b.codigo + ' — ' + b.nome }));
+            $base.append(jQuery('<option>', { value: b.id, text: 'Base: ' + b.codigo }));
         });
 
         this.popularSelectObras('');
@@ -196,10 +190,11 @@ class VistoriasView extends View
 
             let progressoTxt = (v.itens_respondidos || 0) + ' / ' + (v.total_itens || 0);
 
-            let acoes =
-                UI.href(UI.icon('bi-pencil-square'), '#/vistoria-form/' + v.id, '_self', 'btn btn-outline-primary btn-sm me-1', {}, { title: 'Abrir / Continuar' }) +
-                UI.href(UI.icon('bi-printer'), '#/vistoria-form/' + v.id + '?print=1', '_self', 'btn btn-outline-secondary btn-sm me-1', {}, { title: 'Imprimir / PDF' }) +
-                UI.button('', UI.icon('bi-trash'), 'btn-outline-danger btn-sm btn-excluir-vistoria', { 'data-id': v.id, title: 'Excluir' });
+            let acoes = r.tableActions(
+                UI.href(UI.icon('bi-pencil-square'), '#/vistoria-form/' + v.id, '_self', 'btn btn-outline-primary btn-sm', {}, { title: 'Abrir / Continuar' }) +
+                UI.href(UI.icon('bi-printer'), '#/vistoria-form/' + v.id + '?print=1', '_self', 'btn btn-outline-secondary btn-sm', {}, { title: 'Imprimir / PDF' }) +
+                UI.button('', UI.icon('bi-trash'), 'btn-outline-danger btn-sm btn-excluir-vistoria', { 'data-id': v.id, title: 'Excluir' })
+            );
 
             return UI.tr(
                 UI.td(SstApi.formatDate(v.data_vistoria)) +

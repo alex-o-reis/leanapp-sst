@@ -25,31 +25,25 @@ class DashboardView extends View
 
         let header = r.pageHeader(
             'Visão Geral — Auditorias SST',
-            'Acompanhamento consolidado de desempenho por obra, meta mensal (95%) e planos de ação.',
-            UI.href(
-                UI.icon('bi-plus-lg', 'me-1') + 'Nova Vistoria',
-                '#/vistoria-form',
-                '_self',
-                'btn btn-primary btn-sm'
+            'Desempenho por obra, meta mensal (95%) e planos de ação.'
+        );
+
+        let filtrosBar = UI.div(
+            'card leanapp-card mb-3',
+            UI.div(
+                'card-body py-2 px-3 d-flex align-items-center flex-wrap gap-2',
+                UI.span('small fw-semibold text-muted me-1', UI.icon('bi-funnel', 'me-1') + 'Filtros:') +
+                r.nativeSelect('dash-filtro-competencia', '', [{ value: '', text: 'Competência: Todas' }], false, 'form-select-sm w-auto') +
+                r.nativeSelect('dash-filtro-base', '', [{ value: '', text: 'Base: Todas' }], false, 'form-select-sm w-auto') +
+                r.nativeSelect('dash-filtro-tipo', '', [{ value: '', text: 'Tipo: Todos' }], false, 'form-select-sm w-auto')
             )
         );
 
-        let filtrosCard = r.card(
-            UI.icon('bi-funnel', 'me-2') + 'Filtros do Painel',
-            UI.row(
-                UI.col(4, r.nativeSelect('dash-filtro-competencia', 'Competência', [{ value: '', text: 'Todas as competências' }])) +
-                UI.col(4, r.nativeSelect('dash-filtro-base', 'Base Operacional', [{ value: '', text: 'Todas as bases' }])) +
-                UI.col(4, r.nativeSelect('dash-filtro-tipo', 'Tipo de Vistoria', [{ value: '', text: 'Todos os tipos' }]))
-            ),
-            '',
-            'mb-4'
-        );
-
-        let kpisContainer = UI.div('row g-3 mb-4', '', { id: 'dash-kpis' });
+        let kpisContainer = UI.div('row g-2 mb-3', '', { id: 'dash-kpis' });
         let contentRow = UI.row(
             UI.col(7, r.card(
                 UI.icon('bi-bar-chart-fill', 'me-2') + 'Desempenho por Obra (Meta 95%)',
-                UI.div('', '', { id: 'dash-chart-wrap', style: 'min-height: 290px;' }),
+                UI.div('', '', { id: 'dash-chart-wrap', style: 'min-height: 240px;' }),
                 '',
                 'h-100'
             )) +
@@ -59,17 +53,17 @@ class DashboardView extends View
                 '',
                 'h-100'
             )),
-            'g-3 mb-4'
+            'g-2 mb-3'
         );
 
         let obrasCard = r.card(
             UI.icon('bi-building-check', 'me-2') + 'Detalhamento por Obra',
-            UI.div('row g-3', '', { id: 'dash-obras-grid' }),
+            UI.div('row g-2', '', { id: 'dash-obras-grid' }),
             '',
-            'mb-4'
+            'mb-3'
         );
 
-        jQuery('.conteudo-interno').html(header + filtrosCard + kpisContainer + contentRow + obrasCard);
+        jQuery('.conteudo-interno').html(header + filtrosBar + kpisContainer + contentRow + obrasCard);
         this.bindEvents();
     }
 
@@ -98,14 +92,14 @@ class DashboardView extends View
             this.tipos = tipos || [];
 
             let $base = jQuery('#dash-filtro-base').empty();
-            $base.append(jQuery('<option>', { value: '', text: 'Todas as bases' }));
+            $base.append(jQuery('<option>', { value: '', text: 'Base: Todas' }));
             this.bases.forEach(function(b)
             {
-                $base.append(jQuery('<option>', { value: b.id, text: b.codigo + ' — ' + b.nome }));
+                $base.append(jQuery('<option>', { value: b.id, text: 'Base: ' + b.codigo }));
             });
 
             let $tipo = jQuery('#dash-filtro-tipo').empty();
-            $tipo.append(jQuery('<option>', { value: '', text: 'Todos os tipos' }));
+            $tipo.append(jQuery('<option>', { value: '', text: 'Tipo: Todos' }));
             this.tipos.forEach(function(t)
             {
                 $tipo.append(jQuery('<option>', { value: t.id, text: t.nome }));
@@ -132,7 +126,7 @@ class DashboardView extends View
         if (atualizarCompetencias && Array.isArray(data.competencias))
         {
             let $comp = jQuery('#dash-filtro-competencia').empty();
-            $comp.append(jQuery('<option>', { value: '', text: 'Todas as competências' }));
+            $comp.append(jQuery('<option>', { value: '', text: 'Competência: Todas' }));
             data.competencias.forEach(function(c)
             {
                 $comp.append(jQuery('<option>', { value: c, text: c }));

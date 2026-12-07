@@ -22,13 +22,16 @@ class TiposVistoriaView extends View
 
         let header = r.pageHeader(
             'Tipos de Vistoria',
-            'Configure modelos de checklist personalizados com grupos, critérios e pesos gerenciais.',
-            UI.button('btn-importar-json', UI.icon('bi-upload', 'me-1') + 'Importar JSON', 'btn-outline-primary btn-sm') +
-            UI.button('btn-novo-tipo', UI.icon('bi-plus-lg', 'me-1') + 'Novo Tipo de Vistoria', 'btn-primary btn-sm')
+            'Configure modelos de checklist personalizados com grupos, critérios e pesos.'
         );
 
+        let toolbarRight =
+            UI.button('btn-importar-json', UI.icon('bi-upload', 'me-1') + 'Importar JSON', 'btn-outline-primary btn-sm') +
+            UI.button('btn-novo-tipo', UI.icon('bi-plus-lg', 'me-1') + 'Novo Tipo de Vistoria', 'btn-primary btn-sm');
+
         let listCard = r.card(
-            UI.icon('bi-ui-checks-grid', 'me-2') + 'Modelos Cadastrados',
+            '',
+            r.tableToolbar(UI.span('fw-semibold small text-muted', UI.icon('bi-ui-checks-grid', 'me-1') + 'Modelos Cadastrados'), toolbarRight) +
             UI.div('table-responsive',
                 UI.table(
                     UI.thead(UI.tr(
@@ -46,7 +49,7 @@ class TiposVistoriaView extends View
                 )
             ),
             '',
-            'mb-4',
+            'mb-3',
             ''
         );
 
@@ -284,11 +287,12 @@ class TiposVistoriaView extends View
                 ? r.statusBadge('Ativo', 'success')
                 : r.statusBadge('Inativo', 'secondary');
 
-            let acoes =
-                UI.button('', UI.icon('bi-pencil'), 'btn-outline-primary btn-sm me-1 btn-editar-tipo', { 'data-id': t.id, title: 'Editar grupos e itens' }) +
-                UI.button('', UI.icon('bi-copy'), 'btn-outline-secondary btn-sm me-1 btn-duplicar-tipo', { 'data-id': t.id, 'data-nome': t.nome, title: 'Duplicar modelo' }) +
-                UI.button('', UI.icon('bi-download'), 'btn-outline-success btn-sm me-1 btn-exportar-tipo', { 'data-id': t.id, title: 'Exportar JSON' }) +
-                UI.button('', UI.icon('bi-trash'), 'btn-outline-danger btn-sm btn-excluir-tipo', { 'data-id': t.id, 'data-nome': t.nome, title: 'Excluir' });
+            let acoes = r.tableActions(
+                UI.button('', UI.icon('bi-pencil'), 'btn-outline-primary btn-sm btn-editar-tipo', { 'data-id': t.id, title: 'Editar grupos e itens' }) +
+                UI.button('', UI.icon('bi-copy'), 'btn-outline-secondary btn-sm btn-duplicar-tipo', { 'data-id': t.id, 'data-nome': t.nome, title: 'Duplicar modelo' }) +
+                UI.button('', UI.icon('bi-download'), 'btn-outline-success btn-sm btn-exportar-tipo', { 'data-id': t.id, title: 'Exportar JSON' }) +
+                UI.button('', UI.icon('bi-trash'), 'btn-outline-danger btn-sm btn-excluir-tipo', { 'data-id': t.id, 'data-nome': t.nome, title: 'Excluir' })
+            );
 
             return UI.tr(
                 UI.td(UI.strong(SstApi.esc(t.nome)) + UI.br() + UI.small(SstApi.esc(t.descricao || ''), 'text-muted')) +

@@ -5,8 +5,30 @@ body
     background-color: var(--background) !important;
     color: var(--text) !important;
     font-family: var(--font-family, "DejaVu Sans", Arial, sans-serif);
+    font-size: 13px;
     margin: 0;
     padding: 0;
+}
+
+/* ── Correção definitiva de seta duplicada em <select> (Bootstrap + Chromium/DataTables) ── */
+select.form-select,
+.dt-length select,
+.dt-length select.form-select
+{
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+    appearance: none !important;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23526575' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 0.55rem center !important;
+    background-size: 11px 9px !important;
+    padding-right: 1.85rem !important;
+}
+
+select.form-select::picker-icon,
+.dt-length select::picker-icon
+{
+    display: none !important;
 }
 
 /* ── Shell SPA (Sidebar + Main) ─────────────────────────────────────────────── */
@@ -19,8 +41,8 @@ body
 
 .app-sidebar-leanapp
 {
-    width: 260px;
-    min-width: 260px;
+    width: 228px;
+    min-width: 228px;
     background-color: var(--brand-navy) !important;
     color: #B8C8D4 !important;
     border-right: 1px solid #14384E;
@@ -34,8 +56,8 @@ body
 {
     background-color: #051C2A;
     border-bottom: 1px solid #14384E;
-    height: 64px;
-    padding: 0 16px;
+    height: 50px;
+    padding: 0 14px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -53,8 +75,8 @@ body
 
 .app-sidebar-leanapp .brand-image
 {
-    max-height: 36px;
-    max-width: 175px;
+    max-height: 30px;
+    max-width: 155px;
     width: auto;
     height: auto;
     object-fit: contain;
@@ -62,8 +84,8 @@ body
 
 .app-sidebar-leanapp .sidebar-subtitle
 {
-    padding: 12px 18px 6px;
-    font-size: 0.7rem;
+    padding: 10px 14px 4px;
+    font-size: 0.66rem;
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -73,7 +95,7 @@ body
 .app-sidebar-leanapp .kore-menu-container
 {
     list-style: none;
-    padding: 6px 0;
+    padding: 4px 0;
     margin: 0;
 }
 
@@ -82,12 +104,12 @@ body
 {
     color: #B8C8D4 !important;
     border-radius: 6px;
-    margin: 2px 10px;
-    padding: 9px 14px;
-    font-size: 0.9rem;
+    margin: 2px 8px;
+    padding: 7px 12px;
+    font-size: 0.84rem;
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     text-decoration: none;
     transition: all 0.15s ease-in-out;
 }
@@ -129,11 +151,11 @@ body
 
 .leanapp-topbar
 {
-    height: 64px;
+    height: 50px;
     background-color: var(--surface);
     border-bottom: 1px solid var(--border);
-    box-shadow: 0 1px 4px rgba(8, 40, 59, 0.06);
-    padding: 0 24px;
+    box-shadow: 0 1px 3px rgba(8, 40, 59, 0.05);
+    padding: 0 18px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -145,7 +167,7 @@ body
 .leanapp-content
 {
     flex: 1;
-    padding: 24px;
+    padding: 14px 18px;
 }
 
 .leanapp-footer
@@ -153,8 +175,8 @@ body
     background-color: var(--surface);
     border-top: 1px solid var(--border);
     color: var(--text-muted);
-    font-size: 0.82rem;
-    padding: 12px 24px;
+    font-size: 0.76rem;
+    padding: 8px 18px;
 }
 
 /* ── Botões & Cores Primárias LeanApp ───────────────────────────────────────── */
@@ -214,25 +236,31 @@ body
     border-bottom: 1px solid var(--border) !important;
     color: var(--text) !important;
     font-weight: 600;
-    padding: 14px 18px;
+    font-size: 0.88rem;
+    padding: 9px 14px;
+}
+
+.card-body
+{
+    padding: 12px 14px;
 }
 
 .leanapp-page-title
 {
-    font-size: 1.45rem;
+    font-size: 1.18rem;
     font-weight: 700;
     color: var(--brand-navy);
 }
 
 .leanapp-kpi-icon
 {
-    width: 48px;
-    height: 48px;
-    border-radius: 10px;
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.35rem;
+    font-size: 1.1rem;
     flex-shrink: 0;
 }
 
@@ -244,7 +272,7 @@ body
 
 .leanapp-kpi-label
 {
-    font-size: 0.76rem;
+    font-size: 0.7rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -253,15 +281,15 @@ body
 
 .leanapp-kpi-value
 {
-    font-size: 1.55rem;
+    font-size: 1.3rem;
     font-weight: 700;
     color: var(--brand-navy);
-    line-height: 1.2;
+    line-height: 1.15;
 }
 
 .leanapp-kpi-subtitle
 {
-    font-size: 0.78rem;
+    font-size: 0.73rem;
     color: var(--text-muted);
     margin-top: 2px;
 }
@@ -368,14 +396,74 @@ body
     border: 1px solid var(--border);
 }
 
-/* ── Tabelas & DataTables ───────────────────────────────────────────────────── */
+/* ── Tabelas, Toolbars & Ações Compactas ────────────────────────────────────── */
 .table thead th
 {
     background-color: #F1F5F9;
     color: var(--brand-navy);
     font-weight: 600;
-    font-size: 0.84rem;
+    font-size: 0.78rem;
+    padding: 0.45rem 0.6rem;
     border-bottom: 2px solid var(--border);
+    white-space: nowrap;
+}
+
+.table tbody td
+{
+    padding: 0.42rem 0.6rem;
+    font-size: 0.82rem;
+    vertical-align: middle;
+}
+
+.leanapp-table-actions
+{
+    display: inline-flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    white-space: nowrap;
+}
+
+.leanapp-table-actions .btn
+{
+    margin: 1px;
+    padding: 0.2rem 0.45rem;
+    font-size: 0.78rem;
+    line-height: 1.2;
+}
+
+.leanapp-table-toolbar .form-select-sm,
+.leanapp-table-toolbar .form-control-sm
+{
+    font-size: 0.8rem;
+    min-height: 30px;
+}
+
+.form-label
+{
+    font-size: 0.8rem;
+    margin-bottom: 0.25rem;
+}
+
+.form-control,
+.form-select
+{
+    font-size: 0.84rem;
+}
+
+.nav-tabs .nav-link
+{
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    padding: 0.45rem 0.9rem;
+}
+
+.nav-tabs .nav-link.active
+{
+    color: var(--brand-navy);
+    border-top: 2px solid var(--primary);
 }
 
 /* ── Responsividade Mobile ──────────────────────────────────────────────────── */

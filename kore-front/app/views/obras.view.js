@@ -1,5 +1,6 @@
 /**
- * ObrasView — Gestão completa de Bases Operacionais, Obras, Coordenadores e Gerentes.
+ * ObrasView — Gestão de Bases e Obras em duas abas padronizadas,
+ * cada uma com sua própria DataTable e toolbar (incluindo filtro por Base na aba Obras).
  */
 class ObrasView extends View
 {
@@ -9,6 +10,7 @@ class ObrasView extends View
         this.params = params || {};
         this.bases = [];
         this.obras = [];
+        this.dtBases = null;
         this.dtObras = null;
         this.renderShell();
         this.carregarDados();
@@ -21,20 +23,17 @@ class ObrasView extends View
 
         let header = r.pageHeader(
             'Bases e Obras',
-            'Cadastre bases operacionais, obras, coordenadores responsáveis, gerentes e metas mensais.',
-            UI.button('btn-nova-base', UI.icon('bi-diagram-3', 'me-1') + 'Nova Base', 'btn-outline-primary btn-sm') +
+            'Gerencie bases operacionais, obras, coordenadores, gerentes e metas mensais.'
+        );
+
+        // Aba 1: Obras (padrão ativa) com filtro por Base na toolbar
+        let toolbarObras = r.tableToolbar(
+            r.nativeSelect('obras-filtro-base', '', [{ value: '', text: 'Base: Todas' }], false, 'form-select-sm w-auto'),
             UI.button('btn-nova-obra', UI.icon('bi-plus-lg', 'me-1') + 'Nova Obra', 'btn-primary btn-sm')
         );
 
-        let basesCard = r.card(
-            UI.icon('bi-diagram-3', 'me-2') + 'Bases Operacionais',
-            UI.div('d-flex flex-wrap gap-2', '', { id: 'obras-bases-badges' }),
-            '',
-            'mb-4'
-        );
-
-        let tabelaCard = r.card(
-            UI.icon('bi-building', 'me-2') + 'Obras Cadastradas',
+        let paneObras =
+            toolbarObras +
             UI.div('table-responsive',
                 UI.table(
                     UI.thead(UI.tr(
@@ -50,16 +49,52 @@ class ObrasView extends View
                     'table table-hover align-middle w-100',
                     { id: 'dt-obras' }
                 )
-            )
+            );
+
+        // Aba 2: Bases com toolbar própria e DataTable completa
+        let toolbarBases = r.tableToolbar(
+            UI.span('small fw-semibold text-muted', UI.icon('bi-diagram-3', 'me-1') + 'Bases Operacionais Cadastradas'),
+            UI.button('btn-nova-base', UI.icon('bi-plus-lg', 'me-1') + 'Nova Base', 'btn-primary btn-sm')
         );
 
-        // Modais via UI.modal (zero alert/prompt nativo)
+        let paneBases =
+            toolbarBases +
+            UI.div('table-responsive',
+                UI.table(
+                    UI.thead(UI.tr(
+                        UI.th('Código') +
+                        UI.th('Nome da Base') +
+                        UI.th('Status') +
+                        UI.th('Ações', 'text-end')
+                    )) +
+                    UI.tbody('', '', { id: 'bases-tbody' }),
+                    'table table-hover align-middle w-100',
+                    { id: 'dt-bases' }
+                )
+            );
+
+        let tabsNav = UI.tabs('tabs-bases-obras', [
+            { id: 'pane-obras', title: UI.icon('bi-building', 'me-1') + 'Obras', active: true },
+            { id: 'pane-bases', title: UI.icon('bi-diagram-3', 'me-1') + 'Bases', active: false }
+        ]);
+
+        let tabsContent = UI.div(
+            'tab-content p-3 border border-top-0 rounded-bottom bg-white',
+            UI.div('tab-pane fade show active', paneObras, { id: 'pane-obras', role: 'tabpanel' }) +
+            UI.div('tab-pane fade', paneBases, { id: 'pane-bases', role: 'tabpanel' })
+        );
+
+        // Modais via UI.modal
         let modalBase = UI.modal(
             'modal-base',
             'Cadastrar / Editar Base',
             UI.hidden('base-id', '') +
             UI.input('text', 'base-codigo', true, 'Código da Base (ex.: MC3, IGN)', '') +
-            UI.input('text', 'base-nome', true, 'Nome da Base', ''),
+            UI.input('text', 'base-nome', true, 'Nome da Base', '') +
+            r.nativeSelect('base-ativo', 'Situação', [
+                { value: '1', text: 'Ativa' },
+                { value: '0', text: 'Inativa' }
+            ]),
             UI.button('btn-cancelar-base', 'Cancelar', 'btn-outline-secondary', { 'data-bs-dismiss': 'modal' }) +
             UI.button('btn-salvar-base', 'Salvar Base', 'btn-primary')
         );
@@ -85,7 +120,7 @@ class ObrasView extends View
             UI.button('btn-salvar-obra', 'Salvar Obra', 'btn-primary')
         );
 
-        jQuery('.conteudo-interno').html(header + basesCard + tabelaCard + modalBase + modalObra);
+        jQuery('.conteudo-interno').html(header + tabsNav + tabsContent + modalBase + modalObra);
         this.bindEvents();
     }
 
@@ -94,12 +129,42 @@ class ObrasView extends View
         let self = this;
         jQuery(document).off('.obrasView');
 
+        jQuery(document).on('change.obrasView', '#obras-filtro-base', function()
+        {
+            self.renderTabelaObras();
+        });
+
         jQuery(document).on('click.obrasView', '#btn-nova-base', function()
         {
             jQuery('#base-id').val('');
             jQuery('#base-codigo').val('');
             jQuery('#base-nome').val('');
+            jQuery('#base-ativo').val('1');
             UI.showModal('modal-base');
+        });
+
+        jQuery(document).on('click.obrasView', '.btn-editar-base', function()
+        {
+            let id = Number(jQuery(this).data('id'));
+            let b = self.bases.find(function(x) { return Number(x.id) === id; });
+            if (!b) return;
+            jQuery('#base-id').val(b.id);
+            jQuery('#base-codigo').val(b.codigo);
+            jQuery('#base-nome').val(b.nome);
+            jQuery('#base-ativo').val(String(b.ativo));
+            UI.showModal('modal-base');
+        });
+
+        jQuery(document).on('click.obrasView', '.btn-excluir-base', function()
+        {
+            let id = Number(jQuery(this).data('id'));
+            let nome = jQuery(this).data('nome');
+            SstApi.confirm('Excluir Base', 'Deseja excluir a base "' + nome + '"?', async function()
+            {
+                await SstApi.del('bases/' + id);
+                SstApi.toast('Base removida.');
+                self.carregarDados();
+            });
         });
 
         jQuery(document).on('click.obrasView', '#btn-salvar-base', async function()
@@ -108,7 +173,7 @@ class ObrasView extends View
             let payload = {
                 codigo: jQuery('#base-codigo').val(),
                 nome: jQuery('#base-nome').val(),
-                ativo: 1
+                ativo: jQuery('#base-ativo').val()
             };
             if (id)
             {
@@ -163,16 +228,12 @@ class ObrasView extends View
         {
             let id = Number(jQuery(this).data('id'));
             let nome = jQuery(this).data('nome');
-            SstApi.confirm(
-                'Excluir Obra',
-                'Deseja realmente excluir a obra "' + nome + '"?',
-                async function()
-                {
-                    await SstApi.del('obras/' + id);
-                    SstApi.toast('Obra excluída.');
-                    self.carregarDados();
-                }
-            );
+            SstApi.confirm('Excluir Obra', 'Deseja realmente excluir a obra "' + nome + '"?', async function()
+            {
+                await SstApi.del('obras/' + id);
+                SstApi.toast('Obra excluída.');
+                self.carregarDados();
+            });
         });
     }
 
@@ -208,7 +269,6 @@ class ObrasView extends View
 
     async carregarDados()
     {
-        let r = UI.getRenderer();
         let [bases, obras] = await Promise.all([
             SstApi.get('bases'),
             SstApi.get('obras')
@@ -216,27 +276,77 @@ class ObrasView extends View
         this.bases = bases || [];
         this.obras = obras || [];
 
-        let badgesHtml = this.bases.map(function(b)
+        let filtroAtual = jQuery('#obras-filtro-base').val() || '';
+        let $fb = jQuery('#obras-filtro-base').empty().append(jQuery('<option>', { value: '', text: 'Base: Todas' }));
+        this.bases.forEach(function(b)
         {
-            return r.statusBadge(SstApi.esc(b.codigo) + ' · ' + SstApi.esc(b.nome), 'navy', 'fs-6 px-3 py-2');
-        }).join('');
-        jQuery('#obras-bases-badges').html(badgesHtml || UI.span('text-muted small', 'Nenhuma base cadastrada.'));
+            $fb.append(jQuery('<option>', { value: b.id, text: 'Base: ' + b.codigo }));
+        });
+        $fb.val(filtroAtual);
 
+        this.renderTabelaBases();
+        this.renderTabelaObras();
+    }
+
+    renderTabelaBases()
+    {
+        let r = UI.getRenderer();
+        if (this.dtBases)
+        {
+            this.dtBases.destroy();
+            this.dtBases = null;
+        }
+
+        let rowsHtml = this.bases.map(function(b)
+        {
+            let st = Number(b.ativo) === 1 ? r.statusBadge('Ativa', 'success') : r.statusBadge('Inativa', 'secondary');
+            let acoes = r.tableActions(
+                UI.button('', UI.icon('bi-pencil'), 'btn-outline-primary btn-sm btn-editar-base', { 'data-id': b.id, title: 'Editar base' }) +
+                UI.button('', UI.icon('bi-trash'), 'btn-outline-danger btn-sm btn-excluir-base', { 'data-id': b.id, 'data-nome': b.codigo, title: 'Excluir base' })
+            );
+            return UI.tr(
+                UI.td(r.statusBadge(SstApi.esc(b.codigo), 'navy')) +
+                UI.td(UI.strong(SstApi.esc(b.nome))) +
+                UI.td(st) +
+                UI.td(acoes, 'text-end')
+            );
+        }).join('');
+
+        jQuery('#bases-tbody').html(rowsHtml);
+        if (typeof DataTable !== 'undefined')
+        {
+            this.dtBases = new DataTable('#dt-bases', {
+                pageLength: 10,
+                language: { url: 'https://cdn.datatables.net/plug-ins/2.1.8/i18n/pt-BR.json' }
+            });
+        }
+    }
+
+    renderTabelaObras()
+    {
+        let r = UI.getRenderer();
         if (this.dtObras)
         {
             this.dtObras.destroy();
             this.dtObras = null;
         }
 
-        let rowsHtml = this.obras.map(function(o)
+        let baseFiltro = jQuery('#obras-filtro-base').val() || '';
+        let filtradas = this.obras.filter(function(o)
+        {
+            return !baseFiltro || String(o.base_id) === String(baseFiltro);
+        });
+
+        let rowsHtml = filtradas.map(function(o)
         {
             let statusBadge = Number(o.ativo) === 1
                 ? r.statusBadge('Ativa', 'success')
                 : r.statusBadge('Inativa', 'secondary');
 
-            let acoes =
-                UI.button('', UI.icon('bi-pencil'), 'btn-outline-primary btn-sm me-1 btn-editar-obra', { 'data-id': o.id, title: 'Editar' }) +
-                UI.button('', UI.icon('bi-trash'), 'btn-outline-danger btn-sm btn-excluir-obra', { 'data-id': o.id, 'data-nome': o.nome, title: 'Excluir' });
+            let acoes = r.tableActions(
+                UI.button('', UI.icon('bi-pencil'), 'btn-outline-primary btn-sm btn-editar-obra', { 'data-id': o.id, title: 'Editar obra' }) +
+                UI.button('', UI.icon('bi-trash'), 'btn-outline-danger btn-sm btn-excluir-obra', { 'data-id': o.id, 'data-nome': o.nome, title: 'Excluir obra' })
+            );
 
             return UI.tr(
                 UI.td(r.statusBadge(SstApi.esc(o.base_codigo || '—'), 'navy')) +

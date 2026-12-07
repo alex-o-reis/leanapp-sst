@@ -100,9 +100,36 @@ class LeanAppRenderer extends BootstrapRenderer
             : '';
 
         return this.div(
-            'leanapp-page-header d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4',
+            'leanapp-page-header d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3',
             left + right
         );
+    }
+
+    /**
+     * Renderiza a barra de ferramentas (toolbar) padronizada acima das tabelas.
+     *
+     * @param {string} leftHtml Conteúdo à esquerda (filtros compactos ou título).
+     * @param {string} rightHtml Botões de ação alinhados à direita.
+     * @returns {string}
+     */
+    tableToolbar(leftHtml = '', rightHtml = '')
+    {
+        return this.div(
+            'leanapp-table-toolbar d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2 pb-2 border-bottom no-print',
+            this.div('d-flex align-items-center flex-wrap gap-2 flex-grow-1', leftHtml) +
+            (rightHtml ? this.div('d-flex align-items-center flex-wrap gap-2', rightHtml) : '')
+        );
+    }
+
+    /**
+     * Envolve botões de ação de uma célula de tabela garantindo espaçamento e linha única.
+     *
+     * @param {string} buttonsHtml Botões renderizados via UI.button / UI.href.
+     * @returns {string}
+     */
+    tableActions(buttonsHtml = '')
+    {
+        return this.div('leanapp-table-actions', buttonsHtml);
     }
 
     /**
