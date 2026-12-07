@@ -11,10 +11,10 @@ Bem-vindo ao **LeanApp SST**! Você não precisa instalar Git nem PHP na mão: o
 
 ---
 
-## 2. Crie a Pasta do Projeto e Ative o Modo Turbo
+## 2. Crie o Projeto no Antigravity e Ative o Modo Turbo
 
 1. Crie uma pasta vazia no seu computador — por exemplo: `C:\projetos\leanapp-sst`.
-2. No **Antigravity**, clique em **Open Folder** (*Abrir Pasta*) e selecione `C:\projetos\leanapp-sst`.
+2. No menu lateral esquerdo do **Antigravity**, clique no botão **Create New Project** (ícone de pasta com `+` ao lado de **Projects**), clique em **Open Folder** (*Abrir Pasta*) e selecione `C:\projetos\leanapp-sst`.
 3. No painel de chat do agente, ative o **Modo Turbo** (execução automática de comandos de terminal) para que o Antigravity instale e configure tudo sem ficar pedindo confirmação a cada passo.
 
 ---
