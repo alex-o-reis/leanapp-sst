@@ -1,5 +1,5 @@
 /**
- * TiposVistoriaView — Cadastro e personalização dinâmica de Tipos de Vistoria,
+ * TiposVistoriaView — Cadastro e personalização dinâmica de Tipos de Auditoria,
  * seus Grupos/Seções e Itens/Critérios, com Duplicação e Importar/Exportar JSON.
  */
 class TiposVistoriaView extends View
@@ -18,16 +18,16 @@ class TiposVistoriaView extends View
     renderShell()
     {
         let r = UI.getRenderer();
-        SstApi.setPageTitle('Tipos de Vistoria', '#/tipos-vistoria');
+        SstApi.setPageTitle('Tipos de Auditoria', '#/tipos-vistoria');
 
         let header = r.pageHeader(
-            'Tipos de Vistoria',
+            'Tipos de Auditoria',
             'Configure modelos de checklist personalizados com grupos, critérios e pesos.'
         );
 
         let toolbarRight =
             UI.button('btn-importar-json', UI.icon('bi-upload', 'me-1') + 'Importar JSON', 'btn-outline-primary btn-sm') +
-            UI.button('btn-novo-tipo', UI.icon('bi-plus-lg'), 'btn-primary btn-sm', { title: 'Novo Tipo de Vistoria', 'aria-label': 'Novo Tipo de Vistoria' });
+            UI.button('btn-novo-tipo', UI.icon('bi-plus-lg'), 'btn-primary btn-sm', { title: 'Novo Tipo de Auditoria', 'aria-label': 'Novo Tipo de Auditoria' });
 
         let listCard = r.card(
             '',
@@ -58,7 +58,7 @@ class TiposVistoriaView extends View
         // Modal de Importação JSON
         let modalImport = UI.modal(
             'modal-importar-tipo',
-            'Importar Tipo de Vistoria (JSON)',
+            'Importar Tipo de Auditoria (JSON)',
             UI.p('Selecione um arquivo JSON exportado ou cole o conteúdo abaixo:', 'small text-muted') +
             UI.fileUpload('import-json-file', 'Arquivo JSON (opcional)', false, '.json,application/json') +
             UI.textarea('Conteúdo JSON', 'import-json-text', 8, ''),
@@ -104,7 +104,7 @@ class TiposVistoriaView extends View
             let id = Number(jQuery(this).data('id'));
             let nome = jQuery(this).data('nome');
             SstApi.confirm(
-                'Duplicar Tipo de Vistoria',
+                'Duplicar Tipo de Auditoria',
                 'Criar uma cópia completa (com todos os grupos e itens) de "' + nome + '"?',
                 async function()
                 {
@@ -134,7 +134,7 @@ class TiposVistoriaView extends View
             let id = Number(jQuery(this).data('id'));
             let nome = jQuery(this).data('nome');
             SstApi.confirm(
-                'Excluir Tipo de Vistoria',
+                'Excluir Tipo de Auditoria',
                 'Deseja excluir o tipo "' + nome + '"?',
                 async function()
                 {
@@ -248,7 +248,7 @@ class TiposVistoriaView extends View
             self.sincronizarEstadoDoDom();
             if (!self.editandoTipo.nome.trim())
             {
-                SstApi.toast('Informe o nome do tipo de vistoria.', 'warning');
+                SstApi.toast('Informe o nome do tipo de auditoria.', 'warning');
                 return;
             }
             if (self.editandoTipo.id)
@@ -322,9 +322,9 @@ class TiposVistoriaView extends View
         jQuery('#tipo-lista-container').addClass('d-none');
 
         let dadosGerais = r.card(
-            UI.icon('bi-sliders', 'me-2') + (tipo.id ? 'Editar Tipo de Vistoria' : 'Novo Tipo de Vistoria'),
+            UI.icon('bi-sliders', 'me-2') + (tipo.id ? 'Editar Tipo de Auditoria' : 'Novo Tipo de Auditoria'),
             UI.row(
-                UI.col(5, UI.input('text', 'ed-tipo-nome', true, 'Nome do Tipo de Vistoria', tipo.nome || '')) +
+                UI.col(5, UI.input('text', 'ed-tipo-nome', true, 'Nome do Tipo de Auditoria', tipo.nome || '')) +
                 UI.col(3, UI.input('text', 'ed-tipo-codigo', false, 'Código (opcional)', tipo.codigo || '')) +
                 UI.col(2, UI.input('number', 'ed-tipo-fator', false, 'Fator Parcial', tipo.peso_parcial_fator || 0.5, false, '', null, 0, 1, 0.1)) +
                 UI.col(2, r.nativeSelect('ed-tipo-ativo', 'Situação', [
@@ -340,7 +340,7 @@ class TiposVistoriaView extends View
             '',
             'mb-4',
             UI.button('btn-voltar-lista-tipos', UI.icon('bi-arrow-left', 'me-1') + 'Voltar', 'btn-outline-secondary btn-sm') +
-            UI.button('btn-salvar-tipo-completo', UI.icon('bi-check-lg', 'me-1') + 'Salvar Tipo de Vistoria', 'btn-primary btn-sm')
+            UI.button('btn-salvar-tipo-completo', UI.icon('bi-check-lg', 'me-1') + 'Salvar Tipo de Auditoria', 'btn-primary btn-sm')
         );
 
         let gruposCard = r.card(

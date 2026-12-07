@@ -20,7 +20,7 @@ class PlanosAcaoView extends View
 
         let header = r.pageHeader(
             'Central de Planos de Ação',
-            'Acompanhe e dê baixa nas não conformidades e reincidências registradas nas vistorias.'
+            'Acompanhe e dê baixa nas não conformidades e reincidências registradas nas auditorias.'
         );
 
         let toolbarLeft =
@@ -196,7 +196,7 @@ class PlanosAcaoView extends View
 
             let acoes = r.tableActions(
                 UI.button('', UI.icon('bi-pencil-square'), 'btn-outline-primary btn-sm btn-editar-pa', { 'data-id': p.id, title: 'Atualizar Plano' }) +
-                UI.href(UI.icon('bi-box-arrow-up-right'), '#/vistoria-form/' + p.vistoria_id, '_self', 'btn btn-outline-secondary btn-sm', {}, { title: 'Abrir Vistoria' })
+                UI.href(UI.icon('bi-box-arrow-up-right'), '#/vistoria-form/' + p.vistoria_id, '_self', 'btn btn-outline-secondary btn-sm', {}, { title: 'Abrir Auditoria' })
             );
 
             return UI.tr(

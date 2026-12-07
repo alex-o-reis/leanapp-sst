@@ -35,7 +35,7 @@ class DashboardView extends View
                 UI.span('small fw-semibold text-muted me-1', UI.icon('bi-funnel', 'me-1') + 'Filtros:') +
                 r.nativeSelect('dash-filtro-competencia', '', [{ value: '', text: 'Competências' }], false, 'form-select-sm w-auto') +
                 r.nativeSelect('dash-filtro-base', '', [{ value: '', text: 'Bases' }], false, 'form-select-sm w-auto') +
-                r.nativeSelect('dash-filtro-tipo', '', [{ value: '', text: 'Tipos de Vistoria' }], false, 'form-select-sm w-auto')
+                r.nativeSelect('dash-filtro-tipo', '', [{ value: '', text: 'Tipos de Auditoria' }], false, 'form-select-sm w-auto')
             )
         );
 
@@ -99,7 +99,7 @@ class DashboardView extends View
             });
 
             let $tipo = jQuery('#dash-filtro-tipo').empty();
-            $tipo.append(jQuery('<option>', { value: '', text: 'Tipos de Vistoria' }));
+            $tipo.append(jQuery('<option>', { value: '', text: 'Tipos de Auditoria' }));
             this.tipos.forEach(function(t)
             {
                 $tipo.append(jQuery('<option>', { value: t.id, text: t.nome }));
@@ -158,7 +158,7 @@ class DashboardView extends View
                 tone: 'navy'
             })) +
             UI.col(3, r.kpiCard({
-                label: 'Vistorias Lançadas',
+                label: 'Auditorias Lançadas',
                 value: kpis.total_vistorias || 0,
                 subtitle: 'Registros no filtro atual',
                 icon: 'bi-clipboard2-check',
@@ -182,9 +182,9 @@ class DashboardView extends View
         {
             jQuery('#dash-chart-wrap').html(r.emptyState(
                 'bi-bar-chart',
-                'Sem vistorias no filtro selecionado',
-                'Crie uma nova vistoria para visualizar o desempenho por obra.',
-                UI.href('Lançar primeira vistoria', '#/vistoria-form', '_self', 'btn btn-primary btn-sm')
+                'Sem auditorias no filtro selecionado',
+                'Crie uma nova auditoria para visualizar o desempenho por obra.',
+                UI.href('Lançar primeira auditoria', '#/vistoria-form', '_self', 'btn btn-primary btn-sm')
             ));
             return;
         }
@@ -238,7 +238,7 @@ class DashboardView extends View
             jQuery('#dash-coordenadores').html(r.emptyState(
                 'bi-person-badge',
                 'Sem médias por coordenador',
-                'As médias aparecem automaticamente após lançar vistorias com pontuação.'
+                'As médias aparecem automaticamente após lançar auditorias com pontuação.'
             ));
             return;
         }
@@ -269,7 +269,7 @@ class DashboardView extends View
             jQuery('#dash-obras-grid').html(UI.col(12, r.emptyState(
                 'bi-building',
                 'Nenhuma obra auditada neste período',
-                'Acesse "Vistorias" ou clique em "Nova Vistoria" para iniciar.'
+                'Acesse "Auditorias" para iniciar.'
             )));
             return;
         }
@@ -289,7 +289,7 @@ class DashboardView extends View
                 UI.div('fs-4 fw-bold mb-1', SstApi.formatNota(o.media_nota)) +
                 r.leanProgress(o.media_nota || 0, tone, '7px') +
                 UI.div('small text-muted mt-2', 'Coordenador: ' + SstApi.esc(o.coordenador)) +
-                UI.div('small text-muted', 'Última vistoria: ' + SstApi.formatDate(o.ultima_data) + ' · ' + SstApi.esc(o.ultimo_auditor));
+                UI.div('small text-muted', 'Última auditoria: ' + SstApi.formatDate(o.ultima_data) + ' · ' + SstApi.esc(o.ultimo_auditor));
 
             html += UI.col(4, r.card('', cardBody, '', 'h-100'));
         });

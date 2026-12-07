@@ -17,15 +17,15 @@ class VistoriasView extends View
     renderShell()
     {
         let r = UI.getRenderer();
-        SstApi.setPageTitle('Vistorias', '#/vistorias');
+        SstApi.setPageTitle('Auditorias', '#/vistorias');
 
         let header = r.pageHeader(
-            'Vistorias',
-            'Consulte, filtre e gerencie vistorias de campo.'
+            'Auditorias',
+            'Consulte, filtre e gerencie auditorias de campo.'
         );
 
         let toolbarLeft =
-            r.nativeSelect('vf-tipo', '', [{ value: '', text: 'Tipos de Vistoria' }], false, 'form-select-sm w-auto') +
+            r.nativeSelect('vf-tipo', '', [{ value: '', text: 'Tipos de Auditoria' }], false, 'form-select-sm w-auto') +
             r.nativeSelect('vf-base', '', [{ value: '', text: 'Bases' }], false, 'form-select-sm w-auto') +
             r.nativeSelect('vf-obra', '', [{ value: '', text: 'Obras' }], false, 'form-select-sm w-auto') +
             r.nativeSelect('vf-situacao', '', [
@@ -44,7 +44,7 @@ class VistoriasView extends View
             '_self',
             'btn btn-primary btn-sm',
             {},
-            { title: 'Nova Vistoria', 'aria-label': 'Nova Vistoria' }
+            { title: 'Nova Auditoria', 'aria-label': 'Nova Auditoria' }
         );
 
         let tabelaCard = r.card(
@@ -54,7 +54,7 @@ class VistoriasView extends View
                 UI.table(
                     UI.thead(UI.tr(
                         UI.th('Data') +
-                        UI.th('Tipo de Vistoria') +
+                        UI.th('Tipo de Auditoria') +
                         UI.th('Base / Obra') +
                         UI.th('Auditor') +
                         UI.th('Progresso') +
@@ -108,12 +108,12 @@ class VistoriasView extends View
         {
             let id = Number(jQuery(this).data('id'));
             SstApi.confirm(
-                'Excluir Vistoria',
-                'Deseja excluir permanentemente esta vistoria e todas as suas respostas e fotos?',
+                'Excluir Auditoria',
+                'Deseja excluir permanentemente esta auditoria e todas as suas respostas e fotos?',
                 async function()
                 {
                     await SstApi.del('vistorias/' + id);
-                    SstApi.toast('Vistoria excluída com sucesso.');
+                    SstApi.toast('Auditoria excluída com sucesso.');
                     self.carregarVistorias();
                 }
             );
@@ -142,7 +142,7 @@ class VistoriasView extends View
 
         this.obrasTodas = obras || [];
 
-        let $tipo = jQuery('#vf-tipo').empty().append(jQuery('<option>', { value: '', text: 'Tipos de Vistoria' }));
+        let $tipo = jQuery('#vf-tipo').empty().append(jQuery('<option>', { value: '', text: 'Tipos de Auditoria' }));
         (tipos || []).forEach(function(t)
         {
             $tipo.append(jQuery('<option>', { value: t.id, text: t.nome }));

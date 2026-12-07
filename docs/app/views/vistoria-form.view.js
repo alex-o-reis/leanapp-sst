@@ -1,6 +1,6 @@
 /**
  * VistoriaFormView — Lançamento, Edição, Retomada e Impressão de Vistorias SST.
- * Carrega dinamicamente os grupos/itens do Tipo de Vistoria selecionado,
+ * Carrega dinamicamente os grupos/itens do Tipo de Auditoria selecionado,
  * faz auto-save contínuo por item, calcula nota ponderada parcial em tempo real,
  * suporta fotos, Plano de Ação, Enquadramento NR-28 e impressão limpa em PDF.
  */
@@ -26,27 +26,27 @@ class VistoriaFormView extends View
     renderShell()
     {
         let r = UI.getRenderer();
-        SstApi.setPageTitle(this.vistoriaId ? 'Vistoria #' + this.vistoriaId : 'Nova Vistoria', '#/vistorias');
+        SstApi.setPageTitle(this.vistoriaId ? 'Auditoria #' + this.vistoriaId : 'Nova Auditoria', '#/vistorias');
 
         let headerActions =
             UI.href(UI.icon('bi-arrow-left', 'me-1') + 'Voltar', '#/vistorias', '_self', 'btn btn-outline-secondary btn-sm') +
             UI.button('btn-imprimir-vistoria', UI.icon('bi-printer', 'me-1') + 'Imprimir / PDF', 'btn-outline-primary btn-sm') +
-            UI.button('btn-salvar-vistoria', UI.icon('bi-check2-circle', 'me-1') + 'Salvar Vistoria', 'btn-primary btn-sm');
+            UI.button('btn-salvar-vistoria', UI.icon('bi-check2-circle', 'me-1') + 'Salvar Auditoria', 'btn-primary btn-sm');
 
         let header = r.pageHeader(
-            this.vistoriaId ? 'Editar / Continuar Vistoria #' + this.vistoriaId : 'Nova Vistoria em Campo',
+            this.vistoriaId ? 'Editar / Continuar Auditoria #' + this.vistoriaId : 'Nova Auditoria em Campo',
             'Preencha o cabeçalho e avalie os critérios. As respostas são salvas automaticamente item a item.',
             headerActions
         );
 
         // Bloco 01 — Dados da Vistoria (Cabeçalho)
         let bloco01 = r.card(
-            UI.icon('bi-card-heading', 'me-2') + '01 · Dados da Vistoria',
+            UI.icon('bi-card-heading', 'me-2') + '01 · Dados da Auditoria',
             UI.row(
-                UI.col(4, r.nativeSelect('v-tipo-id', 'Tipo de Vistoria', [{ value: '', text: '-- Selecione o tipo --' }], true)) +
+                UI.col(4, r.nativeSelect('v-tipo-id', 'Tipo de Auditoria', [{ value: '', text: '-- Selecione o tipo --' }], true)) +
                 UI.col(2, r.nativeSelect('v-base-id', 'Base', [{ value: '', text: '-- Base --' }], true)) +
                 UI.col(3, r.nativeSelect('v-obra-id', 'Obra', [{ value: '', text: '-- Selecione a obra --' }], true)) +
-                UI.col(3, UI.input('date', 'v-data', true, 'Data da Vistoria', SstApi.todayIso()))
+                UI.col(3, UI.input('date', 'v-data', true, 'Data da Auditoria', SstApi.todayIso()))
             ) +
             UI.row(
                 UI.col(3, UI.input('text', 'v-auditor', false, 'Auditor / Responsável', '')) +
@@ -56,7 +56,7 @@ class VistoriaFormView extends View
             ) +
             UI.row(
                 UI.col(3, UI.input('number', 'v-trabalhadores', false, 'Trabalhadores Vistoriados', '', false, '', null, 0, null, 1)) +
-                UI.col(3, r.nativeSelect('v-situacao', 'Situação da Vistoria', [
+                UI.col(3, r.nativeSelect('v-situacao', 'Situação da Auditoria', [
                     { value: 'em_andamento', text: 'Em andamento' },
                     { value: 'concluida', text: 'Concluída' }
                 ])) +
@@ -91,9 +91,9 @@ class VistoriaFormView extends View
         // Bloco 03 — Observações Gerais
         let bloco03 = r.card(
             UI.icon('bi-chat-left-text', 'me-2') + '03 · Observações Gerais',
-            UI.textarea('Observações da Vistoria', 'v-obs-gerais', 3, ''),
+            UI.textarea('Observações da Auditoria', 'v-obs-gerais', 3, ''),
             UI.div('d-flex justify-content-end gap-2 no-print',
-                UI.button('btn-salvar-concluir', UI.icon('bi-check-all', 'me-1') + 'Salvar e Concluir Vistoria', 'btn-primary')
+                UI.button('btn-salvar-concluir', UI.icon('bi-check-all', 'me-1') + 'Salvar e Concluir Auditoria', 'btn-primary')
             ),
             'mb-4'
         );
@@ -114,7 +114,7 @@ class VistoriaFormView extends View
             self.popularObrasPorBase(jQuery(this).val(), null);
         });
 
-        // Troca de Tipo de Vistoria carrega grupos e itens dinamicamente
+        // Troca de Tipo de Auditoria carrega grupos e itens dinamicamente
         jQuery(document).on('change.vForm', '#v-tipo-id', async function()
         {
             let tipoId = Number(jQuery(this).val());
@@ -396,14 +396,14 @@ class VistoriaFormView extends View
 
         if (!tipoId || !baseId || !obraId || !data)
         {
-            SstApi.toast('Preencha Tipo de Vistoria, Base, Obra e Data no cabeçalho antes de responder os critérios.', 'warning');
+            SstApi.toast('Preencha Tipo de Auditoria, Base, Obra e Data no cabeçalho antes de responder os critérios.', 'warning');
             return false;
         }
 
         let res = await SstApi.post('vistorias', this.coletarCabecalho());
         this.vistoriaId = Number(res.data.id);
         jQuery('#v-tipo-id').prop('disabled', true);
-        SstApi.setPageTitle('Vistoria #' + this.vistoriaId, '#/vistorias');
+        SstApi.setPageTitle('Auditoria #' + this.vistoriaId, '#/vistorias');
         return true;
     }
 
@@ -429,7 +429,7 @@ class VistoriaFormView extends View
         let payload = this.coletarCabecalho();
         if (!payload.tipo_vistoria_id || !payload.base_id || !payload.obra_id || !payload.data_vistoria)
         {
-            SstApi.toast('Preencha Tipo de Vistoria, Base, Obra e Data.', 'warning');
+            SstApi.toast('Preencha Tipo de Auditoria, Base, Obra e Data.', 'warning');
             return;
         }
 
@@ -444,7 +444,7 @@ class VistoriaFormView extends View
             jQuery('#v-tipo-id').prop('disabled', true);
         }
 
-        SstApi.toast('Vistoria salva com sucesso!');
+        SstApi.toast('Auditoria salva com sucesso!');
         if (redirecionar)
         {
             window.location.hash = '#/vistorias';
@@ -628,7 +628,7 @@ class VistoriaFormView extends View
         {
             jQuery('#v-checklist-container').html(r.card('', r.emptyState(
                 'bi-ui-checks',
-                'Selecione um Tipo de Vistoria',
+                'Selecione um Tipo de Auditoria',
                 'Escolha o tipo no bloco 01 para carregar os grupos e critérios do checklist.'
             )));
             return;

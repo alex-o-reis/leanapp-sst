@@ -19,8 +19,8 @@ const KoreConfig = {
 
     MENU: [
         { title: 'Visão Geral', url: '#/dashboard', icon: 'bi-speedometer2' },
-        { title: 'Vistorias', url: '#/vistorias', icon: 'bi-clipboard2-check' },
-        { title: 'Tipos de Vistoria', url: '#/tipos-vistoria', icon: 'bi-ui-checks-grid' },
+        { title: 'Auditorias', url: '#/vistorias', icon: 'bi-clipboard2-check' },
+        { title: 'Tipos de Auditoria', url: '#/tipos-vistoria', icon: 'bi-ui-checks-grid' },
         { title: 'Planos de Ação', url: '#/planos-acao', icon: 'bi-exclamation-triangle' },
         { title: 'Bases e Obras', url: '#/obras', icon: 'bi-building' }
     ]
