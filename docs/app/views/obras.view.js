@@ -29,7 +29,7 @@ class ObrasView extends View
         // Aba 1: Obras (padrão ativa) com filtro por Base na toolbar
         let toolbarObras = r.tableToolbar(
             r.nativeSelect('obras-filtro-base', '', [{ value: '', text: 'Bases' }], false, 'form-select-sm w-auto'),
-            UI.button('btn-nova-obra', UI.icon('bi-plus-lg', 'me-1') + 'Nova Obra', 'btn-primary btn-sm')
+            UI.button('btn-nova-obra', UI.icon('bi-plus-lg'), 'btn-primary btn-sm', { title: 'Nova Obra', 'aria-label': 'Nova Obra' })
         );
 
         let paneObras =
@@ -54,7 +54,7 @@ class ObrasView extends View
         // Aba 2: Bases com toolbar própria e DataTable completa
         let toolbarBases = r.tableToolbar(
             UI.span('small fw-semibold text-muted', UI.icon('bi-diagram-3', 'me-1') + 'Bases Operacionais Cadastradas'),
-            UI.button('btn-nova-base', UI.icon('bi-plus-lg', 'me-1') + 'Nova Base', 'btn-primary btn-sm')
+            UI.button('btn-nova-base', UI.icon('bi-plus-lg'), 'btn-primary btn-sm', { title: 'Nova Base', 'aria-label': 'Nova Base' })
         );
 
         let paneBases =

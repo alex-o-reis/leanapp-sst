@@ -27,7 +27,7 @@ class TiposVistoriaView extends View
 
         let toolbarRight =
             UI.button('btn-importar-json', UI.icon('bi-upload', 'me-1') + 'Importar JSON', 'btn-outline-primary btn-sm') +
-            UI.button('btn-novo-tipo', UI.icon('bi-plus-lg', 'me-1') + 'Novo Tipo de Vistoria', 'btn-primary btn-sm');
+            UI.button('btn-novo-tipo', UI.icon('bi-plus-lg'), 'btn-primary btn-sm', { title: 'Novo Tipo de Vistoria', 'aria-label': 'Novo Tipo de Vistoria' });
 
         let listCard = r.card(
             '',

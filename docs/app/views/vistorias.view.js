@@ -39,10 +39,12 @@ class VistoriasView extends View
             UI.button('btn-vf-limpar', UI.icon('bi-x-lg'), 'btn-outline-secondary btn-sm', { title: 'Limpar filtros' });
 
         let toolbarRight = UI.href(
-            UI.icon('bi-plus-lg', 'me-1') + 'Nova Vistoria',
+            UI.icon('bi-plus-lg'),
             '#/vistoria-form',
             '_self',
-            'btn btn-primary btn-sm'
+            'btn btn-primary btn-sm',
+            {},
+            { title: 'Nova Vistoria', 'aria-label': 'Nova Vistoria' }
         );
 
         let tabelaCard = r.card(
