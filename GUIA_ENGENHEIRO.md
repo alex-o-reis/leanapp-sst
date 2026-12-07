@@ -31,7 +31,12 @@ Configure meu ambiente de desenvolvimento completo nesta pasta para o projeto Le
 - Token de Acesso GitHub: [COLE O TOKEN FORNECIDO AQUI]
 
 Execute no modo turbo:
-1. Verifique se Git e PHP 8.1+ (com extensão pdo_sqlite habilitada) estão instalados no Windows; se não estiverem, instale-os automaticamente (ex.: via winget) e atualize o PATH.
+1. Verifique se as ferramentas abaixo estão instaladas no Windows; para qualquer uma que faltar, instale automaticamente (ex.: via winget) e atualize o PATH:
+   - Git
+   - PHP 8.1+ (com extensões pdo_sqlite, mbstring e curl habilitadas no php.ini)
+   - Python 3 (para automações e scripts auxiliares do Antigravity)
+   - Node.js LTS (para validações e utilitários front-end)
+   - SQLite CLI / sqlite3 (para inspeção rápida do banco local)
 2. Clone o repositório https://github.com/alex-o-reis/leanapp-sst.git nesta pasta e mude para a branch "engenheiro".
 3. Configure git user.name e user.email localmente, e configure o remote origin usando o Token de Acesso (apenas no .git/config local, nunca salvando o token em arquivos versionados).
 4. Copie kore-api/.env.example para kore-api/.env e kore-front/.env.example para kore-front/.env.
