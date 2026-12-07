@@ -20,10 +20,7 @@ class TiposVistoriaView extends View
         let r = UI.getRenderer();
         SstApi.setPageTitle('Tipos de Auditoria', '#/tipos-vistoria');
 
-        let header = r.pageHeader(
-            'Tipos de Auditoria',
-            'Configure modelos de checklist personalizados com grupos, critérios e pesos.'
-        );
+        let header = r.pageHeader('Tipos de Auditoria', '');
 
         let toolbarRight =
             UI.button('btn-importar-json', UI.icon('bi-upload', 'me-1') + 'Importar JSON', 'btn-outline-primary btn-sm') +
@@ -59,8 +56,7 @@ class TiposVistoriaView extends View
         let modalImport = UI.modal(
             'modal-importar-tipo',
             'Importar Tipo de Auditoria (JSON)',
-            UI.p('Selecione um arquivo JSON exportado ou cole o conteúdo abaixo:', 'small text-muted') +
-            UI.fileUpload('import-json-file', 'Arquivo JSON (opcional)', false, '.json,application/json') +
+            UI.fileUpload('import-json-file', 'Arquivo JSON', false, '.json,application/json') +
             UI.textarea('Conteúdo JSON', 'import-json-text', 8, ''),
             UI.button('btn-cancelar-import', 'Cancelar', 'btn-outline-secondary', { 'data-bs-dismiss': 'modal' }) +
             UI.button('btn-confirmar-import', 'Importar Modelo', 'btn-primary')

@@ -23,10 +23,7 @@ class DashboardView extends View
         let r = UI.getRenderer();
         SstApi.setPageTitle('Visão Geral', '#/dashboard');
 
-        let header = r.pageHeader(
-            'Visão Geral — Auditorias SST',
-            'Desempenho por obra, meta mensal (95%) e planos de ação.'
-        );
+        let header = r.pageHeader('Visão Geral — Auditorias SST', '');
 
         let filtrosBar = UI.div(
             'card leanapp-card mb-3',
@@ -183,7 +180,7 @@ class DashboardView extends View
             jQuery('#dash-chart-wrap').html(r.emptyState(
                 'bi-bar-chart',
                 'Sem auditorias no filtro selecionado',
-                'Crie uma nova auditoria para visualizar o desempenho por obra.',
+                '',
                 UI.href('Lançar primeira auditoria', '#/vistoria-form', '_self', 'btn btn-primary btn-sm')
             ));
             return;
@@ -237,8 +234,7 @@ class DashboardView extends View
         {
             jQuery('#dash-coordenadores').html(r.emptyState(
                 'bi-person-badge',
-                'Sem médias por coordenador',
-                'As médias aparecem automaticamente após lançar auditorias com pontuação.'
+                'Sem médias por coordenador'
             ));
             return;
         }
@@ -268,8 +264,7 @@ class DashboardView extends View
         {
             jQuery('#dash-obras-grid').html(UI.col(12, r.emptyState(
                 'bi-building',
-                'Nenhuma obra auditada neste período',
-                'Acesse "Auditorias" para iniciar.'
+                'Nenhuma obra auditada neste período'
             )));
             return;
         }

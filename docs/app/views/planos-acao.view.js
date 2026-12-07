@@ -18,10 +18,7 @@ class PlanosAcaoView extends View
         let r = UI.getRenderer();
         SstApi.setPageTitle('Planos de Ação', '#/planos-acao');
 
-        let header = r.pageHeader(
-            'Central de Planos de Ação',
-            'Acompanhe e dê baixa nas não conformidades e reincidências registradas nas auditorias.'
-        );
+        let header = r.pageHeader('Central de Planos de Ação', '');
 
         let toolbarLeft =
             r.nativeSelect('pa-filtro-base', '', [{ value: '', text: 'Bases' }], false, 'form-select-sm w-auto') +

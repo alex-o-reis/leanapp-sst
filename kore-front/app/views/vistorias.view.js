@@ -19,10 +19,7 @@ class VistoriasView extends View
         let r = UI.getRenderer();
         SstApi.setPageTitle('Auditorias', '#/vistorias');
 
-        let header = r.pageHeader(
-            'Auditorias',
-            'Consulte, filtre e gerencie auditorias de campo.'
-        );
+        let header = r.pageHeader('Auditorias', '');
 
         let toolbarLeft =
             r.nativeSelect('vf-tipo', '', [{ value: '', text: 'Tipos de Auditoria' }], false, 'form-select-sm w-auto') +

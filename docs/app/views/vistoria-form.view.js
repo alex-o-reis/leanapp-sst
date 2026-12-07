@@ -35,7 +35,7 @@ class VistoriaFormView extends View
 
         let header = r.pageHeader(
             this.vistoriaId ? 'Editar / Continuar Auditoria #' + this.vistoriaId : 'Nova Auditoria em Campo',
-            'Preencha o cabeçalho e avalie os critérios. As respostas são salvas automaticamente item a item.',
+            'Respostas salvas automaticamente item a item.',
             headerActions
         );
 

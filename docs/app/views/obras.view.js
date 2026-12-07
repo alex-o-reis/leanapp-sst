@@ -21,10 +21,7 @@ class ObrasView extends View
         let r = UI.getRenderer();
         SstApi.setPageTitle('Bases e Obras', '#/obras');
 
-        let header = r.pageHeader(
-            'Bases e Obras',
-            'Gerencie bases operacionais, obras, coordenadores, gerentes e metas mensais.'
-        );
+        let header = r.pageHeader('Bases e Obras', '');
 
         // Aba 1: Obras (padrão ativa) com filtro por Base na toolbar
         let toolbarObras = r.tableToolbar(

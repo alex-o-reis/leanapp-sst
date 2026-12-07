@@ -80,19 +80,26 @@ class LeanAppRenderer extends BootstrapRenderer
     }
 
     /**
-     * Renderiza um cabeçalho de página padronizado com título, subtítulo e botões de ação.
+     * Renderiza um cabeçalho de página enxuto com título, ícone de ajuda (tooltip) opcional e ações.
      *
      * @param {string} title Título principal da tela.
-     * @param {string} subtitle Descrição breve da tela.
+     * @param {string} helpTooltip Texto curto exibido apenas em tooltip no ícone de ajuda (opcional).
      * @param {string} actionsHtml Botões de ação alinhados à direita.
      * @returns {string}
      */
-    pageHeader(title = '', subtitle = '', actionsHtml = '')
+    pageHeader(title = '', helpTooltip = '', actionsHtml = '')
     {
+        let helpIcon = helpTooltip
+            ? this.element('i', {
+                class: 'bi bi-info-circle text-muted ms-2 fs-6',
+                title: helpTooltip,
+                style: 'cursor: help;'
+            })
+            : '';
+
         let left = this.div(
-            '',
-            this.h2(title, 'leanapp-page-title mb-1') +
-            (subtitle ? this.p(subtitle, 'text-muted small mb-0') : '')
+            'd-flex align-items-center',
+            this.h2(title + helpIcon, 'leanapp-page-title mb-0')
         );
 
         let right = actionsHtml
@@ -230,10 +237,9 @@ class LeanAppRenderer extends BootstrapRenderer
     emptyState(icon = 'bi-inbox', title = 'Nenhum registro encontrado', message = '', actionHtml = '')
     {
         return this.div(
-            'leanapp-empty-state text-center py-5 px-3',
-            this.div('leanapp-empty-icon mb-3', this.element('i', { class: 'bi ' + icon })) +
-            this.h5(title, 'fw-semibold mb-1') +
-            (message ? this.p(message, 'text-muted small mb-3') : '') +
+            'leanapp-empty-state text-center py-4 px-3',
+            this.div('leanapp-empty-icon mb-2', this.element('i', { class: 'bi ' + icon })) +
+            this.h6(title, 'fw-semibold text-muted mb-2') +
             actionHtml
         );
     }
