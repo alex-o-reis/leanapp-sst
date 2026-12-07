@@ -24,17 +24,17 @@ class PlanosAcaoView extends View
         );
 
         let toolbarLeft =
-            r.nativeSelect('pa-filtro-base', '', [{ value: '', text: 'Base: Todas' }], false, 'form-select-sm w-auto') +
-            r.nativeSelect('pa-filtro-obra', '', [{ value: '', text: 'Obra: Todas' }], false, 'form-select-sm w-auto') +
+            r.nativeSelect('pa-filtro-base', '', [{ value: '', text: 'Bases' }], false, 'form-select-sm w-auto') +
+            r.nativeSelect('pa-filtro-obra', '', [{ value: '', text: 'Obras' }], false, 'form-select-sm w-auto') +
             r.nativeSelect('pa-filtro-status', '', [
-                { value: '', text: 'Status: Todos' },
+                { value: '', text: 'Status' },
                 { value: 'Aberta', text: 'Aberta' },
                 { value: 'Em andamento', text: 'Em andamento' },
                 { value: 'Aguardando validação', text: 'Aguardando validação' },
                 { value: 'Concluída', text: 'Concluída' }
             ], false, 'form-select-sm w-auto') +
             r.nativeSelect('pa-filtro-atrasados', '', [
-                { value: '', text: 'Prazo: Todos' },
+                { value: '', text: 'Prazos' },
                 { value: '1', text: 'Somente atrasados' }
             ], false, 'form-select-sm w-auto');
 
@@ -144,13 +144,13 @@ class PlanosAcaoView extends View
             SstApi.get('obras')
         ]);
 
-        let $b = jQuery('#pa-filtro-base').empty().append(jQuery('<option>', { value: '', text: 'Base: Todas' }));
+        let $b = jQuery('#pa-filtro-base').empty().append(jQuery('<option>', { value: '', text: 'Bases' }));
         (bases || []).forEach(function(x)
         {
-            $b.append(jQuery('<option>', { value: x.id, text: 'Base: ' + x.codigo }));
+            $b.append(jQuery('<option>', { value: x.id, text: x.codigo }));
         });
 
-        let $o = jQuery('#pa-filtro-obra').empty().append(jQuery('<option>', { value: '', text: 'Obra: Todas' }));
+        let $o = jQuery('#pa-filtro-obra').empty().append(jQuery('<option>', { value: '', text: 'Obras' }));
         (obras || []).forEach(function(x)
         {
             $o.append(jQuery('<option>', { value: x.id, text: x.nome }));

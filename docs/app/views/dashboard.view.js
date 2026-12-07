@@ -33,9 +33,9 @@ class DashboardView extends View
             UI.div(
                 'card-body py-2 px-3 d-flex align-items-center flex-wrap gap-2',
                 UI.span('small fw-semibold text-muted me-1', UI.icon('bi-funnel', 'me-1') + 'Filtros:') +
-                r.nativeSelect('dash-filtro-competencia', '', [{ value: '', text: 'Competência: Todas' }], false, 'form-select-sm w-auto') +
-                r.nativeSelect('dash-filtro-base', '', [{ value: '', text: 'Base: Todas' }], false, 'form-select-sm w-auto') +
-                r.nativeSelect('dash-filtro-tipo', '', [{ value: '', text: 'Tipo: Todos' }], false, 'form-select-sm w-auto')
+                r.nativeSelect('dash-filtro-competencia', '', [{ value: '', text: 'Competências' }], false, 'form-select-sm w-auto') +
+                r.nativeSelect('dash-filtro-base', '', [{ value: '', text: 'Bases' }], false, 'form-select-sm w-auto') +
+                r.nativeSelect('dash-filtro-tipo', '', [{ value: '', text: 'Tipos de Vistoria' }], false, 'form-select-sm w-auto')
             )
         );
 
@@ -92,14 +92,14 @@ class DashboardView extends View
             this.tipos = tipos || [];
 
             let $base = jQuery('#dash-filtro-base').empty();
-            $base.append(jQuery('<option>', { value: '', text: 'Base: Todas' }));
+            $base.append(jQuery('<option>', { value: '', text: 'Bases' }));
             this.bases.forEach(function(b)
             {
-                $base.append(jQuery('<option>', { value: b.id, text: 'Base: ' + b.codigo }));
+                $base.append(jQuery('<option>', { value: b.id, text: b.codigo }));
             });
 
             let $tipo = jQuery('#dash-filtro-tipo').empty();
-            $tipo.append(jQuery('<option>', { value: '', text: 'Tipo: Todos' }));
+            $tipo.append(jQuery('<option>', { value: '', text: 'Tipos de Vistoria' }));
             this.tipos.forEach(function(t)
             {
                 $tipo.append(jQuery('<option>', { value: t.id, text: t.nome }));
@@ -126,7 +126,7 @@ class DashboardView extends View
         if (atualizarCompetencias && Array.isArray(data.competencias))
         {
             let $comp = jQuery('#dash-filtro-competencia').empty();
-            $comp.append(jQuery('<option>', { value: '', text: 'Competência: Todas' }));
+            $comp.append(jQuery('<option>', { value: '', text: 'Competências' }));
             data.competencias.forEach(function(c)
             {
                 $comp.append(jQuery('<option>', { value: c, text: c }));

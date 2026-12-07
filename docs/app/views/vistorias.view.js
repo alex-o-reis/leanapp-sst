@@ -25,11 +25,11 @@ class VistoriasView extends View
         );
 
         let toolbarLeft =
-            r.nativeSelect('vf-tipo', '', [{ value: '', text: 'Tipo: Todos' }], false, 'form-select-sm w-auto') +
-            r.nativeSelect('vf-base', '', [{ value: '', text: 'Base: Todas' }], false, 'form-select-sm w-auto') +
-            r.nativeSelect('vf-obra', '', [{ value: '', text: 'Obra: Todas' }], false, 'form-select-sm w-auto') +
+            r.nativeSelect('vf-tipo', '', [{ value: '', text: 'Tipos de Vistoria' }], false, 'form-select-sm w-auto') +
+            r.nativeSelect('vf-base', '', [{ value: '', text: 'Bases' }], false, 'form-select-sm w-auto') +
+            r.nativeSelect('vf-obra', '', [{ value: '', text: 'Obras' }], false, 'form-select-sm w-auto') +
             r.nativeSelect('vf-situacao', '', [
-                { value: '', text: 'Situação: Todas' },
+                { value: '', text: 'Situações' },
                 { value: 'em_andamento', text: 'Em andamento' },
                 { value: 'concluida', text: 'Concluídas' }
             ], false, 'form-select-sm w-auto') +
@@ -120,7 +120,7 @@ class VistoriasView extends View
 
     popularSelectObras(baseId)
     {
-        let $obra = jQuery('#vf-obra').empty().append(jQuery('<option>', { value: '', text: 'Obra: Todas' }));
+        let $obra = jQuery('#vf-obra').empty().append(jQuery('<option>', { value: '', text: 'Obras' }));
         this.obrasTodas.forEach(function(o)
         {
             if (!baseId || String(o.base_id) === String(baseId))
@@ -140,16 +140,16 @@ class VistoriasView extends View
 
         this.obrasTodas = obras || [];
 
-        let $tipo = jQuery('#vf-tipo').empty().append(jQuery('<option>', { value: '', text: 'Tipo: Todos' }));
+        let $tipo = jQuery('#vf-tipo').empty().append(jQuery('<option>', { value: '', text: 'Tipos de Vistoria' }));
         (tipos || []).forEach(function(t)
         {
             $tipo.append(jQuery('<option>', { value: t.id, text: t.nome }));
         });
 
-        let $base = jQuery('#vf-base').empty().append(jQuery('<option>', { value: '', text: 'Base: Todas' }));
+        let $base = jQuery('#vf-base').empty().append(jQuery('<option>', { value: '', text: 'Bases' }));
         (bases || []).forEach(function(b)
         {
-            $base.append(jQuery('<option>', { value: b.id, text: 'Base: ' + b.codigo }));
+            $base.append(jQuery('<option>', { value: b.id, text: b.codigo }));
         });
 
         this.popularSelectObras('');

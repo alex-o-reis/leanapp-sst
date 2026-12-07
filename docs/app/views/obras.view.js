@@ -28,7 +28,7 @@ class ObrasView extends View
 
         // Aba 1: Obras (padrão ativa) com filtro por Base na toolbar
         let toolbarObras = r.tableToolbar(
-            r.nativeSelect('obras-filtro-base', '', [{ value: '', text: 'Base: Todas' }], false, 'form-select-sm w-auto'),
+            r.nativeSelect('obras-filtro-base', '', [{ value: '', text: 'Bases' }], false, 'form-select-sm w-auto'),
             UI.button('btn-nova-obra', UI.icon('bi-plus-lg', 'me-1') + 'Nova Obra', 'btn-primary btn-sm')
         );
 
@@ -277,10 +277,10 @@ class ObrasView extends View
         this.obras = obras || [];
 
         let filtroAtual = jQuery('#obras-filtro-base').val() || '';
-        let $fb = jQuery('#obras-filtro-base').empty().append(jQuery('<option>', { value: '', text: 'Base: Todas' }));
+        let $fb = jQuery('#obras-filtro-base').empty().append(jQuery('<option>', { value: '', text: 'Bases' }));
         this.bases.forEach(function(b)
         {
-            $fb.append(jQuery('<option>', { value: b.id, text: 'Base: ' + b.codigo }));
+            $fb.append(jQuery('<option>', { value: b.id, text: b.codigo }));
         });
         $fb.val(filtroAtual);
 
