@@ -229,9 +229,9 @@ class EfetivoView extends View
             let total = Number(row.mo_propria || 0) + Number(row.mo_terceiros || 0);
             let acao = UI.button(
                 '',
-                UI.icon('bi-paperclip'),
-                'btn-outline-dark btn-sm border-0 btn-abrir-efetivo',
-                { 'data-obra-id': row.obra_id, title: 'Abrir formulário mensal de Efetivo' }
+                UI.icon('bi-pencil-square'),
+                'btn-outline-primary btn-sm border-0 btn-abrir-efetivo',
+                { 'data-obra-id': row.obra_id, title: 'Editar efetivo mensal da obra' }
             );
 
             return UI.tr(

@@ -78,7 +78,7 @@ class AcidentesView extends View
         );
 
         jQuery('.conteudo-interno').html(header + cardLista);
-        jQuery('#acid-f-busca').attr('placeholder', 'Buscar acidentado ou empresa...');
+        jQuery('#acid-f-busca').attr('placeholder', 'Buscar acidentado / empresa...').css('min-width', '220px');
         this.bindEvents();
     }
 

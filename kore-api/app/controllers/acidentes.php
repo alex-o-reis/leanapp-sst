@@ -491,8 +491,12 @@ class Acidentes extends Controller
         $obraId = (int) ($this->request->get('obra_id') ?: 0);
 
         $rows = Model::query(
-            "SELECT * FROM acidente_hht WHERE ano = ? AND COALESCE(base_id, 0) = ? AND COALESCE(obra_id, 0) = ? ORDER BY competencia ASC",
-            [$ano, $baseId, $obraId]
+            "SELECT * FROM acidente_hht
+             WHERE ano = ?
+               AND (base_id = ? OR (base_id IS NULL AND ? = 0))
+               AND (obra_id = ? OR (obra_id IS NULL AND ? = 0))
+             ORDER BY competencia ASC",
+            [$ano, $baseId, $baseId, $obraId, $obraId]
         )->fetchAll(PDO::FETCH_ASSOC);
 
         return $this->json($rows);
@@ -526,8 +530,12 @@ class Acidentes extends Controller
             $terceiros = max(0, (int) ($m['hht_terceiros'] ?? 0));
 
             $exist = Model::query(
-                "SELECT id FROM acidente_hht WHERE ano = ? AND competencia = ? AND COALESCE(base_id, 0) = ? AND COALESCE(obra_id, 0) = ? LIMIT 1",
-                [$ano, $comp, $baseId, $obraId]
+                "SELECT id FROM acidente_hht
+                 WHERE ano = ? AND competencia = ?
+                   AND (base_id = ? OR (base_id IS NULL AND ? = 0))
+                   AND (obra_id = ? OR (obra_id IS NULL AND ? = 0))
+                 LIMIT 1",
+                [$ano, $comp, $baseId, $baseId, $obraId, $obraId]
             )->fetch(PDO::FETCH_ASSOC);
 
             if ($exist)

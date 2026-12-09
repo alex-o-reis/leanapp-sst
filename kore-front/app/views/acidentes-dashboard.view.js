@@ -858,39 +858,76 @@ class AcidentesDashboardView extends View
     async abrirModalHht()
     {
         let self = this;
+        let r = UI.getRenderer();
         let ano = Number(jQuery('#acid-dash-ano').val() || 2026);
         let baseId = Number(jQuery('#acid-dash-base').val() || 0);
         let obraId = Number(jQuery('#acid-dash-obra').val() || 0);
-        let existentes = await SstApi.get('acidentes/hht', { ano: ano, base_id: baseId, obra_id: obraId });
 
-        let mapa = {};
-        (existentes || []).forEach(function(item)
+        let obrasLista = Array.isArray(this.obrasTodas) ? this.obrasTodas : [];
+        let opcoesObra = [{ value: '0', text: 'Consolidado (Global / Todas as Obras)' }];
+        obrasLista.forEach(function(o)
         {
-            mapa[item.competencia] = item;
+            opcoesObra.push({
+                value: String(o.id),
+                text: (o.base_codigo ? o.base_codigo + ' — ' : '') + o.nome
+            });
         });
 
-        let nomes = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
-        let rowsHtml = '';
-        for (let m = 1; m <= 12; m++)
+        // Se aberto sem filtro de obra e houver HHT cadastrado em alguma obra específica, pré-seleciona ela
+        if (obraId === 0 && obrasLista.length > 0)
         {
-            let comp = ano + '-' + (m < 10 ? '0' + m : String(m));
-            let cur = mapa[comp] || { hht_propria: 0, hht_terceiros: 0 };
-            rowsHtml += UI.tr(
-                UI.td(nomes[m - 1] + '/' + ano, 'fw-semibold') +
-                UI.td(UI.element('input', { type: 'number', min: 0, class: 'form-control form-control-sm hht-propria', 'data-comp': comp, value: cur.hht_propria || 0 })) +
-                UI.td(UI.element('input', { type: 'number', min: 0, class: 'form-control form-control-sm hht-terceiros', 'data-comp': comp, value: cur.hht_terceiros || 0 }))
-            );
+            let globalExist = await SstApi.get('acidentes/hht', { ano: ano, base_id: 0, obra_id: 0 });
+            if (!globalExist || !globalExist.length)
+            {
+                for (let i = 0; i < obrasLista.length; i++)
+                {
+                    let ob = obrasLista[i];
+                    let check = await SstApi.get('acidentes/hht', { ano: ano, base_id: ob.base_id, obra_id: ob.id });
+                    if (check && check.length > 0)
+                    {
+                        obraId = Number(ob.id);
+                        baseId = Number(ob.base_id);
+                        break;
+                    }
+                }
+            }
         }
 
-        let body = UI.div(
-            'table-responsive',
-            UI.p('Informe as Horas-Homem Trabalhadas (HHT) mensais para o cálculo automático das Taxas de Frequência e Gravidade:', 'small text-muted') +
-            UI.table(
-                UI.thead(UI.tr(UI.th('Mês') + UI.th('HHT Mão de obra própria') + UI.th('HHT Terceiros'))) +
-                UI.tbody(rowsHtml),
-                'table table-sm align-middle mb-0'
-            )
-        );
+        let nomes = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+        let montarLinhas = function(existentes)
+        {
+            let mapa = {};
+            (existentes || []).forEach(function(item)
+            {
+                mapa[item.competencia] = item;
+            });
+
+            let html = '';
+            for (let m = 1; m <= 12; m++)
+            {
+                let comp = ano + '-' + (m < 10 ? '0' + m : String(m));
+                let cur = mapa[comp] || { hht_propria: 0, hht_terceiros: 0 };
+                html += UI.tr(
+                    UI.td(nomes[m - 1] + '/' + ano, 'fw-semibold') +
+                    UI.td(UI.element('input', { type: 'number', min: 0, class: 'form-control form-control-sm hht-propria', 'data-comp': comp, value: cur.hht_propria || 0 })) +
+                    UI.td(UI.element('input', { type: 'number', min: 0, class: 'form-control form-control-sm hht-terceiros', 'data-comp': comp, value: cur.hht_terceiros || 0 }))
+                );
+            }
+            return html;
+        };
+
+        let existentesIniciais = await SstApi.get('acidentes/hht', { ano: ano, base_id: baseId, obra_id: obraId });
+
+        let body =
+            UI.div('mb-2', r.nativeSelect('modal-hht-obra', 'Obra / Escopo do HHT', opcoesObra, false, 'form-select-sm')) +
+            UI.div(
+                'table-responsive',
+                UI.table(
+                    UI.thead(UI.tr(UI.th('Mês') + UI.th('HHT Mão de obra própria') + UI.th('HHT Terceiros'))) +
+                    UI.tbody(montarLinhas(existentesIniciais), '', { id: 'modal-hht-tbody' }),
+                    'table table-sm align-middle mb-0'
+                )
+            );
 
         let modalId = 'modal-acid-hht';
         jQuery('#' + modalId).remove();
@@ -899,7 +936,18 @@ class AcidentesDashboardView extends View
             UI.button('btn-hht-save', 'Salvar HHT', 'btn-primary btn-sm');
 
         jQuery('body').append(UI.modal(modalId, 'Configurar HHT — ' + ano, body, footer));
+        jQuery('#modal-hht-obra').val(String(obraId));
         UI.showModal(modalId);
+
+        jQuery('#modal-hht-obra').off('change').on('change', async function()
+        {
+            let selObraId = Number(jQuery(this).val() || 0);
+            let selObj = obrasLista.find(function(o) { return Number(o.id) === selObraId; });
+            obraId = selObraId;
+            baseId = selObj ? Number(selObj.base_id) : 0;
+            let novos = await SstApi.get('acidentes/hht', { ano: ano, base_id: baseId, obra_id: obraId });
+            jQuery('#modal-hht-tbody').html(montarLinhas(novos));
+        });
 
         jQuery('#btn-hht-save').off('click').on('click', async function()
         {

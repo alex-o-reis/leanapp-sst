@@ -10,7 +10,8 @@ class NrsOrientativaView extends NrsInspecoesView
             title: 'Inspeção orientativa',
             hash: '#/nrs-orientativa',
             eyebrow: "SEGURANÇA · DETALHADO NOTAS ORIENTATIVO",
-            printTitle: 'INSPEÇÃO ORIENTATIVA'
+            printTitle: 'INSPEÇÃO ORIENTATIVA',
+            tooltip: 'Acompanhamento orientativo e preventivo de campo (sem caráter punitivo).'
         });
     }
 }

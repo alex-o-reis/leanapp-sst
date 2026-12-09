@@ -53,7 +53,7 @@ class IncidentesView extends View
         );
 
         jQuery('.conteudo-interno').html(header + r.card('', r.tableToolbar(toolbarLeft, toolbarRight) + tabela));
-        jQuery('#inc-f-busca').attr('placeholder', 'Buscar serviço, local ou fase...');
+        jQuery('#inc-f-busca').attr('placeholder', 'Buscar serviço / local...').css('min-width', '210px');
         this.bindEvents();
     }
 

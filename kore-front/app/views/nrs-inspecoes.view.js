@@ -14,7 +14,8 @@ class NrsInspecoesView extends View
             title: 'Inspeções de segurança',
             hash: '#/nrs-inspecoes',
             eyebrow: "DETALHE INSPEÇÃO · NR's",
-            printTitle: 'INSPEÇÕES DE SEGURANÇA'
+            printTitle: 'INSPEÇÕES DE SEGURANÇA',
+            tooltip: 'Matriz comparativa das inspeções formais de conformidade NR por data.'
         };
         this.basesTodas = [];
         this.obrasTodas = [];
@@ -35,7 +36,7 @@ class NrsInspecoesView extends View
             UI.button('btn-nrs-mat-print', UI.icon('bi-printer', 'me-1') + 'Exportar PDF', 'btn-outline-dark btn-sm no-print') +
             UI.href(UI.icon('bi-plus-lg', 'me-1') + 'Nova Auditoria', '#/vistoria-form', '_self', 'btn btn-primary btn-sm no-print');
 
-        let header = r.pageHeader(this.cfg.title, '', acoes);
+        let header = r.pageHeader(this.cfg.title, this.cfg.tooltip || '', acoes);
 
         let filtros = UI.div(
             'card leanapp-card mb-3 no-print',
