@@ -5,7 +5,7 @@
  */
 class SstDemoStore
 {
-    static STORAGE_KEY = 'leanapp_sst_demo_db_v3';
+    static STORAGE_KEY = 'leanapp_sst_demo_db_v4';
     static _initPromise = null;
     static _snapshots = null;
 
@@ -24,7 +24,7 @@ class SstDemoStore
                 try
                 {
                     let parsed = JSON.parse(raw);
-                    if (parsed && Array.isArray(parsed.tipos_vistoria) && parsed.tipos_vistoria.length >= 2)
+                    if (parsed && Array.isArray(parsed.tipos_vistoria) && parsed.tipos_vistoria.length >= 2 && Array.isArray(parsed.efetivo_lista) && parsed.efetivo_lista.length > 0)
                     {
                         return parsed;
                     }
