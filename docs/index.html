@@ -53,22 +53,51 @@
     <!-- Aplicação LeanApp SST -->
     <script src="app/config.js"></script>
     <script src="app/renderers/leanapp-renderer.js"></script>
+    <script src="app/services/sidebar-menu.js"></script>
     <script src="app/services/sst-demo-store.js"></script>
     <script src="app/services/sst-api.js"></script>
 
+    <!-- Controllers -->
+    <script src="app/controllers/acidente-form.controller.js"></script>
+    <script src="app/controllers/acidentes-dashboard.controller.js"></script>
+    <script src="app/controllers/acidentes.controller.js"></script>
+    <script src="app/controllers/alojamento-dashboard.controller.js"></script>
+    <script src="app/controllers/alojamento-pdf.controller.js"></script>
     <script src="app/controllers/dashboard.controller.js"></script>
-    <script src="app/controllers/vistorias.controller.js"></script>
-    <script src="app/controllers/vistoria-form.controller.js"></script>
-    <script src="app/controllers/tipos-vistoria.controller.js"></script>
-    <script src="app/controllers/planos-acao.controller.js"></script>
+    <script src="app/controllers/efetivo.controller.js"></script>
+    <script src="app/controllers/incidente-form.controller.js"></script>
+    <script src="app/controllers/incidentes-dashboard.controller.js"></script>
+    <script src="app/controllers/incidentes.controller.js"></script>
+    <script src="app/controllers/nrs-detalhado.controller.js"></script>
+    <script src="app/controllers/nrs-geral.controller.js"></script>
+    <script src="app/controllers/nrs-inspecoes.controller.js"></script>
+    <script src="app/controllers/nrs-orientativa.controller.js"></script>
     <script src="app/controllers/obras.controller.js"></script>
+    <script src="app/controllers/planos-acao.controller.js"></script>
+    <script src="app/controllers/tipos-vistoria.controller.js"></script>
+    <script src="app/controllers/vistoria-form.controller.js"></script>
+    <script src="app/controllers/vistorias.controller.js"></script>
 
+    <!-- Views -->
+    <script src="app/views/acidente-form.view.js"></script>
+    <script src="app/views/acidentes-dashboard.view.js"></script>
+    <script src="app/views/acidentes.view.js"></script>
+    <script src="app/views/alojamento-dashboard.view.js"></script>
+    <script src="app/views/alojamento-pdf.view.js"></script>
     <script src="app/views/dashboard.view.js"></script>
-    <script src="app/views/vistorias.view.js"></script>
-    <script src="app/views/vistoria-form.view.js"></script>
-    <script src="app/views/tipos-vistoria.view.js"></script>
-    <script src="app/views/planos-acao.view.js"></script>
+    <script src="app/views/efetivo.view.js"></script>
+    <script src="app/views/incidente-form.view.js"></script>
+    <script src="app/views/incidentes-dashboard.view.js"></script>
+    <script src="app/views/incidentes.view.js"></script>
+    <script src="app/views/nrs-detalhado.view.js"></script>
+    <script src="app/views/nrs-geral.view.js"></script>
+    <script src="app/views/nrs-inspecoes.view.js"></script>
+    <script src="app/views/nrs-orientativa.view.js"></script>
     <script src="app/views/obras.view.js"></script>
+    <script src="app/views/planos-acao.view.js"></script>
+    <script src="app/views/tipos-vistoria.view.js"></script>
+    <script src="app/views/vistoria-form.view.js"></script>
+    <script src="app/views/vistorias.view.js"></script>
 
     <script>
         jQuery(document).ready(function()
@@ -89,6 +118,10 @@
                 });
 
                 router.init(KoreConfig.ROUTES, KoreConfig.MENU);
+                router.afterEach(function()
+                {
+                    window.scrollTo({ top: 0, behavior: 'instant' });
+                });
                 jQuery('.kore-menu-container').html(router.createMenu(KoreConfig.MENU));
             });
         });

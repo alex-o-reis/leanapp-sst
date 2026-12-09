@@ -12,6 +12,8 @@ class ObrasView extends View
         this.obras = [];
         this.dtBases = null;
         this.dtObras = null;
+        this.baseLogoBase64 = '';
+        this.removerLogoBase = false;
         this.renderShell();
         this.carregarDados();
     }
@@ -91,7 +93,16 @@ class ObrasView extends View
             r.nativeSelect('base-ativo', 'Situação', [
                 { value: '1', text: 'Ativa' },
                 { value: '0', text: 'Inativa' }
-            ]),
+            ]) +
+            UI.div(
+                'mb-2 pt-2 border-top',
+                UI.element('label', { class: 'form-label fw-medium' }, 'Logomarca da Base para Impressão / PDF (PNG, JPG ou SVG)') +
+                UI.div('d-flex align-items-center gap-3 mb-2',
+                    UI.img('templates/leanapp/img/favicon.svg', 'Preview da logo', 'border rounded p-1 bg-white', { id: 'base-logo-preview', style: 'max-height: 46px; max-width: 140px; object-fit: contain;' }) +
+                    UI.button('btn-remover-logo-base', UI.icon('bi-trash', 'me-1') + 'Usar padrão', 'btn-outline-secondary btn-sm')
+                ) +
+                UI.element('input', { id: 'base-logo-file', type: 'file', accept: 'image/png,image/jpeg,image/webp,image/svg+xml', class: 'form-control form-control-sm' })
+            ),
             UI.button('btn-cancelar-base', 'Cancelar', 'btn-outline-secondary', { 'data-bs-dismiss': 'modal' }) +
             UI.button('btn-salvar-base', 'Salvar Base', 'btn-primary')
         );
@@ -133,10 +144,14 @@ class ObrasView extends View
 
         jQuery(document).on('click.obrasView', '#btn-nova-base', function()
         {
+            self.baseLogoBase64 = '';
+            self.removerLogoBase = false;
             jQuery('#base-id').val('');
             jQuery('#base-codigo').val('');
             jQuery('#base-nome').val('');
             jQuery('#base-ativo').val('1');
+            jQuery('#base-logo-file').val('');
+            jQuery('#base-logo-preview').attr('src', 'templates/leanapp/img/favicon.svg');
             UI.showModal('modal-base');
         });
 
@@ -145,11 +160,40 @@ class ObrasView extends View
             let id = Number(jQuery(this).data('id'));
             let b = self.bases.find(function(x) { return Number(x.id) === id; });
             if (!b) return;
+            self.baseLogoBase64 = '';
+            self.removerLogoBase = false;
             jQuery('#base-id').val(b.id);
             jQuery('#base-codigo').val(b.codigo);
             jQuery('#base-nome').val(b.nome);
             jQuery('#base-ativo').val(String(b.ativo));
+            jQuery('#base-logo-file').val('');
+            jQuery('#base-logo-preview').attr('src', SstApi.getBaseLogoUrl(b));
             UI.showModal('modal-base');
+        });
+
+        jQuery(document).on('change.obrasView', '#base-logo-file', function()
+        {
+            let file = this.files && this.files[0];
+            if (!file)
+            {
+                return;
+            }
+            let reader = new FileReader();
+            reader.onload = function(ev)
+            {
+                self.baseLogoBase64 = ev.target.result;
+                self.removerLogoBase = false;
+                jQuery('#base-logo-preview').attr('src', self.baseLogoBase64);
+            };
+            reader.readAsDataURL(file);
+        });
+
+        jQuery(document).on('click.obrasView', '#btn-remover-logo-base', function()
+        {
+            self.baseLogoBase64 = '';
+            self.removerLogoBase = true;
+            jQuery('#base-logo-file').val('');
+            jQuery('#base-logo-preview').attr('src', SstApi.getBaseLogoUrl(jQuery('#base-codigo').val()));
         });
 
         jQuery(document).on('click.obrasView', '.btn-excluir-base', function()
@@ -172,6 +216,14 @@ class ObrasView extends View
                 nome: jQuery('#base-nome').val(),
                 ativo: jQuery('#base-ativo').val()
             };
+            if (self.baseLogoBase64)
+            {
+                payload.logo_base64 = self.baseLogoBase64;
+            }
+            if (self.removerLogoBase)
+            {
+                payload.remover_logo = 1;
+            }
             if (id)
             {
                 await SstApi.put('bases/' + id, payload);
@@ -301,8 +353,14 @@ class ObrasView extends View
                 UI.button('', UI.icon('bi-pencil'), 'btn-outline-primary btn-sm btn-editar-base', { 'data-id': b.id, title: 'Editar base' }) +
                 UI.button('', UI.icon('bi-trash'), 'btn-outline-danger btn-sm btn-excluir-base', { 'data-id': b.id, 'data-nome': b.codigo, title: 'Excluir base' })
             );
+            let logoUrl = SstApi.getBaseLogoUrl(b);
             return UI.tr(
-                UI.td(r.statusBadge(SstApi.esc(b.codigo), 'navy')) +
+                UI.td(
+                    UI.div('d-flex align-items-center gap-2',
+                        UI.img(logoUrl, b.codigo, 'border rounded bg-white p-1', { style: 'height: 28px; width: 56px; object-fit: contain;' }) +
+                        r.statusBadge(SstApi.esc(b.codigo), 'navy')
+                    )
+                ) +
                 UI.td(UI.strong(SstApi.esc(b.nome))) +
                 UI.td(st) +
                 UI.td(acoes, 'text-end')

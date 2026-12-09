@@ -5,8 +5,9 @@
  */
 class SstDemoStore
 {
-    static STORAGE_KEY = 'leanapp_sst_demo_db_v1';
+    static STORAGE_KEY = 'leanapp_sst_demo_db_v2';
     static _initPromise = null;
+    static _snapshots = null;
 
     static async ensureDb()
     {
@@ -31,11 +32,13 @@ class SstDemoStore
                 catch (e) {}
             }
 
-            // Carrega os dois checklists reais de data/*.json
-            let [secCrit, secAloj] = await Promise.all([
+            // Carrega os dois checklists reais e os snapshots dos módulos SST
+            let [secCrit, secAloj, snaps] = await Promise.all([
                 fetch('data/avaliacao_criterio.json').then(function(r) { return r.json(); }),
-                fetch('data/vistoria_alojamento.json').then(function(r) { return r.json(); })
+                fetch('data/vistoria_alojamento.json').then(function(r) { return r.json(); }),
+                fetch('data/demo_snapshots.json').then(function(r) { return r.json(); }).catch(function() { return {}; })
             ]);
+            SstDemoStore._snapshots = snaps || {};
 
             let nextGroupId = 1;
             let nextItemId = 1;
@@ -71,8 +74,8 @@ class SstDemoStore
             let db = {
                 seq: { bases: 3, obras: 5, tipos: 3, grupos: nextGroupId, itens: nextItemId, vistorias: 1, respostas: 1, fotos: 1, planos: 1 },
                 bases: [
-                    { id: 1, codigo: 'MC3', nome: 'Base MC3', ativo: 1 },
-                    { id: 2, codigo: 'IGN', nome: 'Base IGN', ativo: 1 }
+                    { id: 1, codigo: 'MC3', nome: 'Base MC3', logo_path: 'templates/leanapp/img/bases/logo-mc3.svg', logo_url: 'templates/leanapp/img/bases/logo-mc3.svg', ativo: 1 },
+                    { id: 2, codigo: 'IGN', nome: 'Base IGN', logo_path: 'templates/leanapp/img/bases/logo-ign.svg', logo_url: 'templates/leanapp/img/bases/logo-ign.svg', ativo: 1 }
                 ],
                 obras: [
                     { id: 1, base_id: 1, nome: 'Morada do Sol', coordenador: 'Carlos Alexandre Azevedo Genovez', gerente: 'Gerente Morada do Sol', meta_percentual: 95, ativo: 1 },
@@ -104,7 +107,14 @@ class SstDemoStore
                         grupos: mapSections(secAloj)
                     }
                 ],
-                vistorias: []
+                vistorias: [],
+                acidentes: (snaps && Array.isArray(snaps.acidentes_lista)) ? snaps.acidentes_lista : (snaps && snaps.acidentes_lista ? [snaps.acidentes_lista] : []),
+                acidente_detalhe_1: (snaps && snaps.acidente_1) ? snaps.acidente_1 : null,
+                acidentes_hht: (snaps && Array.isArray(snaps.acidentes_hht_4)) ? snaps.acidentes_hht_4 : [],
+                incidentes: [],
+                efetivo_lista: (snaps && Array.isArray(snaps.efetivo_lista)) ? snaps.efetivo_lista : [],
+                efetivo_4: (snaps && snaps.efetivo_4) ? snaps.efetivo_4 : null,
+                snapshots: snaps || {}
             };
 
             SstDemoStore.saveDb(db);
@@ -142,8 +152,136 @@ class SstDemoStore
         if (resource === 'vistorias')     return SstDemoStore.vistorias(db, method, p1, p2, data, params);
         if (resource === 'planosacao')    return SstDemoStore.planos(db, method, p1, data, params);
         if (resource === 'dashboard')     return SstDemoStore.dashboard(db, params);
+        if (resource === 'acidentes')     return SstDemoStore.acidentes(db, method, p1, p2, data, params);
+        if (resource === 'incidentes')    return SstDemoStore.incidentes(db, method, p1, p2, data, params);
+        if (resource === 'alojamento')    return SstDemoStore.alojamento(db, method, p1, params);
+        if (resource === 'efetivo')       return SstDemoStore.efetivo(db, method, p1, data, params);
+        if (resource === 'nrs')           return SstDemoStore.nrs(db, method, p1, params);
 
         throw new Error('Endpoint demo não encontrado: ' + endpoint);
+    }
+
+    static acidentes(db, method, p1, p2, data, params)
+    {
+        let snaps = db.snapshots || {};
+        if (method === 'GET' && p1 === 'dashboard')
+        {
+            return snaps.acidentes_dashboard || { ano: 2026, anos: ['2026'], hht_configurado: false, tf_media: 0, kpis: {}, piramide_bird: {}, cruz_verde: { dias: [], historico: [] }, serie_mensal: [], por_obra: [] };
+        }
+        if (method === 'GET' && p1 === 'hht')
+        {
+            let obraId = Number(params.obra_id || 0);
+            return (db.acidentes_hht || []).filter(function(h) { return Number(h.obra_id) === obraId; });
+        }
+        if (method === 'POST' && p1 === 'hht')
+        {
+            let obraId = Number(data.obra_id || 0);
+            let baseId = Number(data.base_id || 0);
+            let ano = Number(data.ano || 2026);
+            db.acidentes_hht = (db.acidentes_hht || []).filter(function(h) { return Number(h.obra_id) !== obraId; });
+            (data.meses || []).forEach(function(m)
+            {
+                db.acidentes_hht.push({ ano: ano, competencia: m.competencia, base_id: baseId, obra_id: obraId, hht_propria: Number(m.hht_propria || 0), hht_terceiros: Number(m.hht_terceiros || 0) });
+            });
+            SstDemoStore.saveDb(db);
+            return { message: 'HHT atualizado no modo demonstração!' };
+        }
+        if (method === 'GET' && p1)
+        {
+            if (Number(p1) === 1 && db.acidente_detalhe_1) return db.acidente_detalhe_1;
+            return (db.acidentes || []).find(function(a) { return Number(a.id) === Number(p1); }) || {};
+        }
+        if (method === 'GET')
+        {
+            return db.acidentes || [];
+        }
+        if (method === 'POST' || method === 'PUT')
+        {
+            return { message: 'Salvo no modo demonstração!', data: Object.assign({ id: p1 ? Number(p1) : Date.now() }, data) };
+        }
+        if (method === 'DELETE')
+        {
+            db.acidentes = (db.acidentes || []).filter(function(a) { return Number(a.id) !== Number(p1); });
+            SstDemoStore.saveDb(db);
+            return { message: 'Removido no modo demonstração.' };
+        }
+        return {};
+    }
+
+    static incidentes(db, method, p1, p2, data, params)
+    {
+        let snaps = db.snapshots || {};
+        if (method === 'GET' && p1 === 'dashboard')
+        {
+            return snaps.incidentes_dashboard || { ano: 2026, anos: ['2026'], total: 0, por_mes: [], por_obra: [], por_fase: [] };
+        }
+        if (method === 'GET' && p1)
+        {
+            return (db.incidentes || []).find(function(i) { return Number(i.id) === Number(p1); }) || {};
+        }
+        if (method === 'GET')
+        {
+            return db.incidentes || [];
+        }
+        if (method === 'POST')
+        {
+            let novo = Object.assign({ id: Date.now(), anexos: [] }, data);
+            db.incidentes = db.incidentes || [];
+            db.incidentes.unshift(novo);
+            SstDemoStore.saveDb(db);
+            return { message: 'Incidente registrado no modo demonstração!', data: novo };
+        }
+        if (method === 'PUT')
+        {
+            return { message: 'Incidente atualizado!', data: data };
+        }
+        if (method === 'DELETE')
+        {
+            db.incidentes = (db.incidentes || []).filter(function(i) { return Number(i.id) !== Number(p1); });
+            SstDemoStore.saveDb(db);
+            return { message: 'Incidente removido.' };
+        }
+        return {};
+    }
+
+    static alojamento(db, method, p1, params)
+    {
+        let snaps = db.snapshots || {};
+        if (p1 === 'relatorio')
+        {
+            return snaps.alojamento_relatorio || { vistorias: [], competencias: [] };
+        }
+        return snaps.alojamento_dashboard || { kpis: {}, por_obra: [], por_grupo: [], competencias: [] };
+    }
+
+    static efetivo(db, method, p1, data, params)
+    {
+        if (method === 'GET' && p1)
+        {
+            if (Number(p1) === 4 && db.efetivo_4) return db.efetivo_4;
+            let ob = (db.obras || []).find(function(o) { return Number(o.id) === Number(p1); }) || {};
+            let b = (db.bases || []).find(function(x) { return Number(x.id) === Number(ob.base_id); }) || {};
+            return { obra: Object.assign({}, ob, { base_codigo: b.codigo || '', base_logo_url: b.logo_url || '' }), meses: [], criado_por: '' };
+        }
+        if (method === 'GET')
+        {
+            return (db.efetivo_lista || []).filter(function(r)
+            {
+                if (params.base_id && Number(r.base_id) !== Number(params.base_id)) return false;
+                if (params.obra_id && Number(r.obra_id) !== Number(params.obra_id)) return false;
+                return true;
+            });
+        }
+        return { message: 'Efetivo salvo no modo demonstração!' };
+    }
+
+    static nrs(db, method, p1, params)
+    {
+        let snaps = db.snapshots || {};
+        if (p1 === 'geral')     return snaps.nrs_geral || {};
+        if (p1 === 'detalhado') return snaps.nrs_detalhado || {};
+        if (p1 === 'matriz')    return snaps.nrs_matriz || {};
+        return {};
     }
 
     static bases(db, method, id, data, params)

@@ -98,9 +98,18 @@ class VistoriaFormView extends View
             'mb-4'
         );
 
-        jQuery('.conteudo-interno').html(header + bloco01 + stickySummary + bloco02 + bloco03);
+        let printHeaderWrap = UI.div('', '', { id: 'vf-print-header-wrap' });
+        let printFooterWrap = SstApi.buildPrintFooter('Auditoria SST');
+
+        jQuery('.conteudo-interno').html(
+            UI.div(
+                'leanapp-has-print-header',
+                printHeaderWrap + header + bloco01 + stickySummary + bloco02 + bloco03 + printFooterWrap
+            )
+        );
         jQuery('#v-busca-checklist').attr('placeholder', 'Buscar seção ou critério no checklist...');
         this.bindEvents();
+        this.atualizarCabecalhoImpressao();
     }
 
     bindEvents()
@@ -275,8 +284,38 @@ class VistoriaFormView extends View
                 });
                 self.renderChecklist();
             }
+            self.atualizarCabecalhoImpressao();
             window.print();
         });
+    }
+
+    atualizarCabecalhoImpressao()
+    {
+        let baseId = jQuery('#v-base-id').val() || '';
+        let baseObj = this.bases.find(function(b) { return String(b.id) === String(baseId); }) || null;
+        let obraId = jQuery('#v-obra-id').val() || '';
+        let obraObj = this.obras.find(function(o) { return String(o.id) === String(obraId); }) || null;
+        let tipoId = jQuery('#v-tipo-id').val() || '';
+        let tipoObj = this.tipos.find(function(t) { return String(t.id) === String(tipoId); }) || null;
+
+        let baseCode = baseObj ? baseObj.codigo : '';
+        let obraNome = obraObj ? obraObj.nome : '';
+        let subtitle = (baseCode && obraNome) ? (baseCode + ' — ' + obraNome) : (obraNome || '');
+
+        let headerHtml = SstApi.buildPrintHeader({
+            eyebrow: 'RELATÓRIO DE AUDITORIA / VISTORIA DE SEGURANÇA · SST',
+            title: tipoObj ? tipoObj.nome.toUpperCase() : 'AUDITORIA SST',
+            subtitle: subtitle,
+            base: baseObj,
+            metaItems: [
+                { label: 'Data da Auditoria', value: SstApi.formatDate(jQuery('#v-data').val()) },
+                { label: 'Auditor', value: jQuery('#v-auditor').val() || '—' },
+                { label: 'Frente / Local', value: jQuery('#v-frente').val() || '—' },
+                { label: 'Situação', value: jQuery('#v-situacao option:selected').text() || '—' }
+            ]
+        });
+
+        jQuery('#vf-print-header-wrap').html(headerHtml);
     }
 
     async inicializarDados()
@@ -318,6 +357,8 @@ class VistoriaFormView extends View
             }
             await this.carregarTipoChecklist(this.tipos[0].id);
         }
+
+        this.atualizarCabecalhoImpressao();
 
         // Se aberto com ?print=1, aciona impressão após renderizar
         if (window.location.hash.includes('print=1'))
