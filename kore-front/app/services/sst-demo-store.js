@@ -5,7 +5,7 @@
  */
 class SstDemoStore
 {
-    static STORAGE_KEY = 'leanapp_sst_demo_db_v2';
+    static STORAGE_KEY = 'leanapp_sst_demo_db_v3';
     static _initPromise = null;
     static _snapshots = null;
 

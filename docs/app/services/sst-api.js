@@ -12,6 +12,10 @@ class SstApi
         {
             return endpoint;
         }
+        if (window.KORE_STATIC_DEMO && (String(endpoint || '').startsWith('templates/') || String(endpoint || '').startsWith('data/')))
+        {
+            return String(endpoint);
+        }
         let base = (typeof KoreConfig !== 'undefined' && KoreConfig.API_URL) ? KoreConfig.API_URL : 'http://localhost:8000/';
         if (!base.endsWith('/'))
         {
