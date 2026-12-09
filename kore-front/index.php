@@ -126,6 +126,10 @@ $version = 'v=' . KORE_VERSION;
 
                 // Inicializa o roteador SPA do Kore e monta o menu lateral
                 router.init(KoreConfig.ROUTES, KoreConfig.MENU);
+                router.afterEach(function()
+                {
+                    window.scrollTo({ top: 0, behavior: 'instant' });
+                });
                 jQuery('.kore-menu-container').html(router.createMenu(KoreConfig.MENU));
             });
         });

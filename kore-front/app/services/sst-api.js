@@ -179,4 +179,101 @@ class SstApi
             jQuery('.kore-menu-container a[href="' + activeHash + '"]').addClass('active');
         }
     }
+
+    /**
+     * Resolve a URL da logomarca oficial da Base (upload customizado, SVG padrão IGN/MC3 ou fallback).
+     */
+    static getBaseLogoUrl(baseObjOrCode)
+    {
+        if (baseObjOrCode && typeof baseObjOrCode === 'object')
+        {
+            if (baseObjOrCode.logo_path)
+            {
+                return SstApi.url(baseObjOrCode.logo_path);
+            }
+            let code = String(baseObjOrCode.codigo || baseObjOrCode.base_codigo || '').trim().toUpperCase();
+            if (code === 'IGN')
+            {
+                return 'templates/leanapp/img/bases/logo-ign.svg';
+            }
+            if (code === 'MC3')
+            {
+                return 'templates/leanapp/img/bases/logo-mc3.svg';
+            }
+            return 'templates/leanapp/img/favicon.svg';
+        }
+
+        let codigo = String(baseObjOrCode || '').trim().toUpperCase();
+        if (codigo === 'IGN')
+        {
+            return 'templates/leanapp/img/bases/logo-ign.svg';
+        }
+        if (codigo === 'MC3')
+        {
+            return 'templates/leanapp/img/bases/logo-mc3.svg';
+        }
+        return 'templates/leanapp/img/favicon.svg';
+    }
+
+    /**
+     * Monta o cabeçalho corporativo exclusivo de impressão (com logo da Base e metadados).
+     */
+    static buildPrintHeader(opts = {})
+    {
+        let eyebrow = opts.eyebrow || 'SISTEMA DE GESTÃO DE SEGURANÇA DO TRABALHO · SST';
+        let title = opts.title || 'RELATÓRIO';
+        let subtitle = opts.subtitle || '';
+        let baseObj = opts.base || null;
+        let baseCodigo = (baseObj && (baseObj.codigo || baseObj.base_codigo)) || opts.baseCodigo || '';
+        let baseNome = (baseObj && (baseObj.nome || baseObj.base_nome)) || opts.baseNome || '';
+        let logoUrl = SstApi.getBaseLogoUrl(baseObj || baseCodigo);
+        let metaItems = Array.isArray(opts.metaItems) ? opts.metaItems : [];
+
+        let metaHtml = '';
+        if (metaItems.length)
+        {
+            let cols = metaItems.map(function(m)
+            {
+                return UI.div(
+                    'leanapp-print-meta-item',
+                    UI.span('leanapp-print-meta-label', SstApi.esc(m.label || '')) +
+                    UI.span('leanapp-print-meta-value', SstApi.esc(m.value || '—'))
+                );
+            }).join('');
+            metaHtml = UI.div('leanapp-print-meta-grid', cols);
+        }
+
+        let leftCol = UI.div(
+            'leanapp-print-header-left',
+            UI.div('leanapp-print-eyebrow', SstApi.esc(eyebrow)) +
+            UI.h2(SstApi.esc(title), 'leanapp-print-title') +
+            (subtitle ? UI.div('leanapp-print-subtitle', SstApi.esc(subtitle)) : '') +
+            metaHtml
+        );
+
+        let rightCol = UI.div(
+            'leanapp-print-header-right',
+            UI.img(logoUrl, baseCodigo || 'Logo da Base', 'leanapp-print-logo') +
+            (baseNome ? UI.div('leanapp-print-base-caption', SstApi.esc(baseNome)) : '')
+        );
+
+        return UI.div(
+            'print-only leanapp-print-header',
+            UI.div('leanapp-print-header-top', leftCol + rightCol) +
+            UI.div('leanapp-print-accent-bar', '')
+        );
+    }
+
+    /**
+     * Monta o rodapé padrão de impressão com data de emissão.
+     */
+    static buildPrintFooter(codigoDoc = '')
+    {
+        let hoje = SstApi.formatDate(SstApi.todayIso());
+        return UI.div(
+            'print-only leanapp-print-footer',
+            UI.span('', 'LeanApp SST · Relatório Gerencial de Segurança do Trabalho' + (codigoDoc ? ' · ' + SstApi.esc(codigoDoc) : '')) +
+            UI.span('', 'Emitido em ' + hoje)
+        );
+    }
 }
