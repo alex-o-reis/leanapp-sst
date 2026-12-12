@@ -361,7 +361,8 @@ class PlanosAcaoView extends View
         let html = this.evidenciasModal.map(function(ev)
         {
             let fileUrl = SstApi.url(ev.arquivo_path);
-            let isPdf = String(ev.arquivo_path || '').toLowerCase().endsWith('.pdf');
+            let pathLower = String(ev.arquivo_path || '').toLowerCase();
+            let isPdf = pathLower.endsWith('.pdf') || pathLower.startsWith('data:application/pdf');
             let midiaHtml = isPdf
                 ? UI.href(
                     UI.icon('bi-file-earmark-pdf-fill', 'text-danger me-1') +

@@ -38,6 +38,7 @@ class ObrasView extends View
                     UI.thead(UI.tr(
                         UI.th('Base') +
                         UI.th('Obra') +
+                        UI.th('Empresa') +
                         UI.th('Coordenador') +
                         UI.th('Gerente') +
                         UI.th('Meta') +
@@ -112,7 +113,10 @@ class ObrasView extends View
             'Cadastrar / Editar Obra',
             UI.hidden('obra-id', '') +
             r.nativeSelect('obra-base-id', 'Base Operacional', [], true) +
-            UI.input('text', 'obra-nome', true, 'Nome da Obra', '') +
+            UI.row(
+                UI.col(7, UI.input('text', 'obra-nome', true, 'Nome da Obra', '')) +
+                UI.col(5, UI.input('text', 'obra-empresa', false, 'Empresa / Construtora', ''))
+            ) +
             UI.row(
                 UI.col(6, UI.input('text', 'obra-coordenador', false, 'Coordenador Responsável', '')) +
                 UI.col(6, UI.input('text', 'obra-gerente', false, 'Gerente da Obra', ''))
@@ -255,6 +259,7 @@ class ObrasView extends View
             let payload = {
                 base_id: jQuery('#obra-base-id').val(),
                 nome: jQuery('#obra-nome').val(),
+                empresa: jQuery('#obra-empresa').val(),
                 coordenador: jQuery('#obra-coordenador').val(),
                 gerente: jQuery('#obra-gerente').val(),
                 meta_percentual: jQuery('#obra-meta').val(),
@@ -299,6 +304,7 @@ class ObrasView extends View
             jQuery('#obra-id').val(obra.id);
             jQuery('#obra-base-id').val(obra.base_id);
             jQuery('#obra-nome').val(obra.nome);
+            jQuery('#obra-empresa').val(obra.empresa || '');
             jQuery('#obra-coordenador').val(obra.coordenador || '');
             jQuery('#obra-gerente').val(obra.gerente || '');
             jQuery('#obra-meta').val(obra.meta_percentual || 95);
@@ -308,6 +314,7 @@ class ObrasView extends View
         {
             jQuery('#obra-id').val('');
             jQuery('#obra-nome').val('');
+            jQuery('#obra-empresa').val('');
             jQuery('#obra-coordenador').val('');
             jQuery('#obra-gerente').val('');
             jQuery('#obra-meta').val('95');
@@ -406,6 +413,7 @@ class ObrasView extends View
             return UI.tr(
                 UI.td(r.statusBadge(SstApi.esc(o.base_codigo || '—'), 'navy')) +
                 UI.td(UI.strong(SstApi.esc(o.nome))) +
+                UI.td(SstApi.esc(o.empresa || '—')) +
                 UI.td(SstApi.esc(o.coordenador || '—')) +
                 UI.td(SstApi.esc(o.gerente || '—')) +
                 UI.td(SstApi.formatNota(o.meta_percentual)) +

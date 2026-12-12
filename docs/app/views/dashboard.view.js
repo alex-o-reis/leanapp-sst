@@ -60,7 +60,29 @@ class DashboardView extends View
             'mb-3'
         );
 
-        jQuery('.conteudo-interno').html(header + filtrosBar + kpisContainer + contentRow + obrasCard);
+        let reprovadosSection = r.card(
+            UI.icon('bi-x-octagon-fill', 'me-2 text-danger') + 'Somatório de Itens Reprovados (Não Conformes + Reincidentes)',
+            UI.row(
+                UI.col(4, UI.div('p-2 border rounded bg-light h-100',
+                    UI.h6(UI.icon('bi-building', 'me-1') + 'Por Obra', 'fw-bold text-dark mb-2') +
+                    UI.div('', '', { id: 'dash-rep-obra' })
+                )) +
+                UI.col(4, UI.div('p-2 border rounded bg-light h-100',
+                    UI.h6(UI.icon('bi-briefcase', 'me-1') + 'Por Empresa', 'fw-bold text-dark mb-2') +
+                    UI.div('', '', { id: 'dash-rep-empresa' })
+                )) +
+                UI.col(4, UI.div('p-2 border rounded bg-light h-100',
+                    UI.h6(UI.icon('bi-person-workspace', 'me-1') + 'Por Coordenador', 'fw-bold text-dark mb-2') +
+                    UI.div('', '', { id: 'dash-rep-coordenador' })
+                )),
+                'g-2'
+            ),
+            '',
+            'mb-3',
+            UI.span('badge bg-danger-subtle text-danger fw-bold', 'Total: 0', { id: 'dash-rep-total-badge' })
+        );
+
+        jQuery('.conteudo-interno').html(header + filtrosBar + kpisContainer + contentRow + reprovadosSection + obrasCard);
         this.bindEvents();
     }
 
@@ -133,6 +155,12 @@ class DashboardView extends View
         this.renderKpis(data.kpis || {});
         this.renderChart(data.desempenho_obras || []);
         this.renderCoordenadores(data.media_coordenadores || []);
+        this.renderReprovados(
+            data.kpis ? (data.kpis.total_reprovados || 0) : 0,
+            data.reprovados_por_obra || [],
+            data.reprovados_por_empresa || [],
+            data.reprovados_por_coordenador || []
+        );
         this.renderObrasGrid(data.desempenho_obras || []);
     }
 
@@ -157,7 +185,7 @@ class DashboardView extends View
             UI.col(3, r.kpiCard({
                 label: 'Auditorias Lançadas',
                 value: kpis.total_vistorias || 0,
-                subtitle: 'Registros no filtro atual',
+                subtitle: 'Total reprovados: ' + (kpis.total_reprovados || 0),
                 icon: 'bi-clipboard2-check',
                 tone: 'info'
             })) +
@@ -217,14 +245,68 @@ class DashboardView extends View
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
+                layout: {
+                    padding: { top: 22 }
+                },
                 scales: {
-                    y: { beginAtZero: true, max: 100 }
+                    y: { beginAtZero: true, max: 105 }
                 },
                 plugins: {
-                    legend: { display: false }
+                    legend: { display: false },
+                    datalabels: {
+                        anchor: 'end',
+                        align: 'end',
+                        color: '#08283B',
+                        font: { weight: '700', size: 11 },
+                        formatter: function(v)
+                        {
+                            return Number(v || 0).toFixed(1).replace('.', ',') + '%';
+                        }
+                    }
                 }
             }
         });
+    }
+
+    renderReprovados(totalGeral, porObra, porEmpresa, porCoordenador)
+    {
+        jQuery('#dash-rep-total-badge').text('Total geral: ' + Number(totalGeral || 0) + ' reprovado(s)');
+        jQuery('#dash-rep-obra').html(this.renderListaReprovados(porObra, 'obra'));
+        jQuery('#dash-rep-empresa').html(this.renderListaReprovados(porEmpresa, 'empresa'));
+        jQuery('#dash-rep-coordenador').html(this.renderListaReprovados(porCoordenador, 'coordenador'));
+    }
+
+    renderListaReprovados(lista, tipo)
+    {
+        let r = UI.getRenderer();
+        if (!Array.isArray(lista) || !lista.length)
+        {
+            return UI.div('text-muted small py-3 text-center', 'Nenhum item reprovado no filtro.');
+        }
+
+        let maxTotal = Math.max.apply(null, lista.map(function(x) { return Number(x.total_reprovados || 0); })) || 1;
+        return lista.map(function(item)
+        {
+            let total = Number(item.total_reprovados || 0);
+            let nc = Number(item.nao_conformes || 0);
+            let reinc = Number(item.reincidentes || 0);
+            let pct = Math.round((total / maxTotal) * 100);
+            let subInfo = 'NC: ' + nc + ' · Reinc.: ' + reinc;
+            if (tipo === 'obra' && item.base_codigo)
+            {
+                subInfo = SstApi.esc(item.base_codigo) + ' · ' + subInfo;
+            }
+
+            return UI.div(
+                'p-2 border rounded bg-white mb-2',
+                UI.div('d-flex justify-content-between align-items-center gap-2',
+                    UI.strong(SstApi.esc(item.nome || '—'), 'small text-truncate') +
+                    r.statusBadge(String(total), total > 0 ? 'danger' : 'secondary')
+                ) +
+                UI.div('text-muted mb-1', subInfo, { style: 'font-size: 0.72rem;' }) +
+                r.leanProgress(pct, 'danger', '5px')
+            );
+        }).join('');
     }
 
     renderCoordenadores(coords)

@@ -857,6 +857,61 @@ select.form-select::picker-icon,
     display: none !important;
 }
 
+.sst-pdf-chip
+{
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 26px 8px 10px;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    background-color: #F8FAFC;
+    color: #0F172A;
+    text-decoration: none;
+    max-width: 240px;
+}
+
+.sst-pdf-chip:hover
+{
+    background-color: #EEF2FF;
+    border-color: #94A3B8;
+}
+
+.ed-drag-handle
+{
+    cursor: grab;
+    user-select: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ed-drag-handle:active
+{
+    cursor: grabbing;
+}
+
+.ed-item-row.sst-dragging-item
+{
+    opacity: 0.45;
+    background-color: #EEF2FF;
+    border-radius: 6px;
+}
+
+.ed-itens-wrap.sst-drop-target
+{
+    outline: 2px dashed #166534;
+    background-color: #F0FDF4;
+    border-radius: 6px;
+    padding: 4px;
+}
+
+.ed-item-codigo[readonly]
+{
+    background-color: #F1F5F9;
+    cursor: not-allowed;
+}
+
 .acid-print-text
 {
     white-space: pre-wrap;
@@ -1099,8 +1154,16 @@ select.form-select::picker-icon,
     .cruz-verde-grid,
     .cruz-historico-box,
     .cruz-legenda-box,
-    .acid-plano-card
+    .acid-plano-card,
+    .sst-item-pontuado
     {
         break-inside: avoid;
+    }
+
+    .sst-nao-pontuado,
+    .sst-grupo-sem-pontuados,
+    .sst-status-btn:not([class*="active-"])
+    {
+        display: none !important;
     }
 }

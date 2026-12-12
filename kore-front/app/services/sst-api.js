@@ -37,7 +37,12 @@ class SstApi
     {
         if (window.KORE_STATIC_DEMO && typeof SstDemoStore !== 'undefined')
         {
-            return SstDemoStore.handle(method, endpoint, data);
+            return Promise.resolve(SstDemoStore.handle(method, endpoint, data)).catch(function(err)
+            {
+                let msg = (err && err.message) ? err.message : 'Erro no modo demonstração.';
+                SstApi.toast(msg, 'danger');
+                throw err;
+            });
         }
         return new Promise(function(resolve, reject)
         {

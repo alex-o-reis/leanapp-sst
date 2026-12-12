@@ -5,9 +5,102 @@
  */
 class SstDemoStore
 {
-    static STORAGE_KEY = 'leanapp_sst_demo_db_v5';
+    static STORAGE_KEY = 'leanapp_sst_demo_db_v6';
     static _initPromise = null;
     static _snapshots = null;
+    static UFIR_REAIS = 1.0641;
+    static NR28_TABELA = {
+        S: {
+            '1 a 10':    { I1: [630, 729],   I2: [1129, 1393], I3: [1691, 2091], I4: [2252, 2792] },
+            '11 a 25':   { I1: [730, 830],   I2: [1394, 1664], I3: [2092, 2495], I4: [2793, 3334] },
+            '26 a 50':   { I1: [831, 936],   I2: [1665, 1935], I3: [2496, 2898], I4: [3335, 3876] },
+            '51 a 100':  { I1: [964, 1104],  I2: [1936, 2200], I3: [2899, 3302], I4: [3877, 4418] },
+            '101 a 250': { I1: [1105, 1241], I2: [2201, 2471], I3: [3303, 3718], I4: [4419, 4948] },
+            '251 a 500': { I1: [1242, 1374], I2: [2472, 2748], I3: [3719, 4121], I4: [4949, 5490] },
+            '501 a 1000':{ I1: [1375, 1507], I2: [2749, 3020], I3: [4122, 4525], I4: [5491, 6033] },
+            '> 1000':    { I1: [1508, 1646], I2: [3021, 3284], I3: [4526, 4929], I4: [6034, 6304] }
+        },
+        M: {
+            '1 a 10':    { I1: [378, 428],   I2: [676, 839],   I3: [1015, 1254], I4: [1350, 1680] },
+            '11 a 25':   { I1: [429, 498],   I2: [840, 1002],  I3: [1255, 1500], I4: [1681, 1998] },
+            '26 a 50':   { I1: [499, 580],   I2: [1003, 1166], I3: [1501, 1746], I4: [1999, 2320] },
+            '51 a 100':  { I1: [581, 662],   I2: [1167, 1324], I3: [1747, 1986], I4: [2321, 2648] },
+            '101 a 250': { I1: [663, 744],   I2: [1325, 1482], I3: [1987, 2225], I4: [2649, 2976] },
+            '251 a 500': { I1: [745, 826],   I2: [1483, 1646], I3: [2226, 2471], I4: [2977, 3297] },
+            '501 a 1000':{ I1: [827, 906],   I2: [1647, 1810], I3: [2472, 2717], I4: [3298, 3618] },
+            '> 1000':    { I1: [907, 990],   I2: [1811, 1973], I3: [2718, 2957], I4: [3619, 3782] }
+        }
+    };
+
+    static obterFaixaNr28(emp)
+    {
+        if (emp <= 10) return '1 a 10';
+        if (emp <= 25) return '11 a 25';
+        if (emp <= 50) return '26 a 50';
+        if (emp <= 100) return '51 a 100';
+        if (emp <= 250) return '101 a 250';
+        if (emp <= 500) return '251 a 500';
+        if (emp <= 1000) return '501 a 1000';
+        return '> 1000';
+    }
+
+    static calcularMultaNr28(ctx)
+    {
+        let tipoRaw = String(ctx.tipo_sm || '').trim().toUpperCase();
+        let grauRaw = String(ctx.grau_i || '').trim().toUpperCase();
+        let normaTxt = String(ctx.norma || ctx.norma_referencia || '').trim().toUpperCase();
+        let descTxt = String((ctx.assunto || '') + ' ' + (ctx.item_descricao_snapshot || '')).trim().toUpperCase();
+
+        let temEnq = (tipoRaw === 'S' || tipoRaw === 'M') && ['I1', 'I2', 'I3', 'I4'].includes(grauRaw);
+        let tipoSm = tipoRaw;
+        if (tipoSm !== 'S' && tipoSm !== 'M')
+        {
+            let ehMed = normaTxt.includes('NR-07') || normaTxt.includes('NR-7') ||
+                /\b(ASO|PCMSO|ATESTADO DE SA[ÚU]DE|EXAME M[ÉE]DICO|SA[ÚU]DE OCUPACIONAL|AUDIOMETRIA)\b/.test(descTxt);
+            tipoSm = ehMed ? 'M' : 'S';
+        }
+
+        let reincidente = Boolean(ctx.reincidencia_confirmada) || ctx.item_status === 'reincidente';
+        let grauI = ['I1', 'I2', 'I3', 'I4'].includes(grauRaw)
+            ? grauRaw
+            : ((Number(ctx.peso_snapshot || 1) >= 2 || reincidente) ? 'I3' : 'I2');
+
+        let emp = Number(ctx.total_empregados || 0);
+        if (emp <= 0) emp = Number(ctx.qtd_trabalhadores || 0);
+        if (emp <= 0) emp = Number(ctx.efetivo_proprio || 0) + Number(ctx.efetivo_terceiro || 0);
+        if (emp <= 0) emp = Number(ctx.efetivo_obra || 0);
+        if (emp <= 0) emp = 10;
+
+        let faixa = SstDemoStore.obterFaixaNr28(emp);
+        let ufirMin = 0;
+        let ufirMax = 0;
+        if (reincidente)
+        {
+            let teto = tipoSm === 'M' ? 3782 : 6304;
+            ufirMin = teto;
+            ufirMax = teto;
+        }
+        else
+        {
+            let pair = SstDemoStore.NR28_TABELA[tipoSm][faixa][grauI];
+            ufirMin = pair[0];
+            ufirMax = pair[1];
+        }
+
+        return {
+            tipo_sm: tipoSm,
+            grau_i: grauI,
+            total_empregados: emp,
+            faixa_empregados: faixa,
+            reincidente: reincidente,
+            ufir_min: ufirMin,
+            ufir_max: ufirMax,
+            min_reais: Math.round(ufirMin * SstDemoStore.UFIR_REAIS * 100) / 100,
+            max_reais: Math.round(ufirMax * SstDemoStore.UFIR_REAIS * 100) / 100,
+            media_reais: Math.round(((ufirMin + ufirMax) / 2) * SstDemoStore.UFIR_REAIS * 100) / 100,
+            fonte: temEnq ? 'enquadramento' : 'estimativa'
+        };
+    }
 
     static async ensureDb()
     {
@@ -72,16 +165,16 @@ class SstDemoStore
             };
 
             let db = {
-                seq: { bases: 3, obras: 5, tipos: 3, grupos: nextGroupId, itens: nextItemId, vistorias: 1, respostas: 1, fotos: 1, planos: 1 },
+                seq: { bases: 3, obras: 5, tipos: 3, grupos: nextGroupId, itens: nextItemId, vistorias: 3, respostas: 10, fotos: 10, planos: 10, evidencias: 10 },
                 bases: [
                     { id: 1, codigo: 'MC3', nome: 'Base MC3', logo_path: 'templates/leanapp/img/bases/logo-mc3.svg', logo_url: 'templates/leanapp/img/bases/logo-mc3.svg', ativo: 1 },
                     { id: 2, codigo: 'IGN', nome: 'Base IGN', logo_path: 'templates/leanapp/img/bases/logo-ign.svg', logo_url: 'templates/leanapp/img/bases/logo-ign.svg', ativo: 1 }
                 ],
                 obras: [
-                    { id: 1, base_id: 1, nome: 'Morada do Sol', coordenador: 'Carlos Alexandre Azevedo Genovez', gerente: 'Gerente Morada do Sol', meta_percentual: 95, ativo: 1 },
-                    { id: 2, base_id: 1, nome: 'Parque Pontal', coordenador: 'Carlos Alexandre Azevedo Genovez', gerente: 'Gerente Parque Pontal', meta_percentual: 95, ativo: 1 },
-                    { id: 3, base_id: 1, nome: 'Unik Imigrantes', coordenador: 'Carlos Alexandre Azevedo Genovez', gerente: 'Gerente Unik Imigrantes', meta_percentual: 95, ativo: 1 },
-                    { id: 4, base_id: 2, nome: 'Lumy Brick', coordenador: 'Coordenação IGN', gerente: 'Gerente Lumy Brick', meta_percentual: 95, ativo: 1 }
+                    { id: 1, base_id: 1, nome: 'Morada do Sol', empresa: 'MC3 Engenharia', coordenador: 'Carlos Alexandre Azevedo Genovez', gerente: 'Gerente Morada do Sol', meta_percentual: 95, ativo: 1 },
+                    { id: 2, base_id: 1, nome: 'Parque Pontal', empresa: 'MC3 Engenharia', coordenador: 'Carlos Alexandre Azevedo Genovez', gerente: 'Gerente Parque Pontal', meta_percentual: 95, ativo: 1 },
+                    { id: 3, base_id: 1, nome: 'Unik Imigrantes', empresa: 'MC3 Engenharia', coordenador: 'Carlos Alexandre Azevedo Genovez', gerente: 'Gerente Unik Imigrantes', meta_percentual: 95, ativo: 1 },
+                    { id: 4, base_id: 2, nome: 'Lumy Brick', empresa: 'IGN Construtora', coordenador: 'Coordenação IGN', gerente: 'Gerente Lumy Brick', meta_percentual: 95, ativo: 1 }
                 ],
                 tipos_vistoria: [
                     {
@@ -117,6 +210,123 @@ class SstDemoStore
                 snapshots: snaps || {}
             };
 
+            // Popula auditorias e planos de ação iniciais para visualização imediata na Demo
+            let g0 = db.tipos_vistoria[0].grupos[0];
+            let g1 = db.tipos_vistoria[0].grupos[1] || g0;
+            let it0 = g0.itens[0];
+            let it1 = g0.itens[1] || it0;
+            let it2 = g0.itens[2] || it0;
+            let it3 = (g1.itens && g1.itens[0]) ? g1.itens[0] : it0;
+            let svgEv = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="#f0fdf4" stroke="#166534"/><text x="160" y="92" font-family="Arial" font-size="16" font-weight="bold" fill="#166534" text-anchor="middle">Evidência de Correção SST</text></svg>');
+
+            db.vistorias = [
+                {
+                    id: 1,
+                    tipo_vistoria_id: 1,
+                    base_id: 2,
+                    obra_id: 4,
+                    data_vistoria: '2026-12-09',
+                    competencia: '2026-12',
+                    auditor: 'Carlos Genovez',
+                    etapa_obra: 'Estrutura / Alvenaria',
+                    turno: 'Manhã',
+                    efetivo_proprio: 30,
+                    efetivo_terceiro: 16,
+                    qtd_trabalhadores: 46,
+                    situacao: 'concluida',
+                    observacoes_gerais: 'Auditoria de rotina com verificação NR-07 e NR-18.',
+                    total_itens: 445,
+                    itens_respondidos: 4,
+                    itens_conformes: 2,
+                    itens_parciais: 0,
+                    itens_nao_conformes: 2,
+                    itens_reincidentes: 0,
+                    nota_ponderada: 50.0,
+                    respostas: {}
+                },
+                {
+                    id: 2,
+                    tipo_vistoria_id: 1,
+                    base_id: 1,
+                    obra_id: 1,
+                    data_vistoria: '2026-12-10',
+                    competencia: '2026-12',
+                    auditor: 'Carlos Genovez',
+                    etapa_obra: 'Acabamento',
+                    turno: 'Tarde',
+                    efetivo_proprio: 42,
+                    efetivo_terceiro: 20,
+                    qtd_trabalhadores: 62,
+                    situacao: 'concluida',
+                    observacoes_gerais: 'Conformidade geral excelente.',
+                    total_itens: 445,
+                    itens_respondidos: 2,
+                    itens_conformes: 2,
+                    itens_parciais: 0,
+                    itens_nao_conformes: 0,
+                    itens_reincidentes: 0,
+                    nota_ponderada: 100.0,
+                    respostas: {}
+                }
+            ];
+
+            db.vistorias[0].respostas[it0.id] = {
+                id: 1, item_id: it0.id, item_codigo_snapshot: it0.codigo,
+                item_descricao_snapshot: 'ASO - ATESTADO DE SAÚDE OCUPACIONAL',
+                peso_snapshot: Number(it0.peso || 1), status: 'nao_conforme',
+                observacao: 'Identificado colaborador sem ASO atualizado em frente de serviço.',
+                fotos: [],
+                plano_acao: {
+                    id: 1, resposta_id: 1, vistoria_id: 1,
+                    assunto: 'ASO - ATESTADO DE SAÚDE OCUPACIONAL',
+                    empresa: 'JV ALVES', responsavel: 'João',
+                    descricao_achado: 'Identificado colaborador sem ASO atualizado em frente de serviço.',
+                    acao_corretiva: 'Solicitar à empreiteira apresentação imediata do ASO vigente.',
+                    prazo: '2026-12-20', data_conclusao: '', status: 'Aberta',
+                    observacoes_fechamento: '',
+                    evidencias: []
+                },
+                nr28: { norma: 'NR-07', tipo_sm: 'M', grau_i: 'I2', total_empregados: 46, reincidencia_confirmada: 0 }
+            };
+            db.vistorias[0].respostas[it1.id] = {
+                id: 2, item_id: it1.id, item_codigo_snapshot: it1.codigo,
+                item_descricao_snapshot: it1.descricao || 'Treinamento admissional NR-18 e ordem de serviço.',
+                peso_snapshot: Number(it1.peso || 1), status: 'nao_conforme',
+                observacao: 'Falta evidência de integração assinada de dois terceiros.',
+                fotos: [],
+                plano_acao: {
+                    id: 2, resposta_id: 2, vistoria_id: 1,
+                    assunto: it1.descricao || 'Treinamento admissional NR-18 e ordem de serviço.',
+                    empresa: 'IGN Construtora', responsavel: 'Eng. Marcos',
+                    descricao_achado: 'Falta evidência de integração assinada de dois terceiros.',
+                    acao_corretiva: 'Realizar integração e anexar lista assinada.',
+                    prazo: '2026-12-11', data_conclusao: '2026-12-11', status: 'Concluída',
+                    observacoes_fechamento: 'Integração realizada e lista anexada.',
+                    evidencias: [{ id: 1, plano_acao_id: 2, arquivo_path: svgEv, nome_original: 'evidencia_integracao.svg', legenda: 'evidencia_integracao.svg' }]
+                },
+                nr28: { norma: 'NR-18', tipo_sm: 'S', grau_i: 'I2', total_empregados: 46, reincidencia_confirmada: 0 }
+            };
+            db.vistorias[0].respostas[it2.id] = {
+                id: 3, item_id: it2.id, item_codigo_snapshot: it2.codigo,
+                item_descricao_snapshot: it2.descricao || 'Sinalização e isolamento da área.',
+                peso_snapshot: Number(it2.peso || 1), status: 'conforme', observacao: '', fotos: []
+            };
+            db.vistorias[0].respostas[it3.id] = {
+                id: 4, item_id: it3.id, item_codigo_snapshot: it3.codigo,
+                item_descricao_snapshot: it3.descricao || 'Condições de guarda-corpo.',
+                peso_snapshot: Number(it3.peso || 1), status: 'conforme', observacao: '', fotos: []
+            };
+            db.vistorias[1].respostas[it0.id] = {
+                id: 5, item_id: it0.id, item_codigo_snapshot: it0.codigo,
+                item_descricao_snapshot: it0.descricao || 'Documentação de obra regularizada.',
+                peso_snapshot: Number(it0.peso || 1), status: 'conforme', observacao: '', fotos: []
+            };
+            db.vistorias[1].respostas[it1.id] = {
+                id: 6, item_id: it1.id, item_codigo_snapshot: it1.codigo,
+                item_descricao_snapshot: it1.descricao || 'EPIs em bom estado de conservação.',
+                peso_snapshot: Number(it1.peso || 1), status: 'conforme', observacao: '', fotos: []
+            };
+
             SstDemoStore.saveDb(db);
             return db;
         })();
@@ -150,7 +360,7 @@ class SstDemoStore
         if (resource === 'obras')         return SstDemoStore.obras(db, method, p1, data, params);
         if (resource === 'tiposvistoria') return SstDemoStore.tipos(db, method, p1, p2, data, params);
         if (resource === 'vistorias')     return SstDemoStore.vistorias(db, method, p1, p2, data, params);
-        if (resource === 'planosacao')    return SstDemoStore.planos(db, method, p1, data, params);
+        if (resource === 'planosacao')    return SstDemoStore.planos(db, method, p1, p2, data, params);
         if (resource === 'dashboard')     return SstDemoStore.dashboard(db, params);
         if (resource === 'acidentes')     return SstDemoStore.acidentes(db, method, p1, p2, data, params);
         if (resource === 'incidentes')    return SstDemoStore.incidentes(db, method, p1, p2, data, params);
@@ -337,6 +547,7 @@ class SstDemoStore
                 id: db.seq.obras++,
                 base_id: Number(data.base_id),
                 nome: data.nome || '',
+                empresa: data.empresa || '',
                 coordenador: data.coordenador || '',
                 gerente: data.gerente || '',
                 meta_percentual: Number(data.meta_percentual || 95),
@@ -352,6 +563,7 @@ class SstDemoStore
             if (o) Object.assign(o, {
                 base_id: Number(data.base_id || o.base_id),
                 nome: data.nome || o.nome,
+                empresa: data.empresa ?? o.empresa,
                 coordenador: data.coordenador ?? o.coordenador,
                 gerente: data.gerente ?? o.gerente,
                 meta_percentual: Number(data.meta_percentual || 95),
@@ -539,11 +751,25 @@ class SstDemoStore
             });
             let prev = v.respostas[data.item_id] || {};
             let respId = prev.id || db.seq.respostas++;
-            let pa = data.plano_acao ? Object.assign({ id: (prev.plano_acao && prev.plano_acao.id) || db.seq.planos++, resposta_id: respId, vistoria_id: v.id }, data.plano_acao) : (prev.plano_acao || null);
+            if (data.plano_acao && data.plano_acao.status === 'Concluída')
+            {
+                let prevEv = (prev.plano_acao && Array.isArray(prev.plano_acao.evidencias)) ? prev.plano_acao.evidencias : [];
+                if (prevEv.length === 0)
+                {
+                    throw new Error('Anexe pelo menos 1 evidência (foto ou PDF) no Plano de Ação antes de marcá-lo como Concluída.');
+                }
+            }
+            let pa = data.plano_acao
+                ? Object.assign(
+                    { id: (prev.plano_acao && prev.plano_acao.id) || db.seq.planos++, resposta_id: respId, vistoria_id: v.id, evidencias: (prev.plano_acao && prev.plano_acao.evidencias) || [] },
+                    data.plano_acao
+                )
+                : (prev.plano_acao || null);
             v.respostas[data.item_id] = {
                 id: respId,
                 item_id: Number(data.item_id),
-                item_descricao_snapshot: itemObj ? itemObj.descricao : '',
+                item_codigo_snapshot: itemObj ? itemObj.codigo : (prev.item_codigo_snapshot || ''),
+                item_descricao_snapshot: itemObj ? itemObj.descricao : (prev.item_descricao_snapshot || ''),
                 peso_snapshot: itemObj ? Number(itemObj.peso || 1) : 1,
                 status: data.status,
                 observacao: data.observacao || '',
@@ -562,10 +788,19 @@ class SstDemoStore
             {
                 v.respostas[data.item_id] = { id: db.seq.respostas++, item_id: Number(data.item_id), status: 'pendente_evidencia', observacao: '', fotos: [] };
             }
-            let foto = { id: db.seq.fotos++, arquivo_path: data.imagem_base64, legenda: data.legenda || 'Foto' };
+            let isPdf = String(data.imagem_base64 || '').startsWith('data:application/pdf') || String(data.legenda || '').toLowerCase().endsWith('.pdf');
+            let pathUrl = isPdf && !String(data.legenda || '').toLowerCase().endsWith('.pdf')
+                ? (data.imagem_base64 || '')
+                : (isPdf ? (data.imagem_base64 + '#arquivo.pdf') : data.imagem_base64);
+            let foto = { id: db.seq.fotos++, arquivo_path: isPdf ? data.imagem_base64 : data.imagem_base64, nome_original: data.legenda || 'Anexo', legenda: data.legenda || 'Foto', is_pdf: isPdf };
+            if (isPdf && !String(foto.arquivo_path).toLowerCase().endsWith('.pdf'))
+            {
+                // Mantém compatibilidade com SstApi.url mantendo .pdf no hash/legenda quando data URI
+                foto.legenda = data.legenda && String(data.legenda).toLowerCase().endsWith('.pdf') ? data.legenda : ((data.legenda || 'documento') + '.pdf');
+            }
             v.respostas[data.item_id].fotos.push(foto);
             SstDemoStore.saveDb(db);
-            return { message: 'Foto anexada!', data: foto };
+            return { message: 'Anexo adicionado!', data: foto };
         }
         if (method === 'DELETE' && p1 === 'foto')
         {
@@ -577,12 +812,15 @@ class SstDemoStore
                 });
             });
             SstDemoStore.saveDb(db);
-            return { message: 'Foto removida.' };
+            return { message: 'Anexo removido.' };
         }
         if (method === 'POST')
         {
             let t = db.tipos_vistoria.find(function(x) { return Number(x.id) === Number(data.tipo_vistoria_id); }) || {};
             let totalItens = (t.grupos || []).reduce(function(acc, g) { return acc + (g.itens || []).length; }, 0);
+            let ep = Number(data.efetivo_proprio || 0);
+            let et = Number(data.efetivo_terceiro || 0);
+            let totalTrab = (data.efetivo_proprio !== undefined || data.efetivo_terceiro !== undefined) ? (ep + et) : (data.qtd_trabalhadores || null);
             let nova = {
                 id: db.seq.vistorias++,
                 tipo_vistoria_id: Number(data.tipo_vistoria_id),
@@ -592,9 +830,10 @@ class SstDemoStore
                 competencia: String(data.data_vistoria || '').substring(0, 7),
                 auditor: data.auditor || '',
                 etapa_obra: data.etapa_obra || '',
-                frente_local: data.frente_local || '',
                 turno: data.turno || '',
-                qtd_trabalhadores: data.qtd_trabalhadores || null,
+                efetivo_proprio: ep,
+                efetivo_terceiro: et,
+                qtd_trabalhadores: totalTrab,
                 situacao: data.situacao || 'em_andamento',
                 observacoes_gerais: data.observacoes_gerais || '',
                 total_itens: totalItens,
@@ -611,6 +850,9 @@ class SstDemoStore
             let v = db.vistorias.find(function(x) { return Number(x.id) === Number(p1); });
             if (v)
             {
+                let ep = data.efetivo_proprio !== undefined ? Number(data.efetivo_proprio || 0) : Number(v.efetivo_proprio || 0);
+                let et = data.efetivo_terceiro !== undefined ? Number(data.efetivo_terceiro || 0) : Number(v.efetivo_terceiro || 0);
+                let totalTrab = (data.efetivo_proprio !== undefined || data.efetivo_terceiro !== undefined) ? (ep + et) : (data.qtd_trabalhadores ?? v.qtd_trabalhadores);
                 Object.assign(v, {
                     base_id: Number(data.base_id || v.base_id),
                     obra_id: Number(data.obra_id || v.obra_id),
@@ -618,9 +860,10 @@ class SstDemoStore
                     competencia: String(data.data_vistoria || v.data_vistoria).substring(0, 7),
                     auditor: data.auditor ?? v.auditor,
                     etapa_obra: data.etapa_obra ?? v.etapa_obra,
-                    frente_local: data.frente_local ?? v.frente_local,
                     turno: data.turno ?? v.turno,
-                    qtd_trabalhadores: data.qtd_trabalhadores ?? v.qtd_trabalhadores,
+                    efetivo_proprio: ep,
+                    efetivo_terceiro: et,
+                    qtd_trabalhadores: totalTrab,
                     situacao: data.situacao || v.situacao,
                     observacoes_gerais: data.observacoes_gerais ?? v.observacoes_gerais
                 });
@@ -637,41 +880,149 @@ class SstDemoStore
         }
     }
 
-    static planos(db, method, id, data, params)
+    static planos(db, method, p1, p2, data, params)
     {
-        if (method === 'PUT')
+        if (method === 'POST' && p1 === 'evidencia')
         {
+            let planoId = Number(p2);
+            let alvo = null;
             db.vistorias.forEach(function(v)
             {
                 Object.values(v.respostas || {}).forEach(function(r)
                 {
-                    if (r.plano_acao && Number(r.plano_acao.id) === Number(id))
+                    if (r.plano_acao && Number(r.plano_acao.id) === planoId) alvo = r.plano_acao;
+                });
+            });
+            if (!alvo) throw new Error('Plano de ação não encontrado.');
+            if (!Array.isArray(alvo.evidencias)) alvo.evidencias = [];
+            let ev = {
+                id: db.seq.evidencias++,
+                plano_acao_id: planoId,
+                arquivo_path: data.arquivo_base64 || '',
+                nome_original: data.nome_original || data.legenda || 'Evidência',
+                legenda: data.legenda || data.nome_original || 'Evidência'
+            };
+            alvo.evidencias.unshift(ev);
+            SstDemoStore.saveDb(db);
+            return { message: 'Evidência anexada ao Plano de Ação!', evidencia: ev, evidencias: alvo.evidencias, qtd_evidencias: alvo.evidencias.length };
+        }
+
+        if (method === 'DELETE' && p1 === 'evidencia')
+        {
+            let evId = Number(p2);
+            let alvo = null;
+            db.vistorias.forEach(function(v)
+            {
+                Object.values(v.respostas || {}).forEach(function(r)
+                {
+                    if (r.plano_acao && Array.isArray(r.plano_acao.evidencias))
                     {
-                        Object.assign(r.plano_acao, data);
+                        let had = r.plano_acao.evidencias.some(function(e) { return Number(e.id) === evId; });
+                        if (had)
+                        {
+                            r.plano_acao.evidencias = r.plano_acao.evidencias.filter(function(e) { return Number(e.id) !== evId; });
+                            if (r.plano_acao.evidencias.length === 0 && r.plano_acao.status === 'Concluída')
+                            {
+                                r.plano_acao.status = 'Em andamento';
+                            }
+                            alvo = r.plano_acao;
+                        }
                     }
                 });
             });
             SstDemoStore.saveDb(db);
-            return { message: 'Plano atualizado!' };
+            let evs = alvo ? (alvo.evidencias || []) : [];
+            return { message: 'Evidência removida.', evidencias: evs, qtd_evidencias: evs.length };
+        }
+
+        if (method === 'PUT')
+        {
+            let id = Number(p1);
+            let atualizado = null;
+            db.vistorias.forEach(function(v)
+            {
+                Object.values(v.respostas || {}).forEach(function(r)
+                {
+                    if (r.plano_acao && Number(r.plano_acao.id) === id)
+                    {
+                        let evs = Array.isArray(r.plano_acao.evidencias) ? r.plano_acao.evidencias : [];
+                        if (data.status === 'Concluída' && evs.length === 0)
+                        {
+                            throw new Error('Anexe pelo menos 1 evidência (foto ou PDF) para concluir o Plano de Ação.');
+                        }
+                        if (data.nr28 && typeof data.nr28 === 'object')
+                        {
+                            r.nr28 = Object.assign({}, r.nr28 || {}, data.nr28);
+                        }
+                        let payloadLimpo = Object.assign({}, data);
+                        delete payloadLimpo.nr28;
+                        if (payloadLimpo.status === 'Concluída' && !payloadLimpo.data_conclusao && !r.plano_acao.data_conclusao)
+                        {
+                            payloadLimpo.data_conclusao = SstApi.todayIso();
+                        }
+                        Object.assign(r.plano_acao, payloadLimpo);
+                        atualizado = r.plano_acao;
+                    }
+                });
+            });
+            SstDemoStore.saveDb(db);
+            return { message: 'Plano atualizado!', data: atualizado };
         }
 
         let lista = [];
         let hoje = SstApi.todayIso();
+        let singleId = p1 ? Number(p1) : null;
         db.vistorias.forEach(function(v)
         {
+            let t = db.tipos_vistoria.find(function(x) { return Number(x.id) === Number(v.tipo_vistoria_id); }) || {};
             let b = db.bases.find(function(x) { return Number(x.id) === Number(v.base_id); }) || {};
             let o = db.obras.find(function(x) { return Number(x.id) === Number(v.obra_id); }) || {};
             Object.values(v.respostas || {}).forEach(function(r)
             {
                 if (!r.plano_acao) return;
+                let evs = Array.isArray(r.plano_acao.evidencias) ? r.plano_acao.evidencias : [];
+                let nr = r.nr28 || {};
+                let multa = SstDemoStore.calcularMultaNr28({
+                    tipo_sm: nr.tipo_sm,
+                    grau_i: nr.grau_i,
+                    total_empregados: nr.total_empregados,
+                    reincidencia_confirmada: nr.reincidencia_confirmada,
+                    norma: nr.norma,
+                    assunto: r.plano_acao.assunto,
+                    item_descricao_snapshot: r.item_descricao_snapshot,
+                    item_status: r.status,
+                    peso_snapshot: r.peso_snapshot,
+                    qtd_trabalhadores: v.qtd_trabalhadores,
+                    efetivo_proprio: v.efetivo_proprio,
+                    efetivo_terceiro: v.efetivo_terceiro
+                });
                 let pa = Object.assign({}, r.plano_acao, {
                     vistoria_id: v.id,
+                    data_vistoria: v.data_vistoria,
                     base_id: v.base_id,
                     obra_id: v.obra_id,
                     base_codigo: b.codigo || '',
+                    base_nome: b.nome || '',
                     obra_nome: o.nome || '',
-                    item_descricao_snapshot: r.item_descricao_snapshot || ''
+                    obra_empresa: o.empresa || '',
+                    empresa_exibicao: r.plano_acao.empresa || o.empresa || b.nome || b.codigo || '',
+                    tipo_nome: t.nome || 'Auditoria',
+                    item_codigo_snapshot: r.item_codigo_snapshot || '',
+                    item_descricao_snapshot: r.item_descricao_snapshot || '',
+                    item_status: r.status,
+                    evidencias: evs,
+                    qtd_evidencias: evs.length,
+                    norma: nr.norma || '',
+                    tipo_sm: multa.tipo_sm,
+                    grau_i: multa.grau_i,
+                    total_empregados: multa.total_empregados,
+                    multa_nr28: multa
                 });
+                if (singleId)
+                {
+                    if (Number(pa.id) === singleId) lista.push(pa);
+                    return;
+                }
                 if (params.base_id && Number(pa.base_id) !== Number(params.base_id)) return;
                 if (params.obra_id && Number(pa.obra_id) !== Number(params.obra_id)) return;
                 if (params.status && pa.status !== params.status) return;
@@ -679,6 +1030,7 @@ class SstDemoStore
                 lista.push(pa);
             });
         });
+        if (singleId) return lista[0] || {};
         return lista;
     }
 
@@ -693,17 +1045,23 @@ class SstDemoStore
         });
 
         let porObra = {};
+        let repObra = {};
+        let repEmp = {};
+        let repCoord = {};
+        let totalReprovados = 0;
+
         vistorias.forEach(function(v)
         {
             let o = db.obras.find(function(x) { return Number(x.id) === Number(v.obra_id); }) || {};
             let b = db.bases.find(function(x) { return Number(x.id) === Number(v.base_id); }) || {};
+            let coordNome = o.coordenador || 'Sem coordenador';
             if (!porObra[v.obra_id])
             {
                 porObra[v.obra_id] = {
                     obra_id: v.obra_id,
                     obra_nome: o.nome || 'Obra',
                     base_codigo: b.codigo || '',
-                    coordenador: o.coordenador || 'Sem coordenador',
+                    coordenador: coordNome,
                     meta_percentual: Number(o.meta_percentual || 95),
                     notas: [],
                     ultima_data: v.data_vistoria,
@@ -714,6 +1072,39 @@ class SstDemoStore
             {
                 porObra[v.obra_id].notas.push(Number(v.nota_ponderada));
             }
+
+            Object.values(v.respostas || {}).forEach(function(r)
+            {
+                if (r.status !== 'nao_conforme' && r.status !== 'reincidente') return;
+                totalReprovados++;
+                let isNc = r.status === 'nao_conforme' ? 1 : 0;
+                let isReinc = r.status === 'reincidente' ? 1 : 0;
+
+                if (!repObra[v.obra_id])
+                {
+                    repObra[v.obra_id] = { obra_id: v.obra_id, nome: o.nome || 'Obra', base_codigo: b.codigo || '', coordenador: coordNome, nao_conformes: 0, reincidentes: 0, total_reprovados: 0 };
+                }
+                repObra[v.obra_id].nao_conformes += isNc;
+                repObra[v.obra_id].reincidentes += isReinc;
+                repObra[v.obra_id].total_reprovados++;
+
+                let empNome = (r.plano_acao && r.plano_acao.empresa) || o.empresa || b.nome || b.codigo || 'Não informada';
+                if (!repEmp[empNome])
+                {
+                    repEmp[empNome] = { nome: empNome, nao_conformes: 0, reincidentes: 0, total_reprovados: 0 };
+                }
+                repEmp[empNome].nao_conformes += isNc;
+                repEmp[empNome].reincidentes += isReinc;
+                repEmp[empNome].total_reprovados++;
+
+                if (!repCoord[coordNome])
+                {
+                    repCoord[coordNome] = { nome: coordNome, nao_conformes: 0, reincidentes: 0, total_reprovados: 0 };
+                }
+                repCoord[coordNome].nao_conformes += isNc;
+                repCoord[coordNome].reincidentes += isReinc;
+                repCoord[coordNome].total_reprovados++;
+            });
         });
 
         let desempenho = [];
@@ -755,6 +1146,7 @@ class SstDemoStore
             });
         });
 
+        let sortDesc = function(arr) { return arr.sort(function(a, b) { return b.total_reprovados - a.total_reprovados; }); };
         let comps = Array.from(new Set(db.vistorias.map(function(v) { return v.competencia; }).filter(Boolean))).sort().reverse();
 
         return {
@@ -764,10 +1156,14 @@ class SstDemoStore
                 obras_auditadas: desempenho.length,
                 total_vistorias: vistorias.length,
                 planos_abertos: planosAbertos,
+                total_reprovados: totalReprovados,
                 meta_mensal: 95
             },
             desempenho_obras: desempenho,
             media_coordenadores: mediaCoords,
+            reprovados_por_obra: sortDesc(Object.values(repObra)),
+            reprovados_por_empresa: sortDesc(Object.values(repEmp)),
+            reprovados_por_coordenador: sortDesc(Object.values(repCoord)),
             competencias: comps
         };
     }

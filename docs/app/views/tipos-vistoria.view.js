@@ -23,7 +23,7 @@ class TiposVistoriaView extends View
         let header = r.pageHeader('Tipos de Auditoria', '');
 
         let toolbarRight =
-            UI.button('btn-importar-json', UI.icon('bi-upload', 'me-1') + 'Importar JSON', 'btn-outline-primary btn-sm') +
+            UI.button('btn-importar-json', UI.icon('bi-file-earmark-arrow-up', 'me-1') + 'Importar Excel / JSON', 'btn-outline-primary btn-sm') +
             UI.button('btn-novo-tipo', UI.icon('bi-plus-lg'), 'btn-primary btn-sm', { title: 'Novo Tipo de Auditoria', 'aria-label': 'Novo Tipo de Auditoria' });
 
         let listCard = r.card(
@@ -52,17 +52,43 @@ class TiposVistoriaView extends View
 
         let editorWrap = UI.div('d-none', '', { id: 'tipo-editor-container' });
 
-        // Modal de Importação JSON
+        // Modal de Importação Excel (.xlsx/.xls/.csv) ou JSON
         let modalImport = UI.modal(
             'modal-importar-tipo',
-            'Importar Tipo de Auditoria (JSON)',
-            UI.fileUpload('import-json-file', 'Arquivo JSON', false, '.json,application/json') +
-            UI.textarea('Conteúdo JSON', 'import-json-text', 8, ''),
+            'Importar Tipo de Auditoria (Excel ou JSON)',
+            UI.div('alert alert-info py-2 px-3 small mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2',
+                UI.span('', UI.icon('bi-file-earmark-spreadsheet', 'me-1') + 'Aceita qualquer planilha Excel (.xlsx, .xls, .csv) ou arquivo JSON.') +
+                UI.button('btn-baixar-modelo-excel', UI.icon('bi-download', 'me-1') + 'Baixar Modelo Excel', 'btn-outline-primary btn-sm')
+            ) +
+            UI.fileUpload(
+                'import-json-file',
+                'Arquivo Excel (.xlsx, .xls, .csv) ou JSON (.json)',
+                false,
+                '.xlsx,.xls,.xlsm,.ods,.csv,.json,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv'
+            ) +
+            UI.div('d-none border rounded p-3 mb-3 bg-light',
+                UI.row(
+                    UI.col(6, UI.input('text', 'import-excel-nome', true, 'Nome do Tipo de Auditoria', '')) +
+                    UI.col(6, r.nativeSelect('import-excel-sheet', 'Aba / Planilha a Importar', [
+                        { value: '__ALL__', text: 'Todas as abas (cada aba ou coluna Grupo)' }
+                    ]))
+                ) +
+                UI.input('text', 'import-excel-desc', false, 'Descrição do Tipo (opcional)', '') +
+                UI.div('small fw-semibold text-primary', '', { id: 'import-excel-preview' }),
+                { id: 'import-excel-config-wrap' }
+            ) +
+            UI.div('',
+                UI.textarea('Ou cole o conteúdo JSON diretamente', 'import-json-text', 6, ''),
+                { id: 'import-json-text-wrap' }
+            ),
             UI.button('btn-cancelar-import', 'Cancelar', 'btn-outline-secondary', { 'data-bs-dismiss': 'modal' }) +
             UI.button('btn-confirmar-import', 'Importar Modelo', 'btn-primary')
         );
 
         jQuery('.conteudo-interno').html(header + UI.div('', listCard, { id: 'tipo-lista-container' }) + editorWrap + modalImport);
+        jQuery('#modal-importar-tipo .modal-dialog').addClass('modal-lg');
+        this.workbookImport = null;
+        this.payloadExcelImport = null;
         this.bindEvents();
     }
 
@@ -83,7 +109,7 @@ class TiposVistoriaView extends View
                 peso_parcial_fator: 0.5,
                 ativo: 1,
                 grupos: [
-                    { codigo: '01', nome: 'GRUPO INICIAL', itens: [{ codigo: '01-001', descricao: '', peso: 1, norma_referencia: '' }] }
+                    { codigo: '01', nome: 'GRUPO INICIAL', itens: [{ codigo: '01-01', descricao: '', peso: 1, norma_referencia: '' }] }
                 ]
             });
         });
@@ -125,6 +151,18 @@ class TiposVistoriaView extends View
             SstApi.toast('JSON exportado!');
         });
 
+        jQuery(document).on('click.tiposView', '.btn-exportar-excel', async function()
+        {
+            if (typeof XLSX === 'undefined')
+            {
+                SstApi.toast('Biblioteca Excel (XLSX) ainda carregando ou indisponível.', 'warning');
+                return;
+            }
+            let id = Number(jQuery(this).data('id'));
+            let tipo = await SstApi.get('tiposvistoria/exportar/' + id);
+            self.exportarParaExcel(tipo);
+        });
+
         jQuery(document).on('click.tiposView', '.btn-excluir-tipo', function()
         {
             let id = Number(jQuery(this).data('id'));
@@ -141,12 +179,24 @@ class TiposVistoriaView extends View
             );
         });
 
-        // Importação JSON
+        // Importação Excel ou JSON
         jQuery(document).on('click.tiposView', '#btn-importar-json', function()
         {
+            self.workbookImport = null;
+            self.payloadExcelImport = null;
             jQuery('#import-json-file').val('');
             jQuery('#import-json-text').val('');
+            jQuery('#import-excel-nome').val('');
+            jQuery('#import-excel-desc').val('');
+            jQuery('#import-excel-preview').empty();
+            jQuery('#import-excel-config-wrap').addClass('d-none');
+            jQuery('#import-json-text-wrap').removeClass('d-none');
             UI.showModal('modal-importar-tipo');
+        });
+
+        jQuery(document).on('click.tiposView', '#btn-baixar-modelo-excel', function()
+        {
+            self.baixarModeloExcel();
         });
 
         jQuery(document).on('change.tiposView', '#import-json-file', function()
@@ -156,35 +206,100 @@ class TiposVistoriaView extends View
             {
                 return;
             }
+
+            let ext = String(file.name.split('.').pop() || '').toLowerCase();
+            if (ext === 'json')
+            {
+                self.workbookImport = null;
+                self.payloadExcelImport = null;
+                jQuery('#import-excel-config-wrap').addClass('d-none');
+                jQuery('#import-json-text-wrap').removeClass('d-none');
+                let reader = new FileReader();
+                reader.onload = function(e)
+                {
+                    jQuery('#import-json-text').val(e.target.result);
+                };
+                reader.readAsText(file, 'UTF-8');
+                return;
+            }
+
+            if (typeof XLSX === 'undefined')
+            {
+                SstApi.toast('Biblioteca Excel (XLSX) indisponível no momento.', 'danger');
+                return;
+            }
+
+            let baseNome = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
             let reader = new FileReader();
             reader.onload = function(e)
             {
-                jQuery('#import-json-text').val(e.target.result);
+                try
+                {
+                    let data = new Uint8Array(e.target.result);
+                    let wb = XLSX.read(data, { type: 'array' });
+                    self.workbookImport = wb;
+                    jQuery('#import-excel-config-wrap').removeClass('d-none');
+                    jQuery('#import-json-text-wrap').addClass('d-none');
+                    self.popularAbasExcelImport(wb, baseNome);
+                    self.processarWorkbookExcel();
+                }
+                catch (err)
+                {
+                    SstApi.toast('Não foi possível ler a planilha Excel: ' + err.message, 'danger');
+                }
             };
-            reader.readAsText(file);
+            reader.readAsArrayBuffer(file);
+        });
+
+        jQuery(document).on('change.tiposView', '#import-excel-sheet', function()
+        {
+            self.processarWorkbookExcel();
+        });
+
+        jQuery(document).on('input.tiposView', '#import-excel-nome, #import-excel-desc', function()
+        {
+            if (self.payloadExcelImport)
+            {
+                self.payloadExcelImport.nome = (jQuery('#import-excel-nome').val() || '').trim();
+                self.payloadExcelImport.descricao = (jQuery('#import-excel-desc').val() || '').trim();
+            }
         });
 
         jQuery(document).on('click.tiposView', '#btn-confirmar-import', async function()
         {
-            let raw = jQuery('#import-json-text').val().trim();
-            if (!raw)
-            {
-                SstApi.toast('Cole ou selecione um arquivo JSON válido.', 'warning');
-                return;
-            }
             let parsed = null;
-            try
+            if (self.workbookImport)
             {
-                parsed = JSON.parse(raw);
+                self.processarWorkbookExcel();
+                parsed = self.payloadExcelImport;
+                if (!parsed || !parsed.nome || !Array.isArray(parsed.grupos) || !parsed.grupos.length)
+                {
+                    SstApi.toast('Informe o Nome do Tipo e verifique se a planilha possui ao menos 1 critério válido.', 'warning');
+                    return;
+                }
             }
-            catch (err)
+            else
             {
-                SstApi.toast('JSON inválido: ' + err.message, 'danger');
-                return;
+                let raw = jQuery('#import-json-text').val().trim();
+                if (!raw)
+                {
+                    SstApi.toast('Selecione uma planilha Excel (.xlsx/.xls/.csv) ou cole um JSON válido.', 'warning');
+                    return;
+                }
+                try
+                {
+                    parsed = JSON.parse(raw);
+                }
+                catch (err)
+                {
+                    SstApi.toast('JSON inválido: ' + err.message, 'danger');
+                    return;
+                }
             }
+
             await SstApi.post('tiposvistoria/importar', parsed);
             UI.hideModal('modal-importar-tipo');
-            SstApi.toast('Tipo de vistoria importado com sucesso!');
+            SstApi.toast('Tipo de auditoria importado com sucesso!');
             self.carregarTipos();
         });
 
@@ -202,7 +317,7 @@ class TiposVistoriaView extends View
             self.editandoTipo.grupos.push({
                 codigo: prox,
                 nome: 'NOVO GRUPO ' + prox,
-                itens: [{ codigo: prox + '-001', descricao: '', peso: 1, norma_referencia: '' }]
+                itens: [{ codigo: prox + '-01', descricao: '', peso: 1, norma_referencia: '' }]
             });
             self.renderGruposEditor();
         });
@@ -220,7 +335,7 @@ class TiposVistoriaView extends View
             let gIdx = Number(jQuery(this).data('gidx'));
             self.sincronizarEstadoDoDom();
             let grupo = self.editandoTipo.grupos[gIdx];
-            let prox = String(grupo.itens.length + 1).padStart(3, '0');
+            let prox = String(grupo.itens.length + 1).padStart(2, '0');
             grupo.itens.push({
                 codigo: (grupo.codigo || '01') + '-' + prox,
                 descricao: '',
@@ -237,6 +352,89 @@ class TiposVistoriaView extends View
             self.sincronizarEstadoDoDom();
             self.editandoTipo.grupos[gIdx].itens.splice(iIdx, 1);
             self.renderGruposEditor();
+        });
+
+        // Recalcula códigos sequenciais travados ao alterar código do grupo
+        jQuery(document).on('input.tiposView', '.ed-grupo-codigo', function()
+        {
+            self.reordenarCodigosSequenciais();
+        });
+
+        // Drag and Drop de itens dentro do grupo e entre grupos
+        jQuery(document).on('dragstart.tiposView', '.ed-drag-handle', function(e)
+        {
+            let $row = jQuery(this).closest('.ed-item-row');
+            if (!$row.length) return;
+            self.draggedItemEl = $row[0];
+            $row.addClass('sst-dragging-item');
+            let dt = e.originalEvent && e.originalEvent.dataTransfer;
+            if (dt)
+            {
+                dt.effectAllowed = 'move';
+                dt.setData('text/plain', 'ed-item');
+                if (typeof dt.setDragImage === 'function')
+                {
+                    dt.setDragImage(self.draggedItemEl, 18, 18);
+                }
+            }
+        });
+
+        jQuery(document).on('dragover.tiposView', '.ed-grupo-card', function(e)
+        {
+            if (!self.draggedItemEl) return;
+            e.preventDefault();
+            let wrap = jQuery(this).find('.ed-itens-wrap')[0];
+            if (!wrap) return;
+
+            jQuery('.ed-itens-wrap').not(wrap).removeClass('sst-drop-target');
+            jQuery(wrap).addClass('sst-drop-target');
+
+            let mouseY = (e.originalEvent && e.originalEvent.clientY !== undefined) ? e.originalEvent.clientY : e.clientY;
+            let siblings = Array.from(wrap.querySelectorAll('.ed-item-row:not(.sst-dragging-item)'));
+            let afterEl = null;
+            for (let i = 0; i < siblings.length; i++)
+            {
+                let rect = siblings[i].getBoundingClientRect();
+                if (mouseY < rect.top + (rect.height / 2))
+                {
+                    afterEl = siblings[i];
+                    break;
+                }
+            }
+
+            if (afterEl)
+            {
+                if (self.draggedItemEl.nextElementSibling !== afterEl || self.draggedItemEl.parentElement !== wrap)
+                {
+                    wrap.insertBefore(self.draggedItemEl, afterEl);
+                    self.reordenarCodigosSequenciais();
+                }
+            }
+            else if (self.draggedItemEl.parentElement !== wrap || self.draggedItemEl.nextElementSibling !== null)
+            {
+                wrap.appendChild(self.draggedItemEl);
+                self.reordenarCodigosSequenciais();
+            }
+        });
+
+        jQuery(document).on('drop.tiposView', '.ed-grupo-card', function(e)
+        {
+            if (!self.draggedItemEl) return;
+            e.preventDefault();
+            jQuery('.ed-item-row').removeClass('sst-dragging-item');
+            jQuery('.ed-itens-wrap').removeClass('sst-drop-target');
+            self.draggedItemEl = null;
+            self.reordenarCodigosSequenciais();
+            self.sincronizarEstadoDoDom();
+        });
+
+        jQuery(document).on('dragend.tiposView', '.ed-drag-handle', function()
+        {
+            jQuery('.ed-item-row').removeClass('sst-dragging-item');
+            jQuery('.ed-itens-wrap').removeClass('sst-drop-target');
+            self.draggedItemEl = null;
+            self.reordenarCodigosSequenciais();
+            self.sincronizarEstadoDoDom();
         });
 
         jQuery(document).on('click.tiposView', '#btn-salvar-tipo-completo', async function()
@@ -286,7 +484,8 @@ class TiposVistoriaView extends View
             let acoes = r.tableActions(
                 UI.button('', UI.icon('bi-pencil'), 'btn-outline-primary btn-sm btn-editar-tipo', { 'data-id': t.id, title: 'Editar grupos e itens' }) +
                 UI.button('', UI.icon('bi-copy'), 'btn-outline-secondary btn-sm btn-duplicar-tipo', { 'data-id': t.id, 'data-nome': t.nome, title: 'Duplicar modelo' }) +
-                UI.button('', UI.icon('bi-download'), 'btn-outline-success btn-sm btn-exportar-tipo', { 'data-id': t.id, title: 'Exportar JSON' }) +
+                UI.button('', UI.icon('bi-file-earmark-excel'), 'btn-outline-success btn-sm btn-exportar-excel', { 'data-id': t.id, title: 'Exportar Excel (.xlsx)' }) +
+                UI.button('', UI.icon('bi-filetype-json'), 'btn-outline-secondary btn-sm btn-exportar-tipo', { 'data-id': t.id, title: 'Exportar JSON' }) +
                 UI.button('', UI.icon('bi-trash'), 'btn-outline-danger btn-sm btn-excluir-tipo', { 'data-id': t.id, 'data-nome': t.nome, title: 'Excluir' })
             );
 
@@ -363,10 +562,28 @@ class TiposVistoriaView extends View
 
         let html = grupos.map(function(g, gIdx)
         {
+            let gCodRaw = String(g.codigo || '').trim();
+            let gCod = gCodRaw ? (/^\d+$/.test(gCodRaw) ? gCodRaw.padStart(2, '0') : gCodRaw) : String(gIdx + 1).padStart(2, '0');
+
             let itensHtml = (g.itens || []).map(function(it, iIdx)
             {
+                let seqCod = gCod + '-' + String(iIdx + 1).padStart(2, '0');
                 return UI.row(
-                    UI.col(2, UI.input('text', '', false, '', it.codigo || '', false, 'form-control-sm ed-item-codigo', null, null, null, null)) +
+                    UI.col(2, UI.div('d-flex align-items-center gap-1',
+                        UI.element('span', {
+                            class: 'ed-drag-handle text-muted px-1',
+                            draggable: 'true',
+                            title: 'Arraste para reordenar ou mover entre grupos'
+                        }, UI.icon('bi-grip-vertical')) +
+                        UI.element('input', {
+                            type: 'text',
+                            value: seqCod,
+                            readonly: 'readonly',
+                            tabindex: '-1',
+                            class: 'form-control form-control-sm ed-item-codigo font-monospace fw-semibold',
+                            title: 'Código sequencial automático (travado)'
+                        })
+                    )) +
                     UI.col(6, UI.input('text', '', false, '', it.descricao || '', false, 'form-control-sm ed-item-desc', null, null, null, null)) +
                     UI.col(2, r.nativeSelect('', '', [
                         { value: '1', text: 'Peso 1', selected: Number(it.peso) !== 2 },
@@ -380,7 +597,7 @@ class TiposVistoriaView extends View
             }).join('');
 
             let headerCols = UI.row(
-                UI.col(2, UI.input('text', '', false, '', g.codigo || '', false, 'form-control-sm fw-bold ed-grupo-codigo')) +
+                UI.col(2, UI.input('text', '', false, '', gCod, false, 'form-control-sm fw-bold ed-grupo-codigo')) +
                 UI.col(8, UI.input('text', '', false, '', g.nome || '', false, 'form-control-sm fw-bold ed-grupo-nome')) +
                 UI.col(2,
                     UI.button('', UI.icon('bi-plus-lg', 'me-1') + 'Item', 'btn-outline-primary btn-sm me-1 btn-add-item', { 'data-gidx': gIdx }) +
@@ -391,8 +608,8 @@ class TiposVistoriaView extends View
             );
 
             let cabItens = UI.row(
-                UI.col(2, UI.small('Código', 'text-muted fw-semibold')) +
-                UI.col(6, UI.small('Descrição do Critério', 'text-muted fw-semibold')) +
+                UI.col(2, UI.small('Ordem / Código', 'text-muted fw-semibold')) +
+                UI.col(6, UI.small('Descrição do Critério (arraste pela alça para organizar)', 'text-muted fw-semibold')) +
                 UI.col(2, UI.small('Peso', 'text-muted fw-semibold')) +
                 UI.col(1, UI.small('Norma', 'text-muted fw-semibold')) +
                 UI.col(1, ''),
@@ -402,12 +619,39 @@ class TiposVistoriaView extends View
             return UI.div(
                 'card leanapp-card mb-3 ed-grupo-card',
                 UI.div('card-header bg-light py-2', headerCols) +
-                UI.div('card-body py-2', cabItens + itensHtml),
+                UI.div('card-body py-2', cabItens + UI.div('ed-itens-wrap', itensHtml, { 'data-gidx': gIdx, style: 'min-height: 44px;' })),
                 { 'data-grupo-id': g.id || '' }
             );
         }).join('');
 
         jQuery('#ed-grupos-list').html(html);
+        this.reordenarCodigosSequenciais();
+    }
+
+    /**
+     * Reatribui códigos sequenciais travados (ex.: 01-01, 01-02 / 02-01, 02-02)
+     * e índices de remoção conforme a posição atual no DOM após arrastar.
+     */
+    reordenarCodigosSequenciais()
+    {
+        jQuery('#ed-grupos-list .ed-grupo-card').each(function(gIdx)
+        {
+            let $g = jQuery(this);
+            let gCodRaw = String($g.find('.ed-grupo-codigo').val() || '').trim();
+            let gCod = gCodRaw ? (/^\d+$/.test(gCodRaw) ? gCodRaw.padStart(2, '0') : gCodRaw) : String(gIdx + 1).padStart(2, '0');
+
+            $g.find('.btn-add-item, .btn-rem-grupo, .ed-itens-wrap').attr('data-gidx', gIdx).data('gidx', gIdx);
+
+            $g.find('.ed-item-row').each(function(iIdx)
+            {
+                let $row = jQuery(this);
+                let seqCod = gCod + '-' + String(iIdx + 1).padStart(2, '0');
+                $row.find('.ed-item-codigo').val(seqCod);
+                $row.find('.btn-rem-item')
+                    .attr('data-gidx', gIdx).data('gidx', gIdx)
+                    .attr('data-iidx', iIdx).data('iidx', iIdx);
+            });
+        });
     }
 
     /**
@@ -419,6 +663,7 @@ class TiposVistoriaView extends View
         {
             return;
         }
+        this.reordenarCodigosSequenciais();
         this.editandoTipo.nome = jQuery('#ed-tipo-nome').val() || '';
         this.editandoTipo.codigo = jQuery('#ed-tipo-codigo').val() || '';
         this.editandoTipo.descricao = jQuery('#ed-tipo-descricao').val() || '';
@@ -453,5 +698,355 @@ class TiposVistoriaView extends View
         });
 
         this.editandoTipo.grupos = novosGrupos;
+    }
+
+    normalizarChaveExcel(str)
+    {
+        return String(str || '')
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[^a-z0-9]+/g, ' ')
+            .trim();
+    }
+
+    exportarParaExcel(tipo)
+    {
+        let linhas = [
+            ['Grupo Código', 'Grupo Nome', 'Item Código', 'Descrição do Critério', 'Peso', 'Norma de Referência']
+        ];
+
+        (tipo.grupos || []).forEach(function(g)
+        {
+            let itens = Array.isArray(g.itens) && g.itens.length ? g.itens : [{}];
+            itens.forEach(function(it)
+            {
+                linhas.push([
+                    g.codigo || '',
+                    g.nome || '',
+                    it.codigo || '',
+                    it.descricao || '',
+                    it.peso !== undefined && it.peso !== null ? Number(it.peso) : 1,
+                    it.norma_referencia || ''
+                ]);
+            });
+        });
+
+        let wsItens = XLSX.utils.aoa_to_sheet(linhas);
+        wsItens['!cols'] = [
+            { wch: 14 },
+            { wch: 32 },
+            { wch: 14 },
+            { wch: 68 },
+            { wch: 8 },
+            { wch: 22 }
+        ];
+
+        let cfgRows = [
+            ['Campo', 'Valor'],
+            ['nome', tipo.nome || ''],
+            ['codigo', tipo.codigo || ''],
+            ['descricao', tipo.descricao || ''],
+            ['permite_nr28', Number(tipo.permite_nr28 !== undefined ? tipo.permite_nr28 : 1)],
+            ['permite_plano_acao', Number(tipo.permite_plano_acao !== undefined ? tipo.permite_plano_acao : 1)],
+            ['peso_parcial_fator', Number(tipo.peso_parcial_fator !== undefined ? tipo.peso_parcial_fator : 0.5)]
+        ];
+        let wsConfig = XLSX.utils.aoa_to_sheet(cfgRows);
+        wsConfig['!cols'] = [{ wch: 22 }, { wch: 52 }];
+
+        let wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, wsItens, 'Itens Checklist');
+        XLSX.utils.book_append_sheet(wb, wsConfig, 'Configuração');
+
+        let fileName = (tipo.codigo || 'tipo_auditoria') + '.xlsx';
+        XLSX.writeFile(wb, fileName);
+        SstApi.toast('Planilha Excel exportada (' + fileName + ')!');
+    }
+
+    baixarModeloExcel()
+    {
+        this.exportarParaExcel({
+            nome: 'Checklist Modelo SST',
+            codigo: 'modelo_checklist_sst',
+            descricao: 'Modelo padrão de planilha Excel para importação no LeanApp SST',
+            permite_nr28: 1,
+            permite_plano_acao: 1,
+            peso_parcial_fator: 0.5,
+            grupos: [
+                {
+                    codigo: '01',
+                    nome: 'DOCUMENTAÇÃO E INTEGRAÇÃO',
+                    itens: [
+                        { codigo: '01-001', descricao: 'ASO e treinamentos dos trabalhadores estão vigentes em obra?', peso: 2, norma_referencia: 'NR-07 / NR-18' },
+                        { codigo: '01-002', descricao: 'Ficha de entrega de EPI devidamente assinada e atualizada?', peso: 1, norma_referencia: 'NR-06' }
+                    ]
+                },
+                {
+                    codigo: '02',
+                    nome: 'TRABALHO EM ALTURA',
+                    itens: [
+                        { codigo: '02-001', descricao: 'Uso de cinto paraquedista com talabarte duplo ancorado em ponto resistente?', peso: 2, norma_referencia: 'NR-35' }
+                    ]
+                }
+            ]
+        });
+    }
+
+    popularAbasExcelImport(wb, baseNome)
+    {
+        let self = this;
+        let cfgNome = baseNome || 'Modelo Importado';
+        let cfgDesc = '';
+        let cfgMeta = { permite_nr28: 1, permite_plano_acao: 1, peso_parcial_fator: 0.5 };
+        let checklistSheets = [];
+
+        (wb.SheetNames || []).forEach(function(shName)
+        {
+            let norm = self.normalizarChaveExcel(shName);
+            if (norm === 'configuracao' || norm === 'config' || norm === 'metadata')
+            {
+                let rows = XLSX.utils.sheet_to_json(wb.Sheets[shName], { header: 1, defval: '' });
+                rows.forEach(function(rw)
+                {
+                    let k = self.normalizarChaveExcel(rw[0]);
+                    let v = rw[1];
+                    if (k === 'nome' && String(v || '').trim()) cfgNome = String(v).trim();
+                    if (k === 'descricao' && String(v || '').trim()) cfgDesc = String(v).trim();
+                    if (k === 'permite nr28' && v !== '') cfgMeta.permite_nr28 = Number(v) ? 1 : 0;
+                    if (k === 'permite plano acao' && v !== '') cfgMeta.permite_plano_acao = Number(v) ? 1 : 0;
+                    if (k === 'peso parcial fator' && v !== '') cfgMeta.peso_parcial_fator = Number(String(v).replace(',', '.')) || 0.5;
+                });
+            }
+            else if (norm !== 'instrucoes' && norm !== 'ajuda')
+            {
+                checklistSheets.push(shName);
+            }
+        });
+
+        this.excelMetaImport = cfgMeta;
+        jQuery('#import-excel-nome').val(cfgNome);
+        jQuery('#import-excel-desc').val(cfgDesc);
+
+        let $sel = jQuery('#import-excel-sheet').empty();
+        if (checklistSheets.length > 1)
+        {
+            $sel.append(jQuery('<option>', {
+                value: '__ALL__',
+                text: 'Todas as abas de checklist (' + checklistSheets.length + ')'
+            }));
+        }
+        checklistSheets.forEach(function(s)
+        {
+            $sel.append(jQuery('<option>', { value: s, text: s }));
+        });
+    }
+
+    processarWorkbookExcel()
+    {
+        let wb = this.workbookImport;
+        if (!wb)
+        {
+            return;
+        }
+
+        let self = this;
+        let selSheet = jQuery('#import-excel-sheet').val() || '__ALL__';
+        let targetSheets = selSheet === '__ALL__'
+            ? (wb.SheetNames || []).filter(function(s)
+            {
+                let norm = self.normalizarChaveExcel(s);
+                return norm !== 'configuracao' && norm !== 'config' && norm !== 'metadata' && norm !== 'instrucoes' && norm !== 'ajuda';
+            })
+            : [selSheet];
+
+        let gruposMap = {};
+        let gruposLista = [];
+        let totalItens = 0;
+
+        let garantirGrupo = function(cod, nome)
+        {
+            let gNome = String(nome || '').trim() || 'GERAL';
+            let gCod = String(cod || '').trim();
+            let key = self.normalizarChaveExcel(gCod + '|' + gNome) || gNome;
+            if (!gruposMap[key])
+            {
+                let obj = {
+                    codigo: gCod || String(gruposLista.length + 1).padStart(2, '0'),
+                    nome: gNome,
+                    itens: []
+                };
+                gruposMap[key] = obj;
+                gruposLista.push(obj);
+            }
+            return gruposMap[key];
+        };
+
+        targetSheets.forEach(function(shName, shIdx)
+        {
+            let ws = wb.Sheets[shName];
+            if (!ws) return;
+            let rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+            if (!rows || !rows.length) return;
+
+            // Detecta linha de cabeçalho nas primeiras 10 linhas
+            let headerIdx = -1;
+            let bestScore = 0;
+            let scanMax = Math.min(rows.length, 10);
+            for (let i = 0; i < scanMax; i++)
+            {
+                let rowNorm = (rows[i] || []).map(function(c) { return self.normalizarChaveExcel(c); });
+                let score = 0;
+                rowNorm.forEach(function(cell)
+                {
+                    if (/^(grupo|grupo nome|grupo codigo|cod grupo|secao|tema|capitulo|categoria|codigo|cod|item|item codigo|cod item|descricao|descricao do criterio|criterio|pergunta|requisito|verificacao|peso|pontuacao|norma|norma de referencia|referencia)$/.test(cell))
+                    {
+                        score++;
+                    }
+                });
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    headerIdx = i;
+                }
+            }
+
+            let colGrupoCod = -1;
+            let colGrupoNome = -1;
+            let colItemCod = -1;
+            let colDesc = -1;
+            let colPeso = -1;
+            let colNorma = -1;
+
+            if (headerIdx >= 0 && bestScore >= 1)
+            {
+                let hRow = (rows[headerIdx] || []).map(function(c) { return self.normalizarChaveExcel(c); });
+                hRow.forEach(function(cell, idx)
+                {
+                    if (!cell) return;
+                    if (colGrupoCod === -1 && /^(grupo codigo|cod grupo|codigo grupo|grupo cod)$/.test(cell)) colGrupoCod = idx;
+                    else if (colGrupoNome === -1 && /^(grupo|grupo nome|nome do grupo|secao|tema|capitulo|categoria|modulo|area)$/.test(cell)) colGrupoNome = idx;
+                    else if (colItemCod === -1 && /^(item codigo|cod item|codigo item|codigo|cod|numero|num|id)$/.test(cell)) colItemCod = idx;
+                    else if (colDesc === -1 && /(descricao|criterio|pergunta|requisito|verificacao|checklist|assunto|texto|item avaliado|^item$)/.test(cell)) colDesc = idx;
+                    else if (colPeso === -1 && /(peso|pontuacao|pontos|fator)/.test(cell)) colPeso = idx;
+                    else if (colNorma === -1 && /(norma|referencia|base legal|nr)/.test(cell)) colNorma = idx;
+                });
+            }
+
+            let startRow = headerIdx >= 0 ? (headerIdx + 1) : 0;
+
+            // Se não encontrou coluna de descrição pelo nome, escolhe a coluna com texto mais longo
+            if (colDesc === -1)
+            {
+                let colLens = {};
+                let colCounts = {};
+                let limitSample = Math.min(rows.length, startRow + 40);
+                for (let r = startRow; r < limitSample; r++)
+                {
+                    (rows[r] || []).forEach(function(val, cIdx)
+                    {
+                        if (cIdx === colGrupoCod || cIdx === colGrupoNome || cIdx === colItemCod || cIdx === colPeso || cIdx === colNorma) return;
+                        let txt = String(val || '').trim();
+                        if (txt && isNaN(Number(txt.replace(',', '.'))))
+                        {
+                            colLens[cIdx] = (colLens[cIdx] || 0) + txt.length;
+                            colCounts[cIdx] = (colCounts[cIdx] || 0) + 1;
+                        }
+                    });
+                }
+                let bestAvg = 0;
+                Object.keys(colLens).forEach(function(k)
+                {
+                    let avg = colLens[k] / (colCounts[k] || 1);
+                    if (avg > bestAvg)
+                    {
+                        bestAvg = avg;
+                        colDesc = Number(k);
+                    }
+                });
+            }
+
+            if (colDesc === -1) return;
+
+            let grupoAtualCod = String(shIdx + 1).padStart(2, '0');
+            let grupoAtualNome = shName || ('GRUPO ' + grupoAtualCod);
+
+            for (let r = startRow; r < rows.length; r++)
+            {
+                let rw = rows[r] || [];
+                let nonEmpty = rw.filter(function(c) { return String(c || '').trim() !== ''; });
+                if (!nonEmpty.length) continue;
+
+                let desc = String(rw[colDesc] || '').trim();
+                let gNomeCell = colGrupoNome >= 0 ? String(rw[colGrupoNome] || '').trim() : '';
+                let gCodCell = colGrupoCod >= 0 ? String(rw[colGrupoCod] || '').trim() : '';
+
+                // Suporta linha separadora de grupo (uma única célula preenchida antes dos itens)
+                if (colGrupoNome === -1 && nonEmpty.length === 1 && !desc && String(rw[0] || '').trim())
+                {
+                    let secTxt = String(rw[0]).trim();
+                    let mSec = secTxt.match(/^(\d+(?:\.\d+)?)\s*[-–·.]\s*(.+)$/);
+                    grupoAtualCod = mSec ? mSec[1] : String(gruposLista.length + 1).padStart(2, '0');
+                    grupoAtualNome = mSec ? mSec[2].trim() : secTxt;
+                    continue;
+                }
+
+                if (!desc) continue;
+
+                // Ignora linha repetida de cabeçalho
+                let descNorm = self.normalizarChaveExcel(desc);
+                if (descNorm === 'descricao' || descNorm === 'descricao do criterio' || descNorm === 'criterio') continue;
+
+                let gNomeFinal = gNomeCell || grupoAtualNome;
+                let gCodFinal = gCodCell || (gNomeCell ? '' : grupoAtualCod);
+                let grp = garantirGrupo(gCodFinal, gNomeFinal);
+
+                let itemCod = colItemCod >= 0 ? String(rw[colItemCod] || '').trim() : '';
+                if (!itemCod)
+                {
+                    itemCod = grp.codigo + '-' + String(grp.itens.length + 1).padStart(3, '0');
+                }
+
+                let pesoRaw = colPeso >= 0 ? String(rw[colPeso] || '').replace(',', '.') : '1';
+                let pesoNum = parseFloat(pesoRaw.replace(/[^\d.]/g, ''));
+                if (!pesoNum || pesoNum <= 0) pesoNum = 1;
+
+                let norma = colNorma >= 0 ? String(rw[colNorma] || '').trim() : '';
+
+                grp.itens.push({
+                    codigo: itemCod,
+                    descricao: desc,
+                    peso: pesoNum,
+                    norma_referencia: norma
+                });
+                totalItens++;
+            }
+        });
+
+        let meta = this.excelMetaImport || { permite_nr28: 1, permite_plano_acao: 1, peso_parcial_fator: 0.5 };
+        this.payloadExcelImport = {
+            nome: (jQuery('#import-excel-nome').val() || '').trim(),
+            descricao: (jQuery('#import-excel-desc').val() || '').trim(),
+            permite_nr28: meta.permite_nr28,
+            permite_plano_acao: meta.permite_plano_acao,
+            peso_parcial_fator: meta.peso_parcial_fator,
+            grupos: gruposLista.filter(function(g) { return g.itens && g.itens.length > 0; })
+        };
+
+        if (totalItens > 0)
+        {
+            jQuery('#import-excel-preview')
+                .removeClass('text-danger')
+                .addClass('text-success')
+                .html(UI.icon('bi-check-circle-fill', 'me-1') +
+                    'Leitura concluída: ' + this.payloadExcelImport.grupos.length + ' grupo(s) e ' + totalItens + ' critério(s) detectado(s).');
+        }
+        else
+        {
+            jQuery('#import-excel-preview')
+                .removeClass('text-success')
+                .addClass('text-danger')
+                .html(UI.icon('bi-exclamation-triangle-fill', 'me-1') +
+                    'Nenhum critério foi identificado nessa aba. Verifique se há uma coluna de descrição/critérios ou baixe o modelo.');
+        }
     }
 }

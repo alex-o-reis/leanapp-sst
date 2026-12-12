@@ -824,7 +824,8 @@ class VistoriaFormView extends View
         let fotosHtml = (resp.fotos || []).map(function(f)
         {
             let fileUrl = SstApi.url(f.arquivo_path);
-            let isPdf = String(f.arquivo_path || '').toLowerCase().endsWith('.pdf');
+            let pathLower = String(f.arquivo_path || '').toLowerCase();
+            let isPdf = pathLower.endsWith('.pdf') || pathLower.startsWith('data:application/pdf');
             let midiaHtml = isPdf
                 ? UI.href(
                     UI.icon('bi-file-earmark-pdf-fill', 'text-danger me-1') +
