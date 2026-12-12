@@ -18,4 +18,5 @@ trait PlanosAcaoTrait
     public $STATUS = 'Aberta';
     public $OBSERVACOES_FECHAMENTO;
     public $UPDATED_AT;
+    public $EMPRESA;
 }

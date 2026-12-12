@@ -118,8 +118,9 @@ class Vistorias extends Controller
         }
 
         $competencia = substr($dataVistoria, 0, 7);
-        $situacao = in_array(($data['situacao'] ?? 'em_andamento'), ['em_andamento', 'concluida'], true)
-            ? $data['situacao']
+        $situacaoRaw = $data['situacao'] ?? 'em_andamento';
+        $situacao = in_array($situacaoRaw, ['em_andamento', 'concluida'], true)
+            ? $situacaoRaw
             : 'em_andamento';
 
         // Conta total de itens ativos do tipo selecionado
@@ -131,10 +132,16 @@ class Vistorias extends Controller
         )->fetch(PDO::FETCH_ASSOC);
         $totalItens = (int) ($totalRow['total'] ?? 0);
 
+        $efetivoProprio = isset($data['efetivo_proprio']) && $data['efetivo_proprio'] !== '' ? max(0, (int) $data['efetivo_proprio']) : 0;
+        $efetivoTerceiro = isset($data['efetivo_terceiro']) && $data['efetivo_terceiro'] !== '' ? max(0, (int) $data['efetivo_terceiro']) : 0;
+        $qtdTrabalhadores = (isset($data['efetivo_proprio']) || isset($data['efetivo_terceiro']))
+            ? ($efetivoProprio + $efetivoTerceiro)
+            : (isset($data['qtd_trabalhadores']) && $data['qtd_trabalhadores'] !== '' ? (int) $data['qtd_trabalhadores'] : null);
+
         Model::query(
             "INSERT INTO vistorias
-                (tipo_vistoria_id, base_id, obra_id, data_vistoria, competencia, auditor, etapa_obra, frente_local, turno, qtd_trabalhadores, situacao, total_itens, observacoes_gerais)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (tipo_vistoria_id, base_id, obra_id, data_vistoria, competencia, auditor, etapa_obra, frente_local, turno, efetivo_proprio, efetivo_terceiro, qtd_trabalhadores, situacao, total_itens, observacoes_gerais)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             [
                 $tipoId,
                 $baseId,
@@ -145,7 +152,9 @@ class Vistorias extends Controller
                 trim((string) ($data['etapa_obra'] ?? '')),
                 trim((string) ($data['frente_local'] ?? '')),
                 trim((string) ($data['turno'] ?? '')),
-                isset($data['qtd_trabalhadores']) && $data['qtd_trabalhadores'] !== '' ? (int) $data['qtd_trabalhadores'] : null,
+                $efetivoProprio,
+                $efetivoTerceiro,
+                $qtdTrabalhadores,
                 $situacao,
                 $totalItens,
                 trim((string) ($data['observacoes_gerais'] ?? ''))
@@ -185,11 +194,22 @@ class Vistorias extends Controller
             ? ($data['situacao'] ?? $existing['situacao'])
             : $existing['situacao'];
 
+        $efetivoProprio = isset($data['efetivo_proprio']) && $data['efetivo_proprio'] !== ''
+            ? max(0, (int) $data['efetivo_proprio'])
+            : (int) ($existing['efetivo_proprio'] ?? 0);
+        $efetivoTerceiro = isset($data['efetivo_terceiro']) && $data['efetivo_terceiro'] !== ''
+            ? max(0, (int) $data['efetivo_terceiro'])
+            : (int) ($existing['efetivo_terceiro'] ?? 0);
+        $qtdTrabalhadores = (isset($data['efetivo_proprio']) || isset($data['efetivo_terceiro']))
+            ? ($efetivoProprio + $efetivoTerceiro)
+            : (isset($data['qtd_trabalhadores']) && $data['qtd_trabalhadores'] !== '' ? (int) $data['qtd_trabalhadores'] : $existing['qtd_trabalhadores']);
+
         Model::query(
             "UPDATE vistorias
              SET base_id = ?, obra_id = ?, data_vistoria = ?, competencia = ?,
                  auditor = ?, etapa_obra = ?, frente_local = ?, turno = ?,
-                 qtd_trabalhadores = ?, situacao = ?, observacoes_gerais = ?,
+                 efetivo_proprio = ?, efetivo_terceiro = ?, qtd_trabalhadores = ?,
+                 situacao = ?, observacoes_gerais = ?,
                  updated_at = CURRENT_TIMESTAMP
              WHERE id = ?",
             [
@@ -201,7 +221,9 @@ class Vistorias extends Controller
                 trim((string) ($data['etapa_obra'] ?? $existing['etapa_obra'])),
                 trim((string) ($data['frente_local'] ?? $existing['frente_local'])),
                 trim((string) ($data['turno'] ?? $existing['turno'])),
-                isset($data['qtd_trabalhadores']) && $data['qtd_trabalhadores'] !== '' ? (int) $data['qtd_trabalhadores'] : null,
+                $efetivoProprio,
+                $efetivoTerceiro,
+                $qtdTrabalhadores,
                 $situacao,
                 trim((string) ($data['observacoes_gerais'] ?? $existing['observacoes_gerais'])),
                 $vistoriaId
@@ -296,22 +318,42 @@ class Vistorias extends Controller
         if (!empty($data['plano_acao']) && is_array($data['plano_acao']))
         {
             $pa = $data['plano_acao'];
+            $paStatus = trim((string) ($pa['status'] ?? 'Aberta'));
             $paEx = Model::query("SELECT id FROM planos_acao WHERE resposta_id = ? LIMIT 1", [$respostaId])->fetch(PDO::FETCH_ASSOC);
+
+            if ($paStatus === 'Concluída')
+            {
+                $evTotal = 0;
+                if ($paEx)
+                {
+                    $evRow = Model::query(
+                        "SELECT COUNT(*) AS total FROM plano_acao_evidencias WHERE plano_acao_id = ?",
+                        [(int) $paEx['id']]
+                    )->fetch(PDO::FETCH_ASSOC);
+                    $evTotal = (int) ($evRow['total'] ?? 0);
+                }
+                if ($evTotal <= 0)
+                {
+                    return $this->error('Anexe pelo menos 1 evidência (foto ou PDF) no Plano de Ação antes de marcá-lo como Concluída.', 422);
+                }
+            }
+
             if ($paEx)
             {
                 Model::query(
                     "UPDATE planos_acao
-                     SET assunto = ?, responsavel = ?, descricao_achado = ?, acao_corretiva = ?,
+                     SET assunto = ?, responsavel = ?, empresa = ?, descricao_achado = ?, acao_corretiva = ?,
                          prazo = ?, data_conclusao = ?, status = ?, observacoes_fechamento = ?, updated_at = CURRENT_TIMESTAMP
                      WHERE resposta_id = ?",
                     [
                         trim((string) ($pa['assunto'] ?? '')),
                         trim((string) ($pa['responsavel'] ?? '')),
+                        trim((string) ($pa['empresa'] ?? '')),
                         trim((string) ($pa['descricao_achado'] ?? '')),
                         trim((string) ($pa['acao_corretiva'] ?? '')),
                         trim((string) ($pa['prazo'] ?? '')) ?: null,
                         trim((string) ($pa['data_conclusao'] ?? '')) ?: null,
-                        trim((string) ($pa['status'] ?? 'Aberta')),
+                        $paStatus,
                         trim((string) ($pa['observacoes_fechamento'] ?? '')),
                         $respostaId
                     ]
@@ -321,18 +363,19 @@ class Vistorias extends Controller
             {
                 Model::query(
                     "INSERT INTO planos_acao
-                        (resposta_id, vistoria_id, assunto, responsavel, descricao_achado, acao_corretiva, prazo, data_conclusao, status, observacoes_fechamento)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        (resposta_id, vistoria_id, assunto, responsavel, empresa, descricao_achado, acao_corretiva, prazo, data_conclusao, status, observacoes_fechamento)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     [
                         $respostaId,
                         $vistoriaId,
                         trim((string) ($pa['assunto'] ?? ($itemInfo['item_descricao'] ?? ''))),
                         trim((string) ($pa['responsavel'] ?? '')),
+                        trim((string) ($pa['empresa'] ?? '')),
                         trim((string) ($pa['descricao_achado'] ?? $observacao)),
                         trim((string) ($pa['acao_corretiva'] ?? '')),
                         trim((string) ($pa['prazo'] ?? '')) ?: null,
                         trim((string) ($pa['data_conclusao'] ?? '')) ?: null,
-                        trim((string) ($pa['status'] ?? 'Aberta')),
+                        $paStatus,
                         trim((string) ($pa['observacoes_fechamento'] ?? ''))
                     ]
                 );
@@ -450,19 +493,29 @@ class Vistorias extends Controller
         if (!empty($_FILES['foto']) && $_FILES['foto']['error'] === UPLOAD_ERR_OK)
         {
             $ext = strtolower(pathinfo($_FILES['foto']['name'], PATHINFO_EXTENSION) ?: 'jpg');
-            if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif'], true))
+            if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif', 'pdf'], true))
             {
-                return $this->error('Formato de imagem inválido.', 422);
+                return $this->error('Formato de arquivo inválido. Envie imagem (JPG, PNG, WEBP, GIF) ou PDF.', 422);
             }
             $fileName = 'v' . $vistoriaId . '_i' . $itemId . '_' . uniqid() . '.' . $ext;
             move_uploaded_file($_FILES['foto']['tmp_name'], $uploadDir . '/' . $fileName);
             $savedRelPath = 'uploads/vistorias/' . $fileName;
+            if ($legenda === '')
+            {
+                $legenda = $_FILES['foto']['name'];
+            }
         }
         elseif (!empty($data['imagem_base64']))
         {
-            if (preg_match('/^data:image\/(\w+);base64,/', $data['imagem_base64'], $matches))
+            if (preg_match('/^data:(image\/([a-zA-Z0-9]+)|application\/pdf);base64,/', $data['imagem_base64'], $matches))
             {
-                $ext = strtolower($matches[1]) === 'jpeg' ? 'jpg' : strtolower($matches[1]);
+                $ext = ($matches[1] === 'application/pdf')
+                    ? 'pdf'
+                    : (strtolower($matches[2]) === 'jpeg' ? 'jpg' : strtolower($matches[2]));
+                if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif', 'pdf'], true))
+                {
+                    return $this->error('Formato de arquivo inválido. Envie imagem ou PDF.', 422);
+                }
                 $raw = base64_decode(substr($data['imagem_base64'], strpos($data['imagem_base64'], ',') + 1));
                 $fileName = 'v' . $vistoriaId . '_i' . $itemId . '_' . uniqid() . '.' . $ext;
                 file_put_contents($uploadDir . '/' . $fileName, $raw);

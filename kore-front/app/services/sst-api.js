@@ -1,3 +1,9 @@
+if (typeof Chart !== 'undefined' && typeof ChartDataLabels !== 'undefined' && !window.__leanappDataLabelsRegistered)
+{
+    Chart.register(ChartDataLabels);
+    window.__leanappDataLabelsRegistered = true;
+}
+
 /**
  * SstApi — Serviço centralizado de comunicação HTTP (jQuery AJAX) e utilitários do LeanApp SST.
  */

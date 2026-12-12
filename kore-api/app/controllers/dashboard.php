@@ -38,10 +38,12 @@ class Dashboard extends Controller
 
         $sql = "SELECT v.*,
                     o.nome AS obra_nome,
+                    o.empresa AS obra_empresa,
                     o.coordenador AS obra_coordenador,
                     o.gerente AS obra_gerente,
                     o.meta_percentual AS obra_meta,
                     b.codigo AS base_codigo,
+                    b.nome AS base_nome,
                     t.nome AS tipo_nome
                 FROM vistorias v
                 LEFT JOIN obras o ON o.id = v.obra_id
@@ -155,6 +157,81 @@ class Dashboard extends Controller
             return $r['competencia'];
         }, $compRows)));
 
+        // Indicador: somatório de itens reprovados (nao_conforme + reincidente)
+        // agrupado por Obra, Empresa e Coordenador dentro dos mesmos filtros.
+        $repWhere = ["vr.status IN ('nao_conforme', 'reincidente')"];
+        $repParams = [];
+        if ($competencia !== '')
+        {
+            $repWhere[] = 'v.competencia = ?';
+            $repParams[] = $competencia;
+        }
+        if ($baseId !== null && $baseId !== '')
+        {
+            $repWhere[] = 'v.base_id = ?';
+            $repParams[] = (int) $baseId;
+        }
+        if ($tipoId !== null && $tipoId !== '')
+        {
+            $repWhere[] = 'v.tipo_vistoria_id = ?';
+            $repParams[] = (int) $tipoId;
+        }
+        $repWhereSql = implode(' AND ', $repWhere);
+
+        $reprovadosPorObra = Model::query(
+            "SELECT o.id AS obra_id,
+                    COALESCE(NULLIF(o.nome, ''), 'Obra sem nome') AS nome,
+                    COALESCE(NULLIF(b.codigo, ''), '') AS base_codigo,
+                    COALESCE(NULLIF(o.coordenador, ''), 'Sem coordenador') AS coordenador,
+                    SUM(CASE WHEN vr.status = 'nao_conforme' THEN 1 ELSE 0 END) AS nao_conformes,
+                    SUM(CASE WHEN vr.status = 'reincidente' THEN 1 ELSE 0 END) AS reincidentes,
+                    COUNT(*) AS total_reprovados
+             FROM vistoria_respostas vr
+             INNER JOIN vistorias v ON v.id = vr.vistoria_id
+             LEFT JOIN obras o ON o.id = v.obra_id
+             LEFT JOIN bases b ON b.id = v.base_id
+             WHERE {$repWhereSql}
+             GROUP BY o.id, o.nome, b.codigo, o.coordenador
+             ORDER BY total_reprovados DESC, nome ASC",
+            $repParams
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        $reprovadosPorEmpresa = Model::query(
+            "SELECT COALESCE(NULLIF(pa.empresa, ''), NULLIF(o.empresa, ''), NULLIF(b.nome, ''), NULLIF(b.codigo, ''), 'Não informada') AS nome,
+                    SUM(CASE WHEN vr.status = 'nao_conforme' THEN 1 ELSE 0 END) AS nao_conformes,
+                    SUM(CASE WHEN vr.status = 'reincidente' THEN 1 ELSE 0 END) AS reincidentes,
+                    COUNT(*) AS total_reprovados
+             FROM vistoria_respostas vr
+             INNER JOIN vistorias v ON v.id = vr.vistoria_id
+             LEFT JOIN obras o ON o.id = v.obra_id
+             LEFT JOIN bases b ON b.id = v.base_id
+             LEFT JOIN planos_acao pa ON pa.resposta_id = vr.id
+             WHERE {$repWhereSql}
+             GROUP BY COALESCE(NULLIF(pa.empresa, ''), NULLIF(o.empresa, ''), NULLIF(b.nome, ''), NULLIF(b.codigo, ''), 'Não informada')
+             ORDER BY total_reprovados DESC, nome ASC",
+            $repParams
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        $reprovadosPorCoordenador = Model::query(
+            "SELECT COALESCE(NULLIF(o.coordenador, ''), 'Sem coordenador') AS nome,
+                    SUM(CASE WHEN vr.status = 'nao_conforme' THEN 1 ELSE 0 END) AS nao_conformes,
+                    SUM(CASE WHEN vr.status = 'reincidente' THEN 1 ELSE 0 END) AS reincidentes,
+                    COUNT(*) AS total_reprovados
+             FROM vistoria_respostas vr
+             INNER JOIN vistorias v ON v.id = vr.vistoria_id
+             LEFT JOIN obras o ON o.id = v.obra_id
+             WHERE {$repWhereSql}
+             GROUP BY COALESCE(NULLIF(o.coordenador, ''), 'Sem coordenador')
+             ORDER BY total_reprovados DESC, nome ASC",
+            $repParams
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        $totalReprovados = 0;
+        foreach ($reprovadosPorObra as $rowRep)
+        {
+            $totalReprovados += (int) ($rowRep['total_reprovados'] ?? 0);
+        }
+
         return $this->json([
             'kpis' => [
                 'media_mes' => $obrasComNota > 0 ? round($somaNotas / $obrasComNota, 1) : null,
@@ -162,10 +239,14 @@ class Dashboard extends Controller
                 'obras_auditadas' => count($desempenhoObras),
                 'total_vistorias' => count($vistorias),
                 'planos_abertos' => $planosAbertos,
+                'total_reprovados' => $totalReprovados,
                 'meta_mensal' => 95.0
             ],
             'desempenho_obras' => $desempenhoObras,
             'media_coordenadores' => $mediaCoordenadores,
+            'reprovados_por_obra' => $reprovadosPorObra,
+            'reprovados_por_empresa' => $reprovadosPorEmpresa,
+            'reprovados_por_coordenador' => $reprovadosPorCoordenador,
             'competencias' => $competencias
         ]);
     }

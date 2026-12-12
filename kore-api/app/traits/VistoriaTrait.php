@@ -28,4 +28,6 @@ trait VistoriaTrait
     public $OBSERVACOES_GERAIS;
     public $CREATED_AT;
     public $UPDATED_AT;
+    public $EFETIVO_PROPRIO = 0;
+    public $EFETIVO_TERCEIRO = 0;
 }

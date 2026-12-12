@@ -379,11 +379,12 @@ class Tiposvistoria extends Controller
 
     /**
      * Sincroniza grupos e itens de um tipo existente preservando IDs quando informados
-     * e desativando registros removidos (nunca quebrando histórico de vistorias antigas).
+     * (inclusive quando um item muda de grupo via drag-and-drop) e desativando removidos.
      */
     private function sincronizarEstruturaGrupos(int $tipoId, array $grupos): void
     {
         $gruposMantidos = [];
+        $todosItensMantidos = [];
 
         foreach ($grupos as $gIdx => $g)
         {
@@ -415,7 +416,6 @@ class Tiposvistoria extends Controller
             }
 
             $gruposMantidos[] = $grupoId;
-            $itensMantidos = [];
             $itens = $g['itens'] ?? [];
 
             foreach ($itens as $iIdx => $it)
@@ -425,19 +425,36 @@ class Tiposvistoria extends Controller
                 {
                     continue;
                 }
-                $iCodigo = trim((string) ($it['codigo'] ?? ($gCodigo . '-' . sprintf('%03d', $iIdx + 1))));
+                $iCodigo = trim((string) ($it['codigo'] ?? ($gCodigo . '-' . sprintf('%02d', $iIdx + 1))));
                 $peso = isset($it['peso']) && (float) $it['peso'] > 0 ? (float) $it['peso'] : 1.00;
                 $norma = trim((string) ($it['norma_referencia'] ?? ''));
                 $itemId = !empty($it['id']) ? (int) $it['id'] : 0;
 
                 if ($itemId > 0)
                 {
-                    Model::query(
-                        "UPDATE tipos_vistoria_itens SET codigo = ?, descricao = ?, peso = ?, norma_referencia = ?, ordem = ?, ativo = 1 WHERE id = ? AND grupo_id = ?",
-                        [$iCodigo, $desc, $peso, $norma ?: null, $iIdx + 1, $itemId, $grupoId]
-                    );
+                    $pertence = Model::query(
+                        "SELECT i.id FROM tipos_vistoria_itens i
+                         INNER JOIN tipos_vistoria_grupos g ON g.id = i.grupo_id
+                         WHERE i.id = ? AND g.tipo_vistoria_id = ? LIMIT 1",
+                        [$itemId, $tipoId]
+                    )->fetch(PDO::FETCH_ASSOC);
+
+                    if ($pertence)
+                    {
+                        Model::query(
+                            "UPDATE tipos_vistoria_itens
+                             SET grupo_id = ?, codigo = ?, descricao = ?, peso = ?, norma_referencia = ?, ordem = ?, ativo = 1
+                             WHERE id = ?",
+                            [$grupoId, $iCodigo, $desc, $peso, $norma ?: null, $iIdx + 1, $itemId]
+                        );
+                    }
+                    else
+                    {
+                        $itemId = 0;
+                    }
                 }
-                else
+
+                if ($itemId <= 0)
                 {
                     Model::query(
                         "INSERT INTO tipos_vistoria_itens (grupo_id, codigo, descricao, peso, norma_referencia, ordem, ativo)
@@ -450,22 +467,30 @@ class Tiposvistoria extends Controller
                     )->fetch(PDO::FETCH_ASSOC)['id'];
                 }
 
-                $itensMantidos[] = $itemId;
+                $todosItensMantidos[] = $itemId;
             }
+        }
 
-            // Desativa itens removidos desse grupo
-            if (empty($itensMantidos))
-            {
-                Model::query("UPDATE tipos_vistoria_itens SET ativo = 0 WHERE grupo_id = ?", [$grupoId]);
-            }
-            else
-            {
-                $placeholders = implode(',', array_fill(0, count($itensMantidos), '?'));
-                Model::query(
-                    "UPDATE tipos_vistoria_itens SET ativo = 0 WHERE grupo_id = ? AND id NOT IN ({$placeholders})",
-                    array_merge([$grupoId], $itensMantidos)
-                );
-            }
+        // Desativa itens do tipo que não permaneceram em nenhum grupo (após movimentações entre grupos)
+        if (empty($todosItensMantidos))
+        {
+            Model::query(
+                "UPDATE tipos_vistoria_itens
+                 SET ativo = 0
+                 WHERE grupo_id IN (SELECT id FROM tipos_vistoria_grupos WHERE tipo_vistoria_id = ?)",
+                [$tipoId]
+            );
+        }
+        else
+        {
+            $placeholders = implode(',', array_fill(0, count($todosItensMantidos), '?'));
+            Model::query(
+                "UPDATE tipos_vistoria_itens
+                 SET ativo = 0
+                 WHERE grupo_id IN (SELECT id FROM tipos_vistoria_grupos WHERE tipo_vistoria_id = ?)
+                   AND id NOT IN ({$placeholders})",
+                array_merge([$tipoId], $todosItensMantidos)
+            );
         }
 
         // Desativa grupos removidos

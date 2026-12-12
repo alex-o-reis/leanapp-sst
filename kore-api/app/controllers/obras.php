@@ -74,14 +74,15 @@ class Obras extends Controller
             return $this->error('Selecione a base e informe o nome da obra.', 422);
         }
 
+        $empresa = trim((string) ($data['empresa'] ?? ''));
         $coordenador = trim((string) ($data['coordenador'] ?? ''));
         $gerente = trim((string) ($data['gerente'] ?? ''));
         $meta = isset($data['meta_percentual']) && $data['meta_percentual'] !== '' ? (float) $data['meta_percentual'] : 95.00;
         $ativo = isset($data['ativo']) ? (int) $data['ativo'] : 1;
 
         Model::query(
-            "INSERT INTO obras (base_id, nome, coordenador, gerente, meta_percentual, ativo) VALUES (?, ?, ?, ?, ?, ?)",
-            [$baseId, $nome, $coordenador, $gerente, $meta, $ativo]
+            "INSERT INTO obras (base_id, nome, empresa, coordenador, gerente, meta_percentual, ativo) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            [$baseId, $nome, $empresa, $coordenador, $gerente, $meta, $ativo]
         );
 
         $created = Model::query("SELECT * FROM obras ORDER BY id DESC LIMIT 1")->fetch(PDO::FETCH_ASSOC);
@@ -107,14 +108,15 @@ class Obras extends Controller
             return $this->error('Selecione a base e informe o nome da obra.', 422);
         }
 
+        $empresa = trim((string) ($data['empresa'] ?? ''));
         $coordenador = trim((string) ($data['coordenador'] ?? ''));
         $gerente = trim((string) ($data['gerente'] ?? ''));
         $meta = isset($data['meta_percentual']) && $data['meta_percentual'] !== '' ? (float) $data['meta_percentual'] : 95.00;
         $ativo = isset($data['ativo']) ? (int) $data['ativo'] : 1;
 
         Model::query(
-            "UPDATE obras SET base_id = ?, nome = ?, coordenador = ?, gerente = ?, meta_percentual = ?, ativo = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-            [$baseId, $nome, $coordenador, $gerente, $meta, $ativo, (int) $id]
+            "UPDATE obras SET base_id = ?, nome = ?, empresa = ?, coordenador = ?, gerente = ?, meta_percentual = ?, ativo = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+            [$baseId, $nome, $empresa, $coordenador, $gerente, $meta, $ativo, (int) $id]
         );
 
         $updated = Model::query("SELECT * FROM obras WHERE id = ? LIMIT 1", [(int) $id])->fetch(PDO::FETCH_ASSOC);

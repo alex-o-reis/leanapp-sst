@@ -49,18 +49,18 @@ class VistoriaFormView extends View
                 UI.col(3, UI.input('date', 'v-data', true, 'Data da Auditoria', SstApi.todayIso()))
             ) +
             UI.row(
-                UI.col(3, UI.input('text', 'v-auditor', false, 'Auditor / Responsável', '')) +
-                UI.col(3, UI.input('text', 'v-etapa', false, 'Etapa da Obra', '')) +
-                UI.col(3, UI.input('text', 'v-frente', false, 'Frente / Local', '')) +
-                UI.col(3, UI.input('text', 'v-turno', false, 'Turno', ''))
+                UI.col(4, UI.input('text', 'v-auditor', false, 'Auditor / Responsável', '')) +
+                UI.col(4, UI.input('text', 'v-etapa', false, 'Etapa da Obra', '')) +
+                UI.col(4, UI.input('text', 'v-turno', false, 'Turno', ''))
             ) +
             UI.row(
-                UI.col(3, UI.input('number', 'v-trabalhadores', false, 'Trabalhadores Vistoriados', '', false, '', null, 0, null, 1)) +
+                UI.col(2, UI.input('number', 'v-efetivo-proprio', false, 'Efetivo Próprio', '0', false, '', null, 0, null, 1)) +
+                UI.col(2, UI.input('number', 'v-efetivo-terceiro', false, 'Efetivo Terceiro', '0', false, '', null, 0, null, 1)) +
                 UI.col(3, r.nativeSelect('v-situacao', 'Situação da Auditoria', [
                     { value: 'em_andamento', text: 'Em andamento' },
                     { value: 'concluida', text: 'Concluída' }
                 ])) +
-                UI.col(6, UI.div('d-flex align-items-end justify-content-end h-100 pb-3',
+                UI.col(5, UI.div('d-flex align-items-end justify-content-end h-100 pb-3',
                     UI.span('small text-muted', 'Auto-save pronto', { id: 'v-autosave-status' })
                 ))
             ),
@@ -234,13 +234,13 @@ class VistoriaFormView extends View
                     self.respostas[itemId].fotos = [];
                 }
                 self.respostas[itemId].fotos.push(res.data);
-                SstApi.toast('Foto anexada ao critério!');
+                SstApi.toast('Anexo adicionado ao critério!');
                 self.atualizarItemNoDom(itemId);
             };
             reader.readAsDataURL(file);
         });
 
-        // Remover foto
+        // Remover foto/anexo
         jQuery(document).on('click.vForm', '.btn-rem-foto', async function()
         {
             let fotoId = Number(jQuery(this).data('foto-id'));
@@ -253,7 +253,7 @@ class VistoriaFormView extends View
                     return Number(f.id) !== fotoId;
                 });
             }
-            SstApi.toast('Foto removida.');
+            SstApi.toast('Anexo removido.');
             self.atualizarItemNoDom(itemId);
         });
 
@@ -269,24 +269,40 @@ class VistoriaFormView extends View
             await self.salvarCabecalho(true);
         });
 
-        // Imprimir / PDF
+        // Imprimir / PDF — exibe exclusivamente itens pontuados
         jQuery(document).on('click.vForm', '#btn-imprimir-vistoria', function()
         {
-            if (self.tipoAtual)
-            {
-                (self.tipoAtual.grupos || []).forEach(function(g)
-                {
-                    let temResp = (g.itens || []).some(function(it) { return !!self.respostas[it.id]; });
-                    if (temResp)
-                    {
-                        self.expandedGroups[g.id] = true;
-                    }
-                });
-                self.renderChecklist();
-            }
-            self.atualizarCabecalhoImpressao();
+            self.prepararImpressao();
             window.print();
         });
+
+        jQuery(window).off('beforeprint.vForm').on('beforeprint.vForm', function()
+        {
+            if (jQuery('#vf-print-header-wrap').length)
+            {
+                self.prepararImpressao();
+            }
+        });
+    }
+
+    prepararImpressao()
+    {
+        let pontuados = ['conforme', 'parcial', 'nao_conforme', 'reincidente'];
+        if (this.tipoAtual)
+        {
+            let self = this;
+            (this.tipoAtual.grupos || []).forEach(function(g)
+            {
+                let temPontuado = (g.itens || []).some(function(it)
+                {
+                    let rIt = self.respostas[it.id];
+                    return !!(rIt && pontuados.includes(rIt.status));
+                });
+                self.expandedGroups[g.id] = temPontuado;
+            });
+            this.renderChecklist();
+        }
+        this.atualizarCabecalhoImpressao();
     }
 
     atualizarCabecalhoImpressao()
@@ -302,20 +318,36 @@ class VistoriaFormView extends View
         let obraNome = obraObj ? obraObj.nome : '';
         let subtitle = (baseCode && obraNome) ? (baseCode + ' — ' + obraNome) : (obraNome || '');
 
+        let st = this.calcularResumo();
+        let ep = Number(jQuery('#v-efetivo-proprio').val() || 0);
+        let et = Number(jQuery('#v-efetivo-terceiro').val() || 0);
+
         let headerHtml = SstApi.buildPrintHeader({
             eyebrow: 'RELATÓRIO DE AUDITORIA / VISTORIA DE SEGURANÇA · SST',
             title: tipoObj ? tipoObj.nome.toUpperCase() : 'AUDITORIA SST',
-            subtitle: subtitle,
+            subtitle: subtitle + ' · NOTA: ' + SstApi.formatNota(st.nota),
             base: baseObj,
             metaItems: [
+                { label: 'Nota Ponderada', value: SstApi.formatNota(st.nota) },
                 { label: 'Data da Auditoria', value: SstApi.formatDate(jQuery('#v-data').val()) },
                 { label: 'Auditor', value: jQuery('#v-auditor').val() || '—' },
-                { label: 'Frente / Local', value: jQuery('#v-frente').val() || '—' },
-                { label: 'Situação', value: jQuery('#v-situacao option:selected').text() || '—' }
+                { label: 'Efetivo (Próp. / Terc.)', value: ep + ' próprio(s) · ' + et + ' terceiro(s)' }
             ]
         });
 
-        jQuery('#vf-print-header-wrap').html(headerHtml);
+        let notaBadge = st.nota === null ? 'bg-secondary' : (st.nota >= 95 ? 'bg-success' : 'bg-warning text-dark');
+        let notaBar = UI.div(
+            'print-only d-flex align-items-center justify-content-between p-2 mb-2 border rounded bg-light',
+            UI.div('small fw-bold',
+                'Itens Pontuados — Conformes: ' + st.cont.conforme +
+                ' | Parciais: ' + st.cont.parcial +
+                ' | Não conformes: ' + st.cont.nao_conforme +
+                ' | Reincidentes: ' + st.cont.reincidente
+            ) +
+            UI.span('badge fs-6 ' + notaBadge, 'Nota Ponderada: ' + SstApi.formatNota(st.nota))
+        );
+
+        jQuery('#vf-print-header-wrap').html(headerHtml + notaBar);
     }
 
     async inicializarDados()
@@ -399,9 +431,15 @@ class VistoriaFormView extends View
         jQuery('#v-data').val(v.data_vistoria || SstApi.todayIso());
         jQuery('#v-auditor').val(v.auditor || '');
         jQuery('#v-etapa').val(v.etapa_obra || '');
-        jQuery('#v-frente').val(v.frente_local || '');
         jQuery('#v-turno').val(v.turno || '');
-        jQuery('#v-trabalhadores').val(v.qtd_trabalhadores !== null ? v.qtd_trabalhadores : '');
+        let epVal = (v.efetivo_proprio !== null && v.efetivo_proprio !== undefined)
+            ? Number(v.efetivo_proprio)
+            : Number(v.qtd_trabalhadores || 0);
+        let etVal = (v.efetivo_terceiro !== null && v.efetivo_terceiro !== undefined)
+            ? Number(v.efetivo_terceiro)
+            : 0;
+        jQuery('#v-efetivo-proprio').val(epVal);
+        jQuery('#v-efetivo-terceiro').val(etVal);
         jQuery('#v-situacao').val(v.situacao || 'em_andamento');
         jQuery('#v-obs-gerais').val(v.observacoes_gerais || '');
 
@@ -450,6 +488,8 @@ class VistoriaFormView extends View
 
     coletarCabecalho()
     {
+        let ep = Number(jQuery('#v-efetivo-proprio').val() || 0);
+        let et = Number(jQuery('#v-efetivo-terceiro').val() || 0);
         return {
             tipo_vistoria_id: Number(jQuery('#v-tipo-id').val()),
             base_id: Number(jQuery('#v-base-id').val()),
@@ -457,9 +497,10 @@ class VistoriaFormView extends View
             data_vistoria: jQuery('#v-data').val(),
             auditor: jQuery('#v-auditor').val(),
             etapa_obra: jQuery('#v-etapa').val(),
-            frente_local: jQuery('#v-frente').val(),
             turno: jQuery('#v-turno').val(),
-            qtd_trabalhadores: jQuery('#v-trabalhadores').val(),
+            efetivo_proprio: ep,
+            efetivo_terceiro: et,
+            qtd_trabalhadores: ep + et,
             situacao: jQuery('#v-situacao').val(),
             observacoes_gerais: jQuery('#v-obs-gerais').val()
         };
@@ -516,6 +557,7 @@ class VistoriaFormView extends View
             payload.plano_acao = {
                 assunto: $row.find('.pa-assunto').val() || $row.data('item-desc') || '',
                 responsavel: $row.find('.pa-responsavel').val() || '',
+                empresa: $row.find('.pa-empresa').val() || '',
                 descricao_achado: obs,
                 acao_corretiva: $row.find('.pa-acao').val() || '',
                 prazo: $row.find('.pa-prazo').val() || '',
@@ -660,6 +702,7 @@ class VistoriaFormView extends View
             : '';
 
         jQuery('#v-resumo-painel').html(linhaTopo + r.leanProgress(pctResp, 'primary', '7px') + chips + alertaNr);
+        this.atualizarCabecalhoImpressao();
     }
 
     renderChecklist()
@@ -711,6 +754,11 @@ class VistoriaFormView extends View
 
             let totalGrupo = (g.itens || []).length;
             let respGrupo = (g.itens || []).filter(function(it) { return !!(self.respostas[it.id] && self.respostas[it.id].status); }).length;
+            let temPontuadoGrupo = itensFiltrados.some(function(it)
+            {
+                let rIt = self.respostas[it.id];
+                return !!(rIt && ['conforme', 'parcial', 'nao_conforme', 'reincidente'].includes(rIt.status));
+            });
             let aberto = !!self.expandedGroups[g.id] || !!self.filtroBusca || self.filtroModo !== 'todos';
 
             let headerHtml = UI.div(
@@ -732,7 +780,8 @@ class VistoriaFormView extends View
             }).join('');
 
             let bodyHtml = UI.div(aberto ? '' : 'd-none', itensHtml, { id: 'sst-group-body-' + g.id });
-            html += UI.div('card leanapp-card mb-3', headerHtml + bodyHtml);
+            let groupCls = 'card leanapp-card mb-3 sst-checklist-group' + (temPontuadoGrupo ? '' : ' sst-grupo-sem-pontuados');
+            html += UI.div(groupCls, headerHtml + bodyHtml, { 'data-gid': g.id });
         });
 
         if (!gruposVisiveis)
@@ -771,27 +820,47 @@ class VistoriaFormView extends View
             );
         }).join('');
 
-        // Fotos anexadas
+        // Fotos e PDFs anexados
         let fotosHtml = (resp.fotos || []).map(function(f)
         {
-            let imgUrl = SstApi.url(f.arquivo_path);
+            let fileUrl = SstApi.url(f.arquivo_path);
+            let isPdf = String(f.arquivo_path || '').toLowerCase().endsWith('.pdf');
+            let midiaHtml = isPdf
+                ? UI.href(
+                    UI.icon('bi-file-earmark-pdf-fill', 'text-danger me-1') +
+                    UI.span('small fw-semibold', SstApi.esc(f.legenda || 'Documento PDF')),
+                    fileUrl,
+                    '_blank',
+                    'sst-pdf-chip'
+                )
+                : UI.href(
+                    UI.img(fileUrl, f.legenda || 'Evidência', 'sst-foto-thumb'),
+                    fileUrl,
+                    '_blank',
+                    'd-inline-block'
+                );
+
             return UI.div(
                 'position-relative d-inline-block',
-                UI.img(imgUrl, f.legenda || 'Evidência', 'sst-foto-thumb') +
+                midiaHtml +
                 UI.button('', UI.icon('bi-x'), 'btn-danger btn-sm position-absolute top-0 end-0 p-0 px-1 btn-rem-foto no-print', {
                     'data-foto-id': f.id,
                     'data-item-id': it.id,
-                    title: 'Remover foto'
+                    title: 'Remover anexo'
                 })
             );
         }).join('');
 
         let obsEFoto = UI.row(
-            UI.col(8, UI.input('text', '', false, '', resp.observacao || '', false, 'form-control-sm sst-item-obs')) +
-            UI.col(4, UI.div('d-flex align-items-center gap-2 no-print',
-                UI.element('label', { class: 'btn btn-outline-secondary btn-sm mb-0' },
-                    UI.icon('bi-camera', 'me-1') + 'Foto' +
-                    UI.element('input', { type: 'file', accept: 'image/*', class: 'd-none sst-foto-input', 'data-item-id': it.id })
+            UI.col(6, UI.input('text', '', false, '', resp.observacao || '', false, 'form-control-sm sst-item-obs')) +
+            UI.col(6, UI.div('d-flex flex-wrap align-items-center justify-content-end gap-2 no-print',
+                UI.element('label', { class: 'btn btn-outline-secondary btn-sm mb-0', title: 'Capturar pela câmera' },
+                    UI.icon('bi-camera', 'me-1') + 'Câmera' +
+                    UI.element('input', { type: 'file', accept: 'image/*', capture: 'environment', class: 'd-none sst-foto-input', 'data-item-id': it.id })
+                ) +
+                UI.element('label', { class: 'btn btn-outline-secondary btn-sm mb-0', title: 'Enviar foto ou documento PDF' },
+                    UI.icon('bi-paperclip', 'me-1') + 'Arquivo (Foto/PDF)' +
+                    UI.element('input', { type: 'file', accept: 'image/*,.pdf', class: 'd-none sst-foto-input', 'data-item-id': it.id })
                 ) +
                 UI.button('', UI.icon('bi-save', 'me-1') + 'Salvar nota', 'btn-outline-primary btn-sm btn-salvar-detalhe-item', { 'data-item-id': it.id })
             )),
@@ -813,9 +882,10 @@ class VistoriaFormView extends View
                 'mb-3',
                 UI.h6(UI.icon('bi-clipboard2-pulse', 'me-1') + 'Plano de Ação · Item Não Conforme', 'fw-bold text-warning-emphasis mb-2') +
                 UI.row(
-                    UI.col(6, UI.input('text', '', false, 'Assunto', pa.assunto || it.descricao, false, 'form-control-sm pa-assunto')) +
+                    UI.col(5, UI.input('text', '', false, 'Assunto', pa.assunto || it.descricao, false, 'form-control-sm pa-assunto')) +
                     UI.col(3, UI.input('text', '', false, 'Responsável', pa.responsavel || '', false, 'form-control-sm pa-responsavel')) +
-                    UI.col(3, r.nativeSelect('', 'Status', [
+                    UI.col(2, UI.input('text', '', false, 'Empresa / Empreiteira', pa.empresa || '', false, 'form-control-sm pa-empresa')) +
+                    UI.col(2, r.nativeSelect('', 'Status', [
                         { value: 'Aberta', text: 'Aberta', selected: (pa.status || 'Aberta') === 'Aberta' },
                         { value: 'Em andamento', text: 'Em andamento', selected: pa.status === 'Em andamento' },
                         { value: 'Aguardando validação', text: 'Aguardando validação', selected: pa.status === 'Aguardando validação' },
@@ -883,8 +953,11 @@ class VistoriaFormView extends View
             r.statusBadge('Peso ' + peso, peso >= 2 ? 'warning' : 'secondary')
         );
 
+        let pontuado = ['conforme', 'parcial', 'nao_conforme', 'reincidente'].includes(stAtual);
+        let rowCls = 'sst-item-row' + (pontuado ? ' sst-item-pontuado' : ' sst-nao-pontuado');
+
         let rowHtml = UI.div(
-            'sst-item-row',
+            rowCls,
             tituloItem +
             UI.div('d-flex flex-wrap gap-1', botoesHtml) +
             obsEFoto +
@@ -903,6 +976,7 @@ class VistoriaFormView extends View
             return;
         }
         let itemEncontrado = null;
+        let grupoEncontrado = null;
         (this.tipoAtual.grupos || []).forEach(function(g)
         {
             (g.itens || []).forEach(function(it)
@@ -910,6 +984,7 @@ class VistoriaFormView extends View
                 if (Number(it.id) === Number(itemId))
                 {
                     itemEncontrado = it;
+                    grupoEncontrado = g;
                 }
             });
         });
@@ -917,6 +992,17 @@ class VistoriaFormView extends View
         if (itemEncontrado)
         {
             jQuery('#sst-item-row-' + itemId).replaceWith(this.renderItemHtml(itemEncontrado));
+        }
+
+        if (grupoEncontrado)
+        {
+            let self = this;
+            let temPontuado = (grupoEncontrado.itens || []).some(function(it)
+            {
+                let rIt = self.respostas[it.id];
+                return !!(rIt && ['conforme', 'parcial', 'nao_conforme', 'reincidente'].includes(rIt.status));
+            });
+            jQuery('.sst-checklist-group[data-gid="' + grupoEncontrado.id + '"]').toggleClass('sst-grupo-sem-pontuados', !temPontuado);
         }
     }
 }
