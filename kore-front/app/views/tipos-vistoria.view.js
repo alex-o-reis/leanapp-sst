@@ -85,10 +85,24 @@ class TiposVistoriaView extends View
             UI.button('btn-confirmar-import', 'Importar Modelo', 'btn-primary')
         );
 
-        jQuery('.conteudo-interno').html(header + UI.div('', listCard, { id: 'tipo-lista-container' }) + editorWrap + modalImport);
+        let modalMoverItem = UI.modal(
+            'modal-mover-item',
+            UI.icon('bi-arrow-left-right', 'me-2 text-primary') + 'Mover Critério(s) entre Grupos',
+            UI.div('alert alert-light border py-2 px-3 small mb-3', '', { id: 'mover-item-resumo' }) +
+            r.nativeSelect('mover-grupo-destino', 'Grupo / Seção de Destino', [], true) +
+            r.nativeSelect('mover-posicao-destino', 'Posição no Grupo de Destino', [
+                { value: 'fim', text: 'No final do grupo' },
+                { value: 'inicio', text: 'No início do grupo' }
+            ]),
+            UI.button('btn-cancelar-mover', 'Cancelar', 'btn-outline-secondary', { 'data-bs-dismiss': 'modal' }) +
+            UI.button('btn-confirmar-mover-modal', UI.icon('bi-check2', 'me-1') + 'Mover Agora', 'btn-primary')
+        );
+
+        jQuery('.conteudo-interno').html(header + UI.div('', listCard, { id: 'tipo-lista-container' }) + editorWrap + modalImport + modalMoverItem);
         jQuery('#modal-importar-tipo .modal-dialog').addClass('modal-lg');
         this.workbookImport = null;
         this.payloadExcelImport = null;
+        this.itensParaMover = [];
         this.bindEvents();
     }
 
@@ -360,6 +374,61 @@ class TiposVistoriaView extends View
             self.reordenarCodigosSequenciais();
         });
 
+        // Seleção por clique (checkbox ou clique no código travado) para mover itens entre grupos
+        jQuery(document).on('change.tiposView', '.ed-item-check', function()
+        {
+            jQuery(this).closest('.ed-item-row').toggleClass('sst-item-selected', jQuery(this).is(':checked'));
+            self.atualizarBarraMovimentacao();
+        });
+
+        jQuery(document).on('click.tiposView', '.ed-item-codigo', function()
+        {
+            let $chk = jQuery(this).closest('.ed-item-row').find('.ed-item-check');
+            $chk.prop('checked', !$chk.is(':checked')).trigger('change');
+        });
+
+        jQuery(document).on('click.tiposView', '#btn-limpar-selecao', function()
+        {
+            jQuery('#ed-grupos-list .ed-item-check').prop('checked', false);
+            jQuery('#ed-grupos-list .ed-item-row').removeClass('sst-item-selected');
+            self.atualizarBarraMovimentacao();
+        });
+
+        jQuery(document).on('click.tiposView', '#btn-executar-mover', function()
+        {
+            let destIdx = Number(jQuery('#ed-move-destino').val());
+            let pos = jQuery('#ed-move-posicao').val() || 'fim';
+            let selecionados = jQuery('#ed-grupos-list .ed-item-row').filter(function()
+            {
+                return jQuery(this).find('.ed-item-check').is(':checked');
+            }).toArray();
+            self.moverElementosParaGrupo(selecionados, destIdx, pos);
+        });
+
+        jQuery(document).on('click.tiposView', '.btn-mover-item', function()
+        {
+            let $row = jQuery(this).closest('.ed-item-row');
+            if (!$row.length) return;
+            self.itensParaMover = [$row[0]];
+            let cod = $row.find('.ed-item-codigo').val() || '';
+            let desc = $row.find('.ed-item-desc').val() || '(Sem descrição)';
+            jQuery('#mover-item-resumo').html(UI.code(SstApi.esc(cod), 'me-2') + UI.strong(SstApi.esc(desc)));
+            self.popularOpcoesGrupos('#mover-grupo-destino', Number($row.closest('.ed-itens-wrap').attr('data-gidx')));
+            UI.showModal('modal-mover-item');
+        });
+
+        jQuery(document).on('click.tiposView', '#btn-confirmar-mover-modal', function()
+        {
+            let destIdx = Number(jQuery('#mover-grupo-destino').val());
+            let pos = jQuery('#mover-posicao-destino').val() || 'fim';
+            if (self.itensParaMover && self.itensParaMover.length)
+            {
+                self.moverElementosParaGrupo(self.itensParaMover, destIdx, pos);
+                self.itensParaMover = [];
+            }
+            UI.hideModal('modal-mover-item');
+        });
+
         // Drag and Drop de itens dentro do grupo e entre grupos
         jQuery(document).on('dragstart.tiposView', '.ed-drag-handle', function(e)
         {
@@ -538,9 +607,29 @@ class TiposVistoriaView extends View
             UI.button('btn-salvar-tipo-completo', UI.icon('bi-check-lg', 'me-1') + 'Salvar Tipo de Auditoria', 'btn-primary btn-sm')
         );
 
+        let moveBar = UI.div(
+            'd-none alert alert-success py-2 px-3 mb-3 ed-move-sticky shadow-sm',
+            UI.div('d-flex flex-wrap align-items-center justify-content-between gap-2',
+                UI.div('d-flex align-items-center gap-2',
+                    UI.icon('bi-check2-square', 'fs-5') +
+                    UI.element('strong', { id: 'ed-move-count' }, '0 item(ns) selecionado(s)')
+                ) +
+                UI.div('d-flex flex-wrap align-items-center gap-2',
+                    r.nativeSelect('ed-move-destino', '', [], false, 'form-select-sm w-auto') +
+                    r.nativeSelect('ed-move-posicao', '', [
+                        { value: 'fim', text: 'No final do grupo' },
+                        { value: 'inicio', text: 'No início do grupo' }
+                    ], false, 'form-select-sm w-auto') +
+                    UI.button('btn-executar-mover', UI.icon('bi-arrow-left-right', 'me-1') + 'Mover Selecionados', 'btn-primary btn-sm') +
+                    UI.button('btn-limpar-selecao', 'Limpar', 'btn-outline-secondary btn-sm')
+                )
+            ),
+            { id: 'ed-move-bar' }
+        );
+
         let gruposCard = r.card(
             UI.icon('bi-list-nested', 'me-2') + 'Grupos e Itens do Checklist',
-            UI.div('', '', { id: 'ed-grupos-list' }),
+            moveBar + UI.div('', '', { id: 'ed-grupos-list' }),
             UI.button('btn-add-grupo', UI.icon('bi-plus-circle', 'me-1') + 'Adicionar Grupo / Seção', 'btn-outline-primary btn-sm'),
             'mb-4'
         );
@@ -570,6 +659,11 @@ class TiposVistoriaView extends View
                 let seqCod = gCod + '-' + String(iIdx + 1).padStart(2, '0');
                 return UI.row(
                     UI.col(2, UI.div('d-flex align-items-center gap-1',
+                        UI.element('input', {
+                            type: 'checkbox',
+                            class: 'form-check-input mt-0 ed-item-check',
+                            title: 'Selecionar item para mover em lote entre grupos'
+                        }) +
                         UI.element('span', {
                             class: 'ed-drag-handle text-muted px-1',
                             draggable: 'true',
@@ -581,7 +675,7 @@ class TiposVistoriaView extends View
                             readonly: 'readonly',
                             tabindex: '-1',
                             class: 'form-control form-control-sm ed-item-codigo font-monospace fw-semibold',
-                            title: 'Código sequencial automático (travado)'
+                            title: 'Clique para selecionar ou arraste pela alça · Código sequencial travado'
                         })
                     )) +
                     UI.col(6, UI.input('text', '', false, '', it.descricao || '', false, 'form-control-sm ed-item-desc', null, null, null, null)) +
@@ -590,7 +684,10 @@ class TiposVistoriaView extends View
                         { value: '2', text: 'Peso 2', selected: Number(it.peso) === 2 }
                     ], false, 'form-select-sm ed-item-peso')) +
                     UI.col(1, UI.input('text', '', false, '', it.norma_referencia || '', false, 'form-control-sm ed-item-norma')) +
-                    UI.col(1, UI.button('', UI.icon('bi-x-lg'), 'btn-outline-danger btn-sm w-100 btn-rem-item', { 'data-gidx': gIdx, 'data-iidx': iIdx, title: 'Remover item' })),
+                    UI.col(1, UI.div('d-flex gap-1',
+                        UI.button('', UI.icon('bi-arrow-left-right'), 'btn-outline-primary btn-sm flex-fill btn-mover-item', { title: 'Mover item para outro grupo' }) +
+                        UI.button('', UI.icon('bi-x-lg'), 'btn-outline-danger btn-sm flex-fill btn-rem-item', { 'data-gidx': gIdx, 'data-iidx': iIdx, title: 'Remover item' })
+                    )),
                     'g-2 align-items-center mb-2 ed-item-row',
                     { 'data-item-id': it.id || '' }
                 );
@@ -626,6 +723,86 @@ class TiposVistoriaView extends View
 
         jQuery('#ed-grupos-list').html(html);
         this.reordenarCodigosSequenciais();
+        this.atualizarBarraMovimentacao();
+    }
+
+    popularOpcoesGrupos(selector, excluirIdx = null)
+    {
+        let $sel = jQuery(selector);
+        if (!$sel.length) return;
+        let atual = $sel.val();
+        let firstOther = null;
+        $sel.empty();
+        jQuery('#ed-grupos-list .ed-grupo-card').each(function(idx)
+        {
+            let cod = String(jQuery(this).find('.ed-grupo-codigo').val() || String(idx + 1).padStart(2, '0')).trim();
+            let nome = String(jQuery(this).find('.ed-grupo-nome').val() || ('Grupo ' + cod)).trim();
+            if (excluirIdx !== null && idx !== excluirIdx && firstOther === null)
+            {
+                firstOther = String(idx);
+            }
+            $sel.append(jQuery('<option>', {
+                value: String(idx),
+                text: cod + ' — ' + nome
+            }));
+        });
+        if (atual && $sel.find('option[value="' + atual + '"]').length && (excluirIdx === null || Number(atual) !== excluirIdx))
+        {
+            $sel.val(atual);
+        }
+        else if (firstOther !== null)
+        {
+            $sel.val(firstOther);
+        }
+    }
+
+    atualizarBarraMovimentacao()
+    {
+        let qtd = jQuery('#ed-grupos-list .ed-item-check:checked').length;
+        if (qtd <= 0)
+        {
+            jQuery('#ed-move-bar').addClass('d-none');
+            return;
+        }
+        jQuery('#ed-move-count').text(qtd + ' item(ns) selecionado(s)');
+        this.popularOpcoesGrupos('#ed-move-destino');
+        jQuery('#ed-move-bar').removeClass('d-none');
+    }
+
+    moverElementosParaGrupo(elementos, destIdx, posicao)
+    {
+        if (!Array.isArray(elementos) || !elementos.length)
+        {
+            return;
+        }
+        let $destCard = jQuery('#ed-grupos-list .ed-grupo-card').eq(destIdx);
+        let wrap = $destCard.find('.ed-itens-wrap')[0];
+        if (!wrap)
+        {
+            SstApi.toast('Grupo de destino não encontrado.', 'warning');
+            return;
+        }
+
+        let lista = posicao === 'inicio' ? elementos.slice().reverse() : elementos;
+        lista.forEach(function(el)
+        {
+            if (posicao === 'inicio' && wrap.firstElementChild)
+            {
+                wrap.insertBefore(el, wrap.firstElementChild);
+            }
+            else
+            {
+                wrap.appendChild(el);
+            }
+            jQuery(el).find('.ed-item-check').prop('checked', false);
+            jQuery(el).removeClass('sst-item-selected');
+        });
+
+        this.reordenarCodigosSequenciais();
+        this.sincronizarEstadoDoDom();
+        this.atualizarBarraMovimentacao();
+        let gCod = $destCard.find('.ed-grupo-codigo').val() || '';
+        SstApi.toast(elementos.length + ' item(ns) movido(s) para o grupo ' + gCod + '!');
     }
 
     /**

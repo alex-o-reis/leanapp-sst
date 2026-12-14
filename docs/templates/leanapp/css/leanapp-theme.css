@@ -909,7 +909,21 @@ select.form-select::picker-icon,
 .ed-item-codigo[readonly]
 {
     background-color: #F1F5F9;
-    cursor: not-allowed;
+    cursor: pointer;
+}
+
+.ed-item-row.sst-item-selected
+{
+    background-color: #ECFDF5;
+    border-radius: 6px;
+    outline: 1px solid #10B981;
+}
+
+.ed-move-sticky
+{
+    position: sticky;
+    top: 12px;
+    z-index: 35;
 }
 
 .acid-print-text
