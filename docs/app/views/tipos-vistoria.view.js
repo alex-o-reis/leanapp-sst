@@ -374,7 +374,17 @@ class TiposVistoriaView extends View
             self.reordenarCodigosSequenciais();
         });
 
-        // Seleção por clique (checkbox ou clique no código travado) para mover itens entre grupos
+        // Marcar / desmarcar todos os itens dentro de um grupo
+        jQuery(document).on('change.tiposView', '.ed-grupo-check-all', function()
+        {
+            let marcado = jQuery(this).is(':checked');
+            let $card = jQuery(this).closest('.ed-grupo-card');
+            $card.find('.ed-item-check').prop('checked', marcado);
+            $card.find('.ed-item-row').toggleClass('sst-item-selected', marcado);
+            self.atualizarBarraMovimentacao();
+        });
+
+        // Seleção por clique (checkbox ou clique no código travado) para mover ou excluir itens
         jQuery(document).on('change.tiposView', '.ed-item-check', function()
         {
             jQuery(this).closest('.ed-item-row').toggleClass('sst-item-selected', jQuery(this).is(':checked'));
@@ -389,9 +399,37 @@ class TiposVistoriaView extends View
 
         jQuery(document).on('click.tiposView', '#btn-limpar-selecao', function()
         {
-            jQuery('#ed-grupos-list .ed-item-check').prop('checked', false);
+            jQuery('#ed-grupos-list .ed-item-check, #ed-grupos-list .ed-grupo-check-all')
+                .prop('checked', false)
+                .prop('indeterminate', false);
             jQuery('#ed-grupos-list .ed-item-row').removeClass('sst-item-selected');
             self.atualizarBarraMovimentacao();
+        });
+
+        jQuery(document).on('click.tiposView', '#btn-excluir-selecionados', function()
+        {
+            let $selecionados = jQuery('#ed-grupos-list .ed-item-row').filter(function()
+            {
+                return jQuery(this).find('.ed-item-check').is(':checked');
+            });
+            let qtd = $selecionados.length;
+            if (qtd <= 0)
+            {
+                return;
+            }
+            SstApi.confirm(
+                'Excluir Critérios Selecionados',
+                'Deseja remover permanentemente os ' + qtd + ' critério(s) selecionado(s) deste modelo?',
+                function()
+                {
+                    $selecionados.remove();
+                    jQuery('#ed-grupos-list .ed-grupo-check-all').prop('checked', false).prop('indeterminate', false);
+                    self.reordenarCodigosSequenciais();
+                    self.sincronizarEstadoDoDom();
+                    self.atualizarBarraMovimentacao();
+                    SstApi.toast(qtd + ' critério(s) removido(s)!');
+                }
+            );
         });
 
         jQuery(document).on('click.tiposView', '#btn-executar-mover', function()
@@ -621,6 +659,7 @@ class TiposVistoriaView extends View
                         { value: 'inicio', text: 'No início do grupo' }
                     ], false, 'form-select-sm w-auto') +
                     UI.button('btn-executar-mover', UI.icon('bi-arrow-left-right', 'me-1') + 'Mover Selecionados', 'btn-primary btn-sm') +
+                    UI.button('btn-excluir-selecionados', UI.icon('bi-trash', 'me-1') + 'Excluir Selecionados', 'btn-danger btn-sm') +
                     UI.button('btn-limpar-selecao', 'Limpar', 'btn-outline-secondary btn-sm')
                 )
             ),
@@ -705,12 +744,19 @@ class TiposVistoriaView extends View
             );
 
             let cabItens = UI.row(
-                UI.col(2, UI.small('Ordem / Código', 'text-muted fw-semibold')) +
+                UI.col(2, UI.div('d-flex align-items-center gap-2',
+                    UI.element('input', {
+                        type: 'checkbox',
+                        class: 'form-check-input mt-0 ed-grupo-check-all',
+                        title: 'Marcar ou desmarcar todos os itens deste grupo'
+                    }) +
+                    UI.small('Marcar todos / Código', 'text-muted fw-semibold')
+                )) +
                 UI.col(6, UI.small('Descrição do Critério (arraste pela alça para organizar)', 'text-muted fw-semibold')) +
                 UI.col(2, UI.small('Peso', 'text-muted fw-semibold')) +
                 UI.col(1, UI.small('Norma', 'text-muted fw-semibold')) +
                 UI.col(1, ''),
-                'g-2 mb-1'
+                'g-2 mb-1 align-items-center'
             );
 
             return UI.div(
@@ -758,6 +804,17 @@ class TiposVistoriaView extends View
 
     atualizarBarraMovimentacao()
     {
+        jQuery('#ed-grupos-list .ed-grupo-card').each(function()
+        {
+            let $card = jQuery(this);
+            let total = $card.find('.ed-item-check').length;
+            let marc = $card.find('.ed-item-check:checked').length;
+            let $master = $card.find('.ed-grupo-check-all');
+            $master
+                .prop('checked', total > 0 && marc === total)
+                .prop('indeterminate', marc > 0 && marc < total);
+        });
+
         let qtd = jQuery('#ed-grupos-list .ed-item-check:checked').length;
         if (qtd <= 0)
         {
