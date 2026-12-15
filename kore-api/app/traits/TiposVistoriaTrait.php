@@ -16,4 +16,5 @@ trait TiposVistoriaTrait
     public $ATIVO = 1;
     public $CREATED_AT;
     public $UPDATED_AT;
+    public $EH_PADRAO = 0;
 }

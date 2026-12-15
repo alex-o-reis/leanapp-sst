@@ -5,7 +5,7 @@
  */
 class SstDemoStore
 {
-    static STORAGE_KEY = 'leanapp_sst_demo_db_v6';
+    static STORAGE_KEY = 'leanapp_sst_demo_db_v7';
     static _initPromise = null;
     static _snapshots = null;
     static UFIR_REAIS = 1.0641;
@@ -125,10 +125,10 @@ class SstDemoStore
                 catch (e) {}
             }
 
-            // Carrega os dois checklists reais e os snapshots dos módulos SST
+            // Carrega os dois checklists padrão (Auditoria Padrão e Alojamento Padrão) e snapshots SST
             let [secCrit, secAloj, snaps] = await Promise.all([
-                fetch('data/avaliacao_criterio.json').then(function(r) { return r.json(); }),
-                fetch('data/vistoria_alojamento.json').then(function(r) { return r.json(); }),
+                fetch('data/auditoria_padrao.json').then(function(r) { return r.json(); }),
+                fetch('data/alojamento_padrao.json').then(function(r) { return r.json(); }),
                 fetch('data/demo_snapshots.json').then(function(r) { return r.json(); }).catch(function() { return {}; })
             ]);
             SstDemoStore._snapshots = snaps || {};
@@ -179,23 +179,25 @@ class SstDemoStore
                 tipos_vistoria: [
                     {
                         id: 1,
-                        codigo: 'avaliacao_criterio',
-                        nome: 'Avaliação por critério',
-                        descricao: 'Checklist completo de segurança da obra (71 grupos e 445 critérios).',
+                        codigo: 'auditoria_padrao',
+                        nome: 'Auditoria Padrão',
+                        descricao: 'Checklist padrão completo de segurança da obra (93 grupos e 742 critérios). Duplique este modelo para criar suas próprias vistorias.',
                         permite_nr28: 1,
                         permite_plano_acao: 1,
                         peso_parcial_fator: 0.5,
+                        eh_padrao: 1,
                         ativo: 1,
                         grupos: mapSections(secCrit)
                     },
                     {
                         id: 2,
-                        codigo: 'vistoria_alojamento',
-                        nome: 'Vistoria de Alojamento',
-                        descricao: 'Checklist dedicado para auditoria de alojamentos (12 grupos e 70 critérios).',
+                        codigo: 'alojamento_padrao',
+                        nome: 'Check List Padrão de Alojamento',
+                        descricao: 'Checklist padrão dedicado para auditoria de alojamentos (12 grupos e 133 critérios). Duplique este modelo para criar suas próprias vistorias.',
                         permite_nr28: 1,
                         permite_plano_acao: 1,
                         peso_parcial_fator: 0.5,
+                        eh_padrao: 1,
                         ativo: 1,
                         grupos: mapSections(secAloj)
                     }
@@ -598,6 +600,7 @@ class SstDemoStore
             if (p1) return db.tipos_vistoria.find(function(x) { return Number(x.id) === Number(p1); });
             return db.tipos_vistoria
                 .filter(function(t) { return params.ativo === undefined || params.ativo === '' || Number(t.ativo) === Number(params.ativo); })
+                .sort(function(a, b) { return Number(b.eh_padrao || 0) - Number(a.eh_padrao || 0) || Number(a.id) - Number(b.id); })
                 .map(resumoTipo);
         }
         if (method === 'POST' && p1 === 'duplicar')
@@ -605,8 +608,10 @@ class SstDemoStore
             let orig = db.tipos_vistoria.find(function(x) { return Number(x.id) === Number(p2); });
             let clone = JSON.parse(JSON.stringify(orig));
             clone.id = db.seq.tipos++;
-            clone.nome = orig.nome + ' (Cópia)';
-            clone.codigo = orig.codigo + '_copia_' + clone.id;
+            let nomeInf = (data && data.nome) ? String(data.nome).trim() : '';
+            clone.nome = nomeInf || (orig.nome + ' (Cópia)');
+            clone.codigo = (orig.codigo || 'tipo') + '_copia_' + clone.id;
+            clone.eh_padrao = 0;
             (clone.grupos || []).forEach(function(g)
             {
                 g.id = db.seq.grupos++;
@@ -626,6 +631,7 @@ class SstDemoStore
                 permite_nr28: Number(data.permite_nr28 ?? 1),
                 permite_plano_acao: Number(data.permite_plano_acao ?? 1),
                 peso_parcial_fator: Number(data.peso_parcial_fator ?? 0.5),
+                eh_padrao: 0,
                 ativo: Number(data.ativo ?? 1),
                 grupos: (data.grupos || []).map(function(g, gi)
                 {
@@ -682,6 +688,11 @@ class SstDemoStore
         }
         if (method === 'DELETE')
         {
+            let alvo = db.tipos_vistoria.find(function(x) { return Number(x.id) === Number(p1); });
+            if (alvo && Number(alvo.eh_padrao) === 1)
+            {
+                throw new Error('Modelos padrão não podem ser excluídos. Duplique para criar sua própria vistoria.');
+            }
             db.tipos_vistoria = db.tipos_vistoria.filter(function(x) { return Number(x.id) !== Number(p1); });
             SstDemoStore.saveDb(db);
             return { message: 'Removido.' };

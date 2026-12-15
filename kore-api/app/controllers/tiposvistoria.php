@@ -39,7 +39,7 @@ class Tiposvistoria extends Controller
             $sql .= ' WHERE t.ativo = ?';
             $params[] = (int) $ativo;
         }
-        $sql .= ' ORDER BY t.id ASC';
+        $sql .= ' ORDER BY COALESCE(t.eh_padrao, 0) DESC, t.id ASC';
 
         $rows = Model::query($sql, $params)->fetchAll(PDO::FETCH_ASSOC);
         return $this->json($rows);
@@ -144,6 +144,16 @@ class Tiposvistoria extends Controller
         }
 
         $tipoId = (int) $id;
+        $existing = Model::query("SELECT id, eh_padrao FROM tipos_vistoria WHERE id = ? LIMIT 1", [$tipoId])->fetch(PDO::FETCH_ASSOC);
+        if (!$existing)
+        {
+            return $this->error('Tipo de vistoria não encontrado.', 404);
+        }
+        if ((int) ($existing['eh_padrao'] ?? 0) === 1)
+        {
+            return $this->error('Modelos padrão não podem ser excluídos. Duplique este modelo para criar sua própria vistoria.', 409);
+        }
+
         $vinc = Model::query("SELECT COUNT(*) AS total FROM vistorias WHERE tipo_vistoria_id = ?", [$tipoId])->fetch(PDO::FETCH_ASSOC);
         if ((int) ($vinc['total'] ?? 0) > 0)
         {
@@ -177,12 +187,14 @@ class Tiposvistoria extends Controller
             return $this->error('Tipo de vistoria de origem não encontrado.', 404);
         }
 
-        $novoNome = $origem['nome'] . ' (Cópia)';
-        $novoCodigo = $this->garantirCodigoUnico($origem['codigo'] . '_copia');
+        $data = $this->request->input();
+        $nomeInf = trim((string) ($data['nome'] ?? ''));
+        $novoNome = $nomeInf !== '' ? $nomeInf : ($origem['nome'] . ' (Cópia)');
+        $novoCodigo = $this->garantirCodigoUnico($this->gerarSlug($novoNome));
 
         Model::query(
-            "INSERT INTO tipos_vistoria (codigo, nome, descricao, permite_nr28, permite_plano_acao, peso_parcial_fator, ativo)
-             VALUES (?, ?, ?, ?, ?, ?, 1)",
+            "INSERT INTO tipos_vistoria (codigo, nome, descricao, permite_nr28, permite_plano_acao, peso_parcial_fator, eh_padrao, ativo)
+             VALUES (?, ?, ?, ?, ?, ?, 0, 1)",
             [
                 $novoCodigo,
                 $novoNome,

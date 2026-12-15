@@ -33,7 +33,6 @@ class TiposVistoriaView extends View
                 UI.table(
                     UI.thead(UI.tr(
                         UI.th('Nome do Tipo') +
-                        UI.th('Código') +
                         UI.th('Grupos') +
                         UI.th('Itens') +
                         UI.th('Recursos') +
@@ -98,7 +97,19 @@ class TiposVistoriaView extends View
             UI.button('btn-confirmar-mover-modal', UI.icon('bi-check2', 'me-1') + 'Mover Agora', 'btn-primary')
         );
 
-        jQuery('.conteudo-interno').html(header + UI.div('', listCard, { id: 'tipo-lista-container' }) + editorWrap + modalImport + modalMoverItem);
+        let modalDuplicar = UI.modal(
+            'modal-duplicar-tipo',
+            UI.icon('bi-copy', 'me-2 text-primary') + 'Criar Nova Auditoria a partir do Modelo',
+            UI.hidden('dup-origem-id', '') +
+            UI.div('alert alert-info py-2 px-3 small mb-3',
+                'Todos os grupos e critérios serão copiados para que você personalize sua nova vistoria sem alterar o modelo padrão.'
+            ) +
+            UI.input('text', 'dup-tipo-nome', true, 'Nome da Nova Auditoria / Vistoria', ''),
+            UI.button('btn-cancelar-dup', 'Cancelar', 'btn-outline-secondary', { 'data-bs-dismiss': 'modal' }) +
+            UI.button('btn-confirmar-duplicar', UI.icon('bi-copy', 'me-1') + 'Duplicar e Editar', 'btn-primary')
+        );
+
+        jQuery('.conteudo-interno').html(header + UI.div('', listCard, { id: 'tipo-lista-container' }) + editorWrap + modalImport + modalMoverItem + modalDuplicar);
         jQuery('#modal-importar-tipo .modal-dialog').addClass('modal-lg');
         this.workbookImport = null;
         this.payloadExcelImport = null;
@@ -138,17 +149,29 @@ class TiposVistoriaView extends View
         jQuery(document).on('click.tiposView', '.btn-duplicar-tipo', function()
         {
             let id = Number(jQuery(this).data('id'));
-            let nome = jQuery(this).data('nome');
-            SstApi.confirm(
-                'Duplicar Tipo de Auditoria',
-                'Criar uma cópia completa (com todos os grupos e itens) de "' + nome + '"?',
-                async function()
-                {
-                    await SstApi.post('tiposvistoria/duplicar/' + id, {});
-                    SstApi.toast('Tipo duplicado com sucesso!');
-                    self.carregarTipos();
-                }
-            );
+            let nome = String(jQuery(this).data('nome') || '');
+            jQuery('#dup-origem-id').val(id);
+            jQuery('#dup-tipo-nome').val(nome ? (nome + ' — Minha Cópia') : 'Nova Auditoria');
+            UI.showModal('modal-duplicar-tipo');
+        });
+
+        jQuery(document).on('click.tiposView', '#btn-confirmar-duplicar', async function()
+        {
+            let id = Number(jQuery('#dup-origem-id').val());
+            let nome = (jQuery('#dup-tipo-nome').val() || '').trim();
+            if (!nome)
+            {
+                SstApi.toast('Informe o nome da nova auditoria.', 'warning');
+                return;
+            }
+            let res = await SstApi.post('tiposvistoria/duplicar/' + id, { nome: nome });
+            UI.hideModal('modal-duplicar-tipo');
+            SstApi.toast('Nova auditoria criada! Você já pode personalizá-la.');
+            await self.carregarTipos();
+            if (res && res.data)
+            {
+                self.abrirEditor(res.data);
+            }
         });
 
         jQuery(document).on('click.tiposView', '.btn-exportar-tipo', async function()
@@ -580,6 +603,8 @@ class TiposVistoriaView extends View
 
         let rowsHtml = this.tipos.map(function(t)
         {
+            let ehPadrao = Number(t.eh_padrao) === 1;
+            let badgePadrao = ehPadrao ? r.statusBadge('Padrão', 'primary', 'ms-2') : '';
             let recursos =
                 (Number(t.permite_plano_acao) === 1 ? r.statusBadge('Plano de Ação', 'info', 'me-1') : '') +
                 (Number(t.permite_nr28) === 1 ? r.statusBadge('NR-28', 'warning') : '');
@@ -588,17 +613,24 @@ class TiposVistoriaView extends View
                 ? r.statusBadge('Ativo', 'success')
                 : r.statusBadge('Inativo', 'secondary');
 
+            let btnDuplicar = ehPadrao
+                ? UI.button('', UI.icon('bi-copy', 'me-1') + 'Duplicar', 'btn-outline-primary btn-sm btn-duplicar-tipo', { 'data-id': t.id, 'data-nome': t.nome, title: 'Duplicar modelo padrão para criar sua auditoria' })
+                : UI.button('', UI.icon('bi-copy'), 'btn-outline-secondary btn-sm btn-duplicar-tipo', { 'data-id': t.id, 'data-nome': t.nome, title: 'Duplicar modelo' });
+
+            let btnExcluir = ehPadrao
+                ? ''
+                : UI.button('', UI.icon('bi-trash'), 'btn-outline-danger btn-sm btn-excluir-tipo', { 'data-id': t.id, 'data-nome': t.nome, title: 'Excluir' });
+
             let acoes = r.tableActions(
                 UI.button('', UI.icon('bi-pencil'), 'btn-outline-primary btn-sm btn-editar-tipo', { 'data-id': t.id, title: 'Editar grupos e itens' }) +
-                UI.button('', UI.icon('bi-copy'), 'btn-outline-secondary btn-sm btn-duplicar-tipo', { 'data-id': t.id, 'data-nome': t.nome, title: 'Duplicar modelo' }) +
+                btnDuplicar +
                 UI.button('', UI.icon('bi-file-earmark-excel'), 'btn-outline-success btn-sm btn-exportar-excel', { 'data-id': t.id, title: 'Exportar Excel (.xlsx)' }) +
                 UI.button('', UI.icon('bi-filetype-json'), 'btn-outline-secondary btn-sm btn-exportar-tipo', { 'data-id': t.id, title: 'Exportar JSON' }) +
-                UI.button('', UI.icon('bi-trash'), 'btn-outline-danger btn-sm btn-excluir-tipo', { 'data-id': t.id, 'data-nome': t.nome, title: 'Excluir' })
+                btnExcluir
             );
 
             return UI.tr(
-                UI.td(UI.strong(SstApi.esc(t.nome)) + UI.br() + UI.small(SstApi.esc(t.descricao || ''), 'text-muted')) +
-                UI.td(UI.code(SstApi.esc(t.codigo))) +
+                UI.td(UI.strong(SstApi.esc(t.nome)) + badgePadrao + UI.br() + UI.small(SstApi.esc(t.descricao || ''), 'text-muted')) +
                 UI.td(r.statusBadge(String(t.total_grupos || 0), 'navy')) +
                 UI.td(r.statusBadge(String(t.total_itens || 0), 'primary')) +
                 UI.td(recursos || '—') +
@@ -623,11 +655,19 @@ class TiposVistoriaView extends View
         this.editandoTipo = JSON.parse(JSON.stringify(tipo));
         jQuery('#tipo-lista-container').addClass('d-none');
 
+        let avisoPadrao = Number(tipo.eh_padrao) === 1
+            ? UI.div('alert alert-info py-2 px-3 small mb-3',
+                UI.icon('bi-shield-check', 'me-1') +
+                'Este é um Modelo Padrão de referência. Para criar uma vistoria personalizada mantendo este padrão intacto, utilize o botão Duplicar na tela anterior.'
+            )
+            : '';
+
         let dadosGerais = r.card(
             UI.icon('bi-sliders', 'me-2') + (tipo.id ? 'Editar Tipo de Auditoria' : 'Novo Tipo de Auditoria'),
+            avisoPadrao +
+            UI.hidden('ed-tipo-codigo', tipo.codigo || '') +
             UI.row(
-                UI.col(5, UI.input('text', 'ed-tipo-nome', true, 'Nome do Tipo de Auditoria', tipo.nome || '')) +
-                UI.col(3, UI.input('text', 'ed-tipo-codigo', false, 'Código (opcional)', tipo.codigo || '')) +
+                UI.col(8, UI.input('text', 'ed-tipo-nome', true, 'Nome do Tipo de Auditoria', tipo.nome || '')) +
                 UI.col(2, UI.input('number', 'ed-tipo-fator', false, 'Fator Parcial', tipo.peso_parcial_fator || 0.5, false, '', null, 0, 1, 0.1)) +
                 UI.col(2, r.nativeSelect('ed-tipo-ativo', 'Situação', [
                     { value: '1', text: 'Ativo', selected: Number(tipo.ativo) !== 0 },
