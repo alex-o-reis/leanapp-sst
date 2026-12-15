@@ -200,6 +200,23 @@ class VistoriaFormView extends View
             await self.salvarRespostaItem(itemId, resp.status, true);
         });
 
+        // Auto-save ao editar a caixa de observação de um item já avaliado
+        jQuery(document).on('change.vForm', '.sst-item-obs', async function()
+        {
+            let $row = jQuery(this).closest('.sst-item-row');
+            let itemId = Number(String($row.attr('id') || '').replace('sst-item-row-', ''));
+            let resp = self.respostas[itemId];
+            if (!itemId || !resp || !resp.status)
+            {
+                return;
+            }
+            let novoTexto = String(jQuery(this).val() || '');
+            if (novoTexto !== String(resp.observacao || ''))
+            {
+                await self.salvarRespostaItem(itemId, resp.status, false);
+            }
+        });
+
         // Upload de foto em um item
         jQuery(document).on('change.vForm', '.sst-foto-input', async function()
         {
@@ -544,6 +561,19 @@ class VistoriaFormView extends View
         jQuery('#v-autosave-status').text('Salvando item...');
         let $row = jQuery('#sst-item-row-' + itemId);
         let obs = $row.find('.sst-item-obs').val() || '';
+        let textoPadraoConforme = 'Item conforme norma.';
+
+        // Ao marcar Conforme sem texto digitado, sugere "Item conforme norma." mantendo editável
+        if (status === 'conforme' && !obs.trim())
+        {
+            obs = textoPadraoConforme;
+            $row.find('.sst-item-obs').val(obs);
+        }
+        else if (status !== 'conforme' && obs.trim() === textoPadraoConforme)
+        {
+            obs = '';
+            $row.find('.sst-item-obs').val('');
+        }
 
         let payload = {
             item_id: itemId,
