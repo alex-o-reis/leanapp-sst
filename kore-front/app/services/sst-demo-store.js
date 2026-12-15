@@ -1410,6 +1410,9 @@ class SstDemoStore
                 let pa = Object.assign({}, r.plano_acao, {
                     vistoria_id: v.id,
                     data_vistoria: v.data_vistoria,
+                    auditor: v.auditor || '',
+                    vistoria_nota: v.nota_ponderada !== undefined ? v.nota_ponderada : null,
+                    vistoria_situacao: v.situacao || 'em_andamento',
                     base_id: v.base_id,
                     obra_id: v.obra_id,
                     base_codigo: b.codigo || '',

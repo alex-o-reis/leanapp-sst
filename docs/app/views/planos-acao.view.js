@@ -8,9 +8,14 @@ class PlanosAcaoView extends View
         super();
         this.params = params || {};
         this.planos = [];
+        this.vistoriasAgrupadas = [];
+        this.bases = [];
         this.obras = [];
+        this.vistoriaSelecionadaId = this.params.vistoria_id ? Number(this.params.vistoria_id) : null;
+        this.modoLista = 'vistorias';
         this.evidenciasModal = [];
         this.lembretesState = { regras: [], elegiveis: [], logs: [], smtp: {} };
+        this.dtVistorias = null;
         this.dtPlanos = null;
         this.renderShell();
         this.carregarFiltrosEPlanos();
@@ -45,29 +50,78 @@ class PlanosAcaoView extends View
                 { value: '1', text: 'Somente atrasados' }
             ], false, 'form-select-sm w-auto');
 
+        let toolbarRight =
+            UI.div('btn-group btn-group-sm',
+                UI.button('btn-pa-modo-vistorias', UI.icon('bi-folder2-open', 'me-1') + 'Por Vistoria', 'btn-primary') +
+                UI.button('btn-pa-modo-todos', UI.icon('bi-list-ul', 'me-1') + 'Lista Geral', 'btn-outline-secondary')
+            ) +
+            UI.button('btn-pa-exportar-excel-geral', UI.icon('bi-file-earmark-excel', 'me-1') + 'Excel (por Vistoria)', 'btn-outline-success btn-sm') +
+            UI.button('btn-pa-imprimir-geral', UI.icon('bi-printer', 'me-1') + 'PDF (por Vistoria)', 'btn-outline-primary btn-sm');
+
+        let filtrosCard = r.card('', r.tableToolbar(toolbarLeft, toolbarRight), '', 'mb-3');
         let resumoMultas = UI.div('row g-2 mb-3', '', { id: 'pa-multas-resumo' });
 
-        let tabelaCard = r.card(
+        let vistoriasCard = UI.div(
             '',
-            r.tableToolbar(toolbarLeft, '') +
-            UI.div('table-responsive',
-                UI.table(
-                    UI.thead(UI.tr(
-                        UI.th('Obra / Base') +
-                        UI.th('Assunto / Critério') +
-                        UI.th('Empresa') +
-                        UI.th('Responsável') +
-                        UI.th('Prazo') +
-                        UI.th('Multa NR-28 (Est.)') +
-                        UI.th('Evidências') +
-                        UI.th('Status') +
-                        UI.th('Ações', 'text-end')
-                    )) +
-                    UI.tbody('', '', { id: 'pa-tbody' }),
-                    'table table-hover align-middle w-100',
-                    { id: 'dt-planos-acao' }
+            r.card(
+                UI.icon('bi-clipboard2-check', 'me-2') + 'Auditorias / Vistorias com Planos de Ação (clique na vistoria para abrir seus planos)',
+                UI.div('table-responsive',
+                    UI.table(
+                        UI.thead(UI.tr(
+                            UI.th('Vistoria / Auditoria') +
+                            UI.th('Obra / Base') +
+                            UI.th('Nota / Situação') +
+                            UI.th('Planos de Ação') +
+                            UI.th('Exposição NR-28') +
+                            UI.th('Ações', 'text-end')
+                        )) +
+                        UI.tbody('', '', { id: 'pa-vistorias-tbody' }),
+                        'table table-hover align-middle w-100',
+                        { id: 'dt-pa-vistorias' }
+                    )
                 )
-            )
+            ),
+            { id: 'pa-vistorias-card' }
+        );
+
+        let drilldownBar = UI.div(
+            'alert alert-light border d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 d-none',
+            UI.div('d-flex flex-wrap align-items-center gap-2',
+                UI.button('btn-pa-voltar-vistorias', UI.icon('bi-arrow-left', 'me-1') + 'Voltar para Vistorias', 'btn-outline-secondary btn-sm') +
+                UI.div('', '', { id: 'pa-drilldown-info' })
+            ) +
+            UI.div('d-flex flex-wrap gap-2',
+                UI.button('btn-pa-exportar-vistoria-atual', UI.icon('bi-file-earmark-excel', 'me-1') + 'Exportar Excel', 'btn-outline-success btn-sm') +
+                UI.button('btn-pa-imprimir-vistoria-atual', UI.icon('bi-printer', 'me-1') + 'PDF desta Vistoria', 'btn-outline-primary btn-sm')
+            ),
+            { id: 'pa-drilldown-bar' }
+        );
+
+        let planosCard = UI.div(
+            'd-none',
+            drilldownBar +
+            r.card(
+                '',
+                UI.div('table-responsive',
+                    UI.table(
+                        UI.thead(UI.tr(
+                            UI.th('Obra / Base') +
+                            UI.th('Assunto / Critério') +
+                            UI.th('Empresa') +
+                            UI.th('Responsável') +
+                            UI.th('Prazo') +
+                            UI.th('Multa NR-28 (Est.)') +
+                            UI.th('Evidências') +
+                            UI.th('Status') +
+                            UI.th('Ações', 'text-end')
+                        )) +
+                        UI.tbody('', '', { id: 'pa-tbody' }),
+                        'table table-hover align-middle w-100',
+                        { id: 'dt-planos-acao' }
+                    )
+                )
+            ),
+            { id: 'pa-planos-card' }
         );
 
         let evidenciaBox = UI.div(
@@ -286,7 +340,10 @@ class PlanosAcaoView extends View
             UI.button('btn-fechar-modal-lemb', 'Fechar', 'btn-outline-secondary', { 'data-bs-dismiss': 'modal' })
         );
 
-        jQuery('.conteudo-interno').html(header + resumoMultas + tabelaCard + modalEditar + modalCalculoMulta + modalLembretes);
+        let screenArea = UI.div('no-print', header + resumoMultas + filtrosCard + vistoriasCard + planosCard);
+        let printArea = UI.div('print-only leanapp-has-print-header', '', { id: 'pa-print-report-wrap' });
+
+        jQuery('.conteudo-interno').html(screenArea + printArea + modalEditar + modalCalculoMulta + modalLembretes);
         jQuery('#modal-editar-pa .modal-dialog').addClass('modal-lg');
         jQuery('#modal-calculo-multa .modal-dialog').addClass('modal-lg');
         jQuery('#modal-lembretes-pa .modal-dialog').addClass('modal-xl');
@@ -307,6 +364,106 @@ class PlanosAcaoView extends View
                 self.carregarPlanos();
             }
         );
+
+        // Alternância entre visão agrupada por Vistoria, Drill-down e Lista Geral
+        jQuery(document).on('click.paView', '#btn-pa-modo-vistorias', function()
+        {
+            self.modoLista = 'vistorias';
+            self.vistoriaSelecionadaId = null;
+            self.renderTabelaPlanos();
+        });
+
+        jQuery(document).on('click.paView', '#btn-pa-modo-todos', function()
+        {
+            self.modoLista = 'todos';
+            self.vistoriaSelecionadaId = null;
+            self.renderTabelaPlanos();
+        });
+
+        jQuery(document).on('click.paView', '#btn-pa-voltar-vistorias', function()
+        {
+            self.modoLista = 'vistorias';
+            self.vistoriaSelecionadaId = null;
+            self.renderTabelaPlanos();
+        });
+
+        jQuery(document).on('click.paView', '.btn-abrir-vistoria-pa', function(e)
+        {
+            e.stopPropagation();
+            let vid = Number(jQuery(this).data('vid'));
+            if (vid)
+            {
+                self.vistoriaSelecionadaId = vid;
+                self.renderTabelaPlanos();
+            }
+        });
+
+        jQuery(document).on('click.paView', '#pa-vistorias-tbody tr', function(e)
+        {
+            if (jQuery(e.target).closest('a, button').length)
+            {
+                return;
+            }
+            let vid = Number(jQuery(this).data('vid'));
+            if (vid)
+            {
+                self.vistoriaSelecionadaId = vid;
+                self.renderTabelaPlanos();
+            }
+        });
+
+        // Exportações separadas por Vistoria (Excel e Impressão/PDF)
+        jQuery(document).on('click.paView', '#btn-pa-exportar-excel-geral', function()
+        {
+            self.exportarRelatorioExcelPorVistorias(self.vistoriasAgrupadas);
+        });
+
+        jQuery(document).on('click.paView', '.btn-exportar-vistoria-excel', function(e)
+        {
+            e.stopPropagation();
+            let vid = Number(jQuery(this).data('vid'));
+            let grupo = self.vistoriasAgrupadas.find(function(x) { return Number(x.vistoria_id) === vid; });
+            if (grupo)
+            {
+                self.exportarRelatorioExcelPorVistorias([grupo]);
+            }
+        });
+
+        jQuery(document).on('click.paView', '#btn-pa-exportar-vistoria-atual', function()
+        {
+            let vid = Number(self.vistoriaSelecionadaId);
+            let grupo = self.vistoriasAgrupadas.find(function(x) { return Number(x.vistoria_id) === vid; });
+            if (grupo)
+            {
+                self.exportarRelatorioExcelPorVistorias([grupo]);
+            }
+        });
+
+        jQuery(document).on('click.paView', '#btn-pa-imprimir-geral', function()
+        {
+            self.imprimirRelatorioPorVistorias(self.vistoriasAgrupadas);
+        });
+
+        jQuery(document).on('click.paView', '.btn-imprimir-vistoria-pa', function(e)
+        {
+            e.stopPropagation();
+            let vid = Number(jQuery(this).data('vid'));
+            let grupo = self.vistoriasAgrupadas.find(function(x) { return Number(x.vistoria_id) === vid; });
+            if (grupo)
+            {
+                self.imprimirRelatorioPorVistorias([grupo]);
+            }
+        });
+
+        jQuery(document).on('click.paView', '#btn-pa-imprimir-vistoria-atual', function()
+        {
+            let vid = Number(self.vistoriaSelecionadaId);
+            let grupo = self.vistoriasAgrupadas.find(function(x) { return Number(x.vistoria_id) === vid; });
+            if (grupo)
+            {
+                self.imprimirRelatorioPorVistorias([grupo]);
+            }
+        });
 
         jQuery(document).on('click.paView', '.btn-editar-pa', function()
         {
@@ -840,10 +997,11 @@ class PlanosAcaoView extends View
             SstApi.get('bases'),
             SstApi.get('obras')
         ]);
+        this.bases = bases || [];
         this.obras = obras || [];
 
         let $b = jQuery('#pa-filtro-base').empty().append(jQuery('<option>', { value: '', text: 'Bases' }));
-        (bases || []).forEach(function(x)
+        this.bases.forEach(function(x)
         {
             $b.append(jQuery('<option>', { value: x.id, text: x.codigo }));
         });
@@ -885,14 +1043,108 @@ class PlanosAcaoView extends View
         this.renderTabelaPlanos();
     }
 
+    agruparPlanosPorVistoria(planosLista)
+    {
+        let hoje = SstApi.todayIso();
+        let mapa = {};
+        let lista = [];
+
+        (planosLista || []).forEach(function(p)
+        {
+            let vid = Number(p.vistoria_id || 0);
+            if (!mapa[vid])
+            {
+                mapa[vid] = {
+                    vistoria_id: vid,
+                    data_vistoria: p.data_vistoria || '',
+                    tipo_nome: p.tipo_nome || 'Auditoria SST',
+                    base_id: p.base_id || null,
+                    base_codigo: p.base_codigo || '',
+                    base_nome: p.base_nome || '',
+                    obra_id: p.obra_id || null,
+                    obra_nome: p.obra_nome || 'Obra',
+                    auditor: p.auditor || '',
+                    vistoria_nota: p.vistoria_nota !== undefined ? p.vistoria_nota : null,
+                    vistoria_situacao: p.vistoria_situacao || 'em_andamento',
+                    planos: [],
+                    total: 0,
+                    abertos: 0,
+                    concluidos: 0,
+                    atrasados: 0,
+                    somaAberta: 0,
+                    somaEvitada: 0
+                };
+                lista.push(mapa[vid]);
+            }
+
+            let g = mapa[vid];
+            g.planos.push(p);
+            g.total++;
+            let valMulta = Number((p.multa_nr28 && p.multa_nr28.media_reais) || 0);
+            if (p.status === 'Concluída')
+            {
+                g.concluidos++;
+                g.somaEvitada += valMulta;
+            }
+            else
+            {
+                g.abertos++;
+                g.somaAberta += valMulta;
+                if (p.prazo && p.prazo < hoje)
+                {
+                    g.atrasados++;
+                }
+            }
+        });
+
+        lista.sort(function(a, b)
+        {
+            let cmpData = String(b.data_vistoria || '').localeCompare(String(a.data_vistoria || ''));
+            if (cmpData !== 0) return cmpData;
+            return b.vistoria_id - a.vistoria_id;
+        });
+
+        return lista;
+    }
+
     renderTabelaPlanos()
     {
         let r = UI.getRenderer();
+        if (this.dtVistorias)
+        {
+            this.dtVistorias.destroy();
+            this.dtVistorias = null;
+        }
         if (this.dtPlanos)
         {
             this.dtPlanos.destroy();
             this.dtPlanos = null;
         }
+
+        this.vistoriasAgrupadas = this.agruparPlanosPorVistoria(this.planos);
+
+        if (this.vistoriaSelecionadaId !== null)
+        {
+            let existeVistoria = this.vistoriasAgrupadas.some(function(x) { return Number(x.vistoria_id) === Number(this.vistoriaSelecionadaId); }, this);
+            if (!existeVistoria)
+            {
+                this.vistoriaSelecionadaId = null;
+            }
+        }
+
+        let emDrilldown = this.vistoriaSelecionadaId !== null;
+        let emModoVistorias = !emDrilldown && this.modoLista === 'vistorias';
+
+        jQuery('#btn-pa-modo-vistorias')
+            .toggleClass('btn-primary', emModoVistorias || emDrilldown)
+            .toggleClass('btn-outline-secondary', !emModoVistorias && !emDrilldown);
+        jQuery('#btn-pa-modo-todos')
+            .toggleClass('btn-primary', !emModoVistorias && !emDrilldown)
+            .toggleClass('btn-outline-secondary', emModoVistorias || emDrilldown);
+
+        let planosExibidos = emDrilldown
+            ? this.planos.filter(function(x) { return Number(x.vistoria_id) === Number(this.vistoriaSelecionadaId); }, this)
+            : this.planos;
 
         let self = this;
         let hoje = SstApi.todayIso();
@@ -902,7 +1154,127 @@ class PlanosAcaoView extends View
         let somaAberta = 0;
         let somaEvitada = 0;
 
-        let rowsHtml = this.planos.map(function(p)
+        planosExibidos.forEach(function(p)
+        {
+            let valMulta = Number((p.multa_nr28 && p.multa_nr28.media_reais) || 0);
+            if (p.status === 'Concluída') somaEvitada += valMulta;
+            else somaAberta += valMulta;
+        });
+
+        let subtituloPassivo = emDrilldown
+            ? (planosExibidos.length + ' plano(s) nesta vistoria')
+            : (this.vistoriasAgrupadas.length + ' vistoria(s) · ' + this.planos.length + ' plano(s)');
+
+        jQuery('#pa-multas-resumo').html(
+            UI.col(4, r.kpiCard({
+                label: 'Exposição a Multas (Planos Abertos)',
+                value: this.formatarMoeda(somaAberta),
+                subtitle: 'Estimativa NR-28 (MTE)',
+                icon: 'bi-cash-coin',
+                tone: somaAberta > 0 ? 'danger' : 'primary'
+            })) +
+            UI.col(4, r.kpiCard({
+                label: 'Multas Evitadas (Planos Concluídos)',
+                value: this.formatarMoeda(somaEvitada),
+                subtitle: 'Regularizados com evidência',
+                icon: 'bi-shield-check',
+                tone: 'primary'
+            })) +
+            UI.col(4, r.kpiCard({
+                label: 'Passivo Total Mapeado NR-28',
+                value: this.formatarMoeda(somaAberta + somaEvitada),
+                subtitle: subtituloPassivo,
+                icon: 'bi-calculator',
+                tone: 'navy'
+            }))
+        );
+
+        if (emModoVistorias)
+        {
+            jQuery('#pa-vistorias-card').removeClass('d-none');
+            jQuery('#pa-planos-card').addClass('d-none');
+
+            let vistRowsHtml = this.vistoriasAgrupadas.map(function(v)
+            {
+                let notaBadge = (v.vistoria_nota !== null && v.vistoria_nota !== undefined)
+                    ? r.statusBadge(SstApi.formatNota(v.vistoria_nota), Number(v.vistoria_nota) >= 95 ? 'success' : 'warning', 'me-1')
+                    : '';
+                let sitBadge = v.vistoria_situacao === 'concluida'
+                    ? r.statusBadge('Concluída', 'success')
+                    : r.statusBadge('Em andamento', 'warning');
+
+                let planosBadges =
+                    r.statusBadge(v.total + ' total', 'navy', 'me-1') +
+                    (v.abertos > 0 ? r.statusBadge(v.abertos + ' aberto(s)', 'warning', 'me-1') : '') +
+                    (v.atrasados > 0 ? r.statusBadge(v.atrasados + ' atrasado(s)', 'danger', 'me-1') : '') +
+                    (v.concluidos > 0 ? r.statusBadge(v.concluidos + ' concluído(s)', 'success') : '');
+
+                let expHtml = UI.div(
+                    v.somaAberta > 0 ? 'text-danger fw-bold text-nowrap' : 'text-success fw-bold text-nowrap',
+                    self.formatarMoeda(v.somaAberta)
+                ) + UI.small('Evitada: ' + self.formatarMoeda(v.somaEvitada), 'text-muted d-block text-nowrap');
+
+                let acoesV = r.tableActions(
+                    UI.button('', UI.icon('bi-folder2-open', 'me-1') + 'Ver Planos', 'btn-primary btn-sm btn-abrir-vistoria-pa text-nowrap', { 'data-vid': v.vistoria_id, title: 'Ver todos os planos de ação desta vistoria' }) +
+                    UI.button('', UI.icon('bi-file-earmark-excel'), 'btn-outline-success btn-sm btn-exportar-vistoria-excel', { 'data-vid': v.vistoria_id, title: 'Exportar Excel desta vistoria' }) +
+                    UI.button('', UI.icon('bi-printer'), 'btn-outline-primary btn-sm btn-imprimir-vistoria-pa', { 'data-vid': v.vistoria_id, title: 'Gerar PDF desta vistoria' }) +
+                    UI.href(UI.icon('bi-clipboard-check'), '#/vistoria-form/' + v.vistoria_id, '_self', 'btn btn-outline-secondary btn-sm', {}, { title: 'Abrir Auditoria' })
+                );
+
+                return UI.tr(
+                    UI.td(
+                        UI.strong('Auditoria #' + v.vistoria_id + ' · ' + SstApi.esc(v.tipo_nome)) +
+                        UI.br() +
+                        UI.small(SstApi.formatDate(v.data_vistoria) + (v.auditor ? ' · Auditor: ' + SstApi.esc(v.auditor) : ''), 'text-muted')
+                    ) +
+                    UI.td(UI.strong(SstApi.esc(v.obra_nome)) + UI.br() + UI.small(SstApi.esc(v.base_codigo), 'text-muted')) +
+                    UI.td(notaBadge + sitBadge) +
+                    UI.td(planosBadges) +
+                    UI.td(expHtml) +
+                    UI.td(acoesV, 'text-end'),
+                    'cursor-pointer',
+                    { 'data-vid': v.vistoria_id }
+                );
+            }).join('');
+
+            jQuery('#pa-vistorias-tbody').html(vistRowsHtml);
+            if (typeof DataTable !== 'undefined')
+            {
+                this.dtVistorias = new DataTable('#dt-pa-vistorias', {
+                    pageLength: 10,
+                    order: [],
+                    language: { url: 'https://cdn.datatables.net/plug-ins/2.1.8/i18n/pt-BR.json' }
+                });
+            }
+            return;
+        }
+
+        // Visão de Planos de Ação (Drill-down da Vistoria selecionada ou Lista Geral)
+        jQuery('#pa-vistorias-card').addClass('d-none');
+        jQuery('#pa-planos-card').removeClass('d-none');
+
+        if (emDrilldown)
+        {
+            let vSel = this.vistoriasAgrupadas.find(function(x) { return Number(x.vistoria_id) === Number(self.vistoriaSelecionadaId); });
+            if (vSel)
+            {
+                jQuery('#pa-drilldown-info').html(
+                    UI.strong('Auditoria #' + vSel.vistoria_id + ' · ' + SstApi.esc(vSel.tipo_nome)) +
+                    UI.span('ms-2 text-muted small',
+                        SstApi.esc((vSel.base_codigo ? vSel.base_codigo + ' · ' : '') + vSel.obra_nome) +
+                        ' · ' + SstApi.formatDate(vSel.data_vistoria) +
+                        (vSel.auditor ? (' · Auditor: ' + SstApi.esc(vSel.auditor)) : '')
+                    )
+                );
+            }
+            jQuery('#pa-drilldown-bar').removeClass('d-none');
+        }
+        else
+        {
+            jQuery('#pa-drilldown-bar').addClass('d-none');
+        }
+
+        let rowsHtml = planosExibidos.map(function(p)
         {
             let tone = 'warning';
             if (p.status === 'Concluída')
@@ -920,15 +1292,6 @@ class PlanosAcaoView extends View
 
             let multa = p.multa_nr28 || {};
             let valMulta = Number(multa.media_reais || 0);
-            if (p.status === 'Concluída')
-            {
-                somaEvitada += valMulta;
-            }
-            else
-            {
-                somaAberta += valMulta;
-            }
-
             let multaSub = (multa.tipo_sm || 'S') + ' · ' + (multa.grau_i || 'I2') + ' · ' + (multa.faixa_empregados || '1 a 10') + ' emp.' + (multa.reincidente ? ' · Teto' : '');
             let multaHtml = UI.button(
                 '',
@@ -983,7 +1346,7 @@ class PlanosAcaoView extends View
             );
 
             return UI.tr(
-                UI.td(UI.strong(SstApi.esc(p.obra_nome || '—')) + UI.br() + UI.small(SstApi.esc(p.base_codigo || ''), 'text-muted')) +
+                UI.td(UI.strong(SstApi.esc(p.obra_nome || '—')) + UI.br() + UI.small(SstApi.esc(p.base_codigo || '') + ' · Vist. #' + p.vistoria_id, 'text-muted')) +
                 UI.td(UI.strong(SstApi.esc(p.assunto || p.item_descricao_snapshot || '—')) + UI.br() + UI.small(SstApi.esc(p.acao_corretiva || 'Sem ação definida'), 'text-muted')) +
                 UI.td(SstApi.esc(p.empresa_exibicao || p.empresa || p.obra_empresa || '—')) +
                 UI.td(SstApi.esc(p.responsavel || '—')) +
@@ -997,30 +1360,6 @@ class PlanosAcaoView extends View
             );
         }).join('');
 
-        jQuery('#pa-multas-resumo').html(
-            UI.col(4, r.kpiCard({
-                label: 'Exposição a Multas (Planos Abertos)',
-                value: this.formatarMoeda(somaAberta),
-                subtitle: 'Estimativa NR-28 (MTE)',
-                icon: 'bi-cash-coin',
-                tone: somaAberta > 0 ? 'danger' : 'primary'
-            })) +
-            UI.col(4, r.kpiCard({
-                label: 'Multas Evitadas (Planos Concluídos)',
-                value: this.formatarMoeda(somaEvitada),
-                subtitle: 'Regularizados com evidência',
-                icon: 'bi-shield-check',
-                tone: 'primary'
-            })) +
-            UI.col(4, r.kpiCard({
-                label: 'Passivo Total Mapeado NR-28',
-                value: this.formatarMoeda(somaAberta + somaEvitada),
-                subtitle: this.planos.length + ' plano(s) no filtro atual',
-                icon: 'bi-calculator',
-                tone: 'navy'
-            }))
-        );
-
         jQuery('#pa-tbody').html(rowsHtml);
         if (typeof DataTable !== 'undefined')
         {
@@ -1029,6 +1368,227 @@ class PlanosAcaoView extends View
                 language: { url: 'https://cdn.datatables.net/plug-ins/2.1.8/i18n/pt-BR.json' }
             });
         }
+    }
+
+    exportarRelatorioExcelPorVistorias(vistoriasLista)
+    {
+        if (typeof XLSX === 'undefined')
+        {
+            SstApi.toast('Biblioteca Excel (XLSX) ainda carregando ou indisponível.', 'warning');
+            return;
+        }
+        if (!vistoriasLista || !vistoriasLista.length)
+        {
+            SstApi.toast('Nenhum plano de ação disponível para exportação no filtro atual.', 'warning');
+            return;
+        }
+
+        let wb = XLSX.utils.book_new();
+        let self = this;
+
+        // Aba 1: Resumo consolidado por Vistoria
+        let resumoRows = [
+            ['Vistoria ID', 'Data da Vistoria', 'Base', 'Obra', 'Tipo de Auditoria', 'Auditor', 'Total Planos', 'Abertos', 'Concluídos', 'Atrasados', 'Exposição NR-28 Aberta (R$)', 'Multas Evitadas (R$)']
+        ];
+        // Aba 2: Todos os planos agrupados em blocos separados por Vistoria
+        let blocosRows = [
+            ['Vistoria / Bloco', 'Obra', 'Base', 'Assunto / Critério', 'Ação Corretiva', 'Empresa', 'Responsável', 'Prazo', 'Multa NR-28 Est. (R$)', 'Evidências', 'Status', 'Conclusão', 'Observações']
+        ];
+
+        vistoriasLista.forEach(function(v)
+        {
+            resumoRows.push([
+                v.vistoria_id,
+                SstApi.formatDate(v.data_vistoria),
+                v.base_codigo,
+                v.obra_nome,
+                v.tipo_nome,
+                v.auditor || '—',
+                v.total,
+                v.abertos,
+                v.concluidos,
+                v.atrasados,
+                Math.round(v.somaAberta * 100) / 100,
+                Math.round(v.somaEvitada * 100) / 100
+            ]);
+
+            blocosRows.push([
+                '=== AUDITORIA #' + v.vistoria_id + ' · ' + v.tipo_nome + ' (' + SstApi.formatDate(v.data_vistoria) + ') ===',
+                v.obra_nome,
+                v.base_codigo,
+                'Abertos: ' + v.abertos + ' | Concluídos: ' + v.concluidos,
+                '',
+                '',
+                v.auditor || '',
+                '',
+                Math.round(v.somaAberta * 100) / 100,
+                '',
+                '',
+                '',
+                ''
+            ]);
+
+            v.planos.forEach(function(p)
+            {
+                let valMulta = Number((p.multa_nr28 && p.multa_nr28.media_reais) || 0);
+                let qtdEv = Number(p.qtd_evidencias || (Array.isArray(p.evidencias) ? p.evidencias.length : 0));
+                blocosRows.push([
+                    'Auditoria #' + v.vistoria_id,
+                    p.obra_nome || '',
+                    p.base_codigo || '',
+                    p.assunto || p.item_descricao_snapshot || '',
+                    p.acao_corretiva || '',
+                    p.empresa_exibicao || p.empresa || p.obra_empresa || '',
+                    p.responsavel || '',
+                    SstApi.formatDate(p.prazo),
+                    Math.round(valMulta * 100) / 100,
+                    qtdEv + ' anexo(s)',
+                    p.status || 'Aberta',
+                    p.data_conclusao ? SstApi.formatDate(p.data_conclusao) : '—',
+                    p.observacoes_fechamento || ''
+                ]);
+            });
+            blocosRows.push([]);
+        });
+
+        let wsResumo = XLSX.utils.aoa_to_sheet(resumoRows);
+        wsResumo['!cols'] = [{ wch: 12 }, { wch: 16 }, { wch: 10 }, { wch: 24 }, { wch: 28 }, { wch: 22 }, { wch: 12 }, { wch: 10 }, { wch: 12 }, { wch: 10 }, { wch: 24 }, { wch: 20 }];
+        XLSX.utils.book_append_sheet(wb, wsResumo, 'Resumo por Vistoria');
+
+        let wsBlocos = XLSX.utils.aoa_to_sheet(blocosRows);
+        wsBlocos['!cols'] = [{ wch: 36 }, { wch: 22 }, { wch: 10 }, { wch: 38 }, { wch: 36 }, { wch: 20 }, { wch: 18 }, { wch: 14 }, { wch: 20 }, { wch: 14 }, { wch: 16 }, { wch: 14 }, { wch: 28 }];
+        XLSX.utils.book_append_sheet(wb, wsBlocos, 'Separados por Vistoria');
+
+        // Abas individuais: 1 aba dedicada para cada Vistoria
+        let usadas = { 'Resumo por Vistoria': true, 'Separados por Vistoria': true };
+        vistoriasLista.forEach(function(v)
+        {
+            let baseAba = ('Vist #' + v.vistoria_id + ' ' + String(v.obra_nome || '')).replace(/[\\/:?*[\]]/g, '').trim().substring(0, 28);
+            let nomeAba = baseAba || ('Vistoria ' + v.vistoria_id);
+            let seq = 2;
+            while (usadas[nomeAba])
+            {
+                nomeAba = baseAba.substring(0, 25) + '_' + seq++;
+            }
+            usadas[nomeAba] = true;
+
+            let rowsInd = [
+                ['Auditoria #' + v.vistoria_id, v.tipo_nome, 'Obra: ' + v.obra_nome, 'Base: ' + v.base_codigo, 'Data: ' + SstApi.formatDate(v.data_vistoria), 'Auditor: ' + (v.auditor || '—')],
+                [],
+                ['Assunto / Critério', 'Ação Corretiva', 'Empresa', 'Responsável', 'Prazo', 'Multa NR-28 Est. (R$)', 'Evidências', 'Status', 'Conclusão', 'Observações']
+            ];
+            v.planos.forEach(function(p)
+            {
+                let valMulta = Number((p.multa_nr28 && p.multa_nr28.media_reais) || 0);
+                let qtdEv = Number(p.qtd_evidencias || (Array.isArray(p.evidencias) ? p.evidencias.length : 0));
+                rowsInd.push([
+                    p.assunto || p.item_descricao_snapshot || '',
+                    p.acao_corretiva || '',
+                    p.empresa_exibicao || p.empresa || p.obra_empresa || '',
+                    p.responsavel || '',
+                    SstApi.formatDate(p.prazo),
+                    Math.round(valMulta * 100) / 100,
+                    qtdEv + ' anexo(s)',
+                    p.status || 'Aberta',
+                    p.data_conclusao ? SstApi.formatDate(p.data_conclusao) : '—',
+                    p.observacoes_fechamento || ''
+                ]);
+            });
+            rowsInd.push([]);
+            rowsInd.push(['Exposição em Aberto (R$)', Math.round(v.somaAberta * 100) / 100, 'Multas Evitadas (R$)', Math.round(v.somaEvitada * 100) / 100]);
+
+            let wsInd = XLSX.utils.aoa_to_sheet(rowsInd);
+            wsInd['!cols'] = [{ wch: 38 }, { wch: 36 }, { wch: 22 }, { wch: 20 }, { wch: 14 }, { wch: 20 }, { wch: 14 }, { wch: 16 }, { wch: 14 }, { wch: 28 }];
+            XLSX.utils.book_append_sheet(wb, wsInd, nomeAba);
+        });
+
+        let nomeArq = vistoriasLista.length === 1
+            ? ('planos_acao_vistoria_' + vistoriasLista[0].vistoria_id + '.xlsx')
+            : ('planos_acao_por_vistoria_' + SstApi.todayIso() + '.xlsx');
+        XLSX.writeFile(wb, nomeArq);
+        SstApi.toast('Relatório Excel exportado (' + nomeArq + ')!');
+    }
+
+    imprimirRelatorioPorVistorias(vistoriasLista)
+    {
+        if (!vistoriasLista || !vistoriasLista.length)
+        {
+            SstApi.toast('Nenhum plano de ação disponível para impressão no filtro atual.', 'warning');
+            return;
+        }
+
+        let r = UI.getRenderer();
+        let self = this;
+        let primeira = vistoriasLista[0];
+        let baseObj = this.bases.find(function(b) { return Number(b.id) === Number(primeira.base_id); }) || null;
+        let totalPlanos = vistoriasLista.reduce(function(acc, x) { return acc + x.total; }, 0);
+        let totalExp = vistoriasLista.reduce(function(acc, x) { return acc + x.somaAberta; }, 0);
+
+        let printHeader = SstApi.buildPrintHeader({
+            eyebrow: 'RELATÓRIO DE PLANOS DE AÇÃO SEPARADOS POR VISTORIA · SST',
+            title: vistoriasLista.length === 1
+                ? ('PLANOS DE AÇÃO · AUDITORIA #' + primeira.vistoria_id)
+                : 'PLANOS DE AÇÃO POR VISTORIA / AUDITORIA',
+            subtitle: vistoriasLista.length + ' vistoria(s) · ' + totalPlanos + ' plano(s) · Exposição em aberto: ' + this.formatarMoeda(totalExp),
+            base: vistoriasLista.length === 1 ? baseObj : null,
+            metaItems: [
+                { label: 'Vistorias no Relatório', value: String(vistoriasLista.length) },
+                { label: 'Total de Planos', value: String(totalPlanos) },
+                { label: 'Exposição NR-28 Aberta', value: this.formatarMoeda(totalExp) },
+                { label: 'Data de Emissão', value: SstApi.formatDate(SstApi.todayIso()) }
+            ]
+        });
+
+        let blocosHtml = vistoriasLista.map(function(v)
+        {
+            let rowsV = v.planos.map(function(p)
+            {
+                let valMulta = Number((p.multa_nr28 && p.multa_nr28.media_reais) || 0);
+                let qtdEv = Number(p.qtd_evidencias || (Array.isArray(p.evidencias) ? p.evidencias.length : 0));
+                return UI.tr(
+                    UI.td(UI.strong(SstApi.esc(p.assunto || p.item_descricao_snapshot || '—')) + UI.br() + UI.small(SstApi.esc(p.acao_corretiva || 'Sem ação definida'), 'text-muted')) +
+                    UI.td(SstApi.esc(p.empresa_exibicao || p.empresa || p.obra_empresa || '—')) +
+                    UI.td(SstApi.esc(p.responsavel || '—')) +
+                    UI.td(SstApi.formatDate(p.prazo)) +
+                    UI.td(self.formatarMoeda(valMulta)) +
+                    UI.td(qtdEv + ' anexo(s)') +
+                    UI.td(SstApi.esc(p.status || 'Aberta'))
+                );
+            }).join('');
+
+            let cabVistoria = UI.div(
+                'd-flex flex-wrap justify-content-between align-items-center gap-2',
+                UI.div('',
+                    UI.strong('Auditoria #' + v.vistoria_id + ' · ' + SstApi.esc(v.tipo_nome)) +
+                    UI.span('ms-2 text-muted small', SstApi.esc((v.base_codigo ? v.base_codigo + ' · ' : '') + v.obra_nome) + ' · ' + SstApi.formatDate(v.data_vistoria) + (v.auditor ? ' · Auditor: ' + SstApi.esc(v.auditor) : ''))
+                ) +
+                UI.div('small fw-semibold',
+                    'Abertos: ' + v.abertos + ' | Concluídos: ' + v.concluidos + ' | Exposição Aberta: ' + self.formatarMoeda(v.somaAberta)
+                )
+            );
+
+            return r.card(
+                cabVistoria,
+                UI.table(
+                    UI.thead(UI.tr(
+                        UI.th('Assunto / Ação Corretiva') +
+                        UI.th('Empresa') +
+                        UI.th('Responsável') +
+                        UI.th('Prazo') +
+                        UI.th('Multa Est.') +
+                        UI.th('Evidências') +
+                        UI.th('Status')
+                    )) +
+                    UI.tbody(rowsV),
+                    'table table-sm table-bordered align-middle mb-0'
+                ),
+                '',
+                'mb-4'
+            );
+        }).join('');
+
+        jQuery('#pa-print-report-wrap').html(printHeader + blocosHtml + SstApi.buildPrintFooter('Planos de Ação por Vistoria'));
+        window.print();
     }
 
     abrirModalCalculoMulta(id)

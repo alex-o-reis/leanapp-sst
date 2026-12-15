@@ -22,6 +22,7 @@ class Planosacao extends Controller
         {
             $row = Model::query(
                 "SELECT pa.*, v.data_vistoria, v.base_id, v.obra_id, v.auditor,
+                        v.nota_ponderada AS vistoria_nota, v.situacao AS vistoria_situacao,
                         v.qtd_trabalhadores, v.efetivo_proprio, v.efetivo_terceiro,
                         o.nome AS obra_nome, o.empresa AS obra_empresa, b.codigo AS base_codigo, b.nome AS base_nome, t.nome AS tipo_nome,
                         COALESCE(NULLIF(pa.empresa, ''), NULLIF(o.empresa, ''), b.nome, b.codigo) AS empresa_exibicao,
@@ -104,6 +105,8 @@ class Planosacao extends Controller
                     v.base_id,
                     v.obra_id,
                     v.auditor,
+                    v.nota_ponderada AS vistoria_nota,
+                    v.situacao AS vistoria_situacao,
                     v.qtd_trabalhadores,
                     v.efetivo_proprio,
                     v.efetivo_terceiro,
