@@ -121,28 +121,40 @@ class SstDemoStore
                     {
                         let precisaPesos = parsed.tipos_vistoria.some(function(tp)
                         {
-                            return tp.codigo !== 'alojamento_padrao' &&
-                                Array.isArray(tp.grupos) &&
+                            return Array.isArray(tp.grupos) &&
                                 tp.grupos.some(function(gr) { return !gr.peso_grupo; });
                         });
                         if (precisaPesos)
                         {
                             try
                             {
-                                let secPadrao = await fetch('data/auditoria_padrao.json').then(function(r) { return r.json(); });
+                                let [secPadrao, secAloj] = await Promise.all([
+                                    fetch('data/auditoria_padrao.json').then(function(r) { return r.json(); }),
+                                    fetch('data/alojamento_padrao.json').then(function(r) { return r.json(); })
+                                ]);
                                 let normNome = function(s) { return String(s || '').trim().toUpperCase().replace(/\s+/g, ' '); };
                                 let mapaPesos = {};
                                 (secPadrao || []).forEach(function(sc)
                                 {
                                     if (sc && sc.title && Number(sc.peso_grupo) > 0) mapaPesos[normNome(sc.title)] = Number(sc.peso_grupo);
                                 });
+                                let mapaAloj = {};
+                                (secAloj || []).forEach(function(sc)
+                                {
+                                    if (sc && sc.title) mapaAloj[normNome(sc.title)] = Number(sc.peso_grupo || 1);
+                                });
                                 let mudouAlgo = false;
                                 parsed.tipos_vistoria.forEach(function(tp)
                                 {
-                                    if (tp.codigo === 'alojamento_padrao') return;
+                                    let isAloj = tp.codigo === 'alojamento_padrao' || /alojamento/i.test(tp.nome || '');
                                     (tp.grupos || []).forEach(function(gr)
                                     {
-                                        if (!gr.peso_grupo && mapaPesos[normNome(gr.nome)])
+                                        if (isAloj && !gr.peso_grupo)
+                                        {
+                                            gr.peso_grupo = mapaAloj[normNome(gr.nome)] || 1;
+                                            mudouAlgo = true;
+                                        }
+                                        else if (!isAloj && !gr.peso_grupo && mapaPesos[normNome(gr.nome)])
                                         {
                                             gr.peso_grupo = mapaPesos[normNome(gr.nome)];
                                             mudouAlgo = true;
@@ -986,6 +998,8 @@ class SstDemoStore
                 efetivo_terceiro: et,
                 qtd_trabalhadores: totalTrab,
                 situacao: data.situacao || 'em_andamento',
+                empresa_alojamento: data.empresa_alojamento || '',
+                endereco_alojamento: data.endereco_alojamento || '',
                 observacoes_gerais: data.observacoes_gerais || '',
                 total_itens: totalItens,
                 itens_respondidos: 0,
@@ -1016,6 +1030,8 @@ class SstDemoStore
                     efetivo_terceiro: et,
                     qtd_trabalhadores: totalTrab,
                     situacao: data.situacao || v.situacao,
+                    empresa_alojamento: data.empresa_alojamento !== undefined ? data.empresa_alojamento : (v.empresa_alojamento || ''),
+                    endereco_alojamento: data.endereco_alojamento !== undefined ? data.endereco_alojamento : (v.endereco_alojamento || ''),
                     observacoes_gerais: data.observacoes_gerais ?? v.observacoes_gerais
                 });
                 recalc(v);

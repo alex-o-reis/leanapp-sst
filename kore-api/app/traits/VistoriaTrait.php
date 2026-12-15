@@ -30,4 +30,6 @@ trait VistoriaTrait
     public $UPDATED_AT;
     public $EFETIVO_PROPRIO = 0;
     public $EFETIVO_TERCEIRO = 0;
+    public $EMPRESA_ALOJAMENTO;
+    public $ENDERECO_ALOJAMENTO;
 }

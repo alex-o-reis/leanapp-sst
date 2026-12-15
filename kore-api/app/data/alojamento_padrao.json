@@ -1,1 +1,751 @@
-[{"id": "01", "title": "SALA", "items": [{"id": "01-01", "text": "SOFÁS E/OU ASSENTOS SUFICIENTES PARA O EFETIVO", "weight": 1}, {"id": "01-02", "text": "TELEVISÃO EM FUNCIONAMENTO", "weight": 1}, {"id": "01-03", "text": "ILUMINAÇÃO E VENTILAÇÃO ADEQUADAS", "weight": 1}, {"id": "01-04", "text": "LIMPEZA, ORGANIZAÇÃO E CONSERVAÇÃO DO AMBIENTE", "weight": 1}, {"id": "01-05", "text": "MOBILIÁRIOS EM BOAS CONDIÇÕES DE USO", "weight": 1}, {"id": "01-06", "text": "INSTALAÇÕES ELÉTRICAS SEGURAS, SEM IMPROVISAÇÕES", "weight": 1}, {"id": "01-07", "text": "AMBIENTE LIVRE DE INFILTRAÇÕES, UMIDADE E MOFO", "weight": 1}, {"id": "01-08", "text": "ÁREAS DE CIRCULAÇÃO E SAÍDAS DESOBSTRUÍDAS", "weight": 1}, {"id": "01-09", "text": "NÃO UTILIZAR O AMBIENTE PARA ARMAZENAMENTO DE MATERIAIS, FERRAMENTAS OU PRODUTOS QUÍMICOS.", "weight": 1}]}, {"id": "02", "title": "CHUVEIROS", "items": [{"id": "02-01", "text": "A AREA MINIMA NECESSARIA PARA UTILIZACAO DE CADA CHUVEIRO E DE 0 / 80M2 (OITENTA CENTIMETROS QUADRADOS) / COM ALTURA DE 2,10M (DOIS METROS E DEZ CENTIMETROS) DO PISO", "weight": 1}, {"id": "02-02", "text": "CHUVEIROS ELÉTRICOS DEVIDAMENTE ATERRADOS", "weight": 1}, {"id": "02-03", "text": "SUPORTE PARA SABONETE E CABIDE PARA TOALHA EM CADA BOXE", "weight": 1}, {"id": "02-04", "text": "CHUVEIROS COM ÁGUA QUENTE E EM FUNCIONAMENTO", "weight": 1}, {"id": "02-05", "text": "PISO ANTIDERRAPANTE E COM ESCOAMENTO ADEQUADO DA ÁGUA", "weight": 1}, {"id": "02-06", "text": "QUANTIDADE DE CHUVEIROS SUFICIENTE PARA O EFETIVO", "weight": 1}, {"id": "02-07", "text": "BOXES COM PORTAS COM TRICO (FECHADURA) INTERIOR OU DIVISÓRIAS QUE GARANTAM A PRIVACIDADE", "weight": 1}, {"id": "02-08", "text": "ILUMINAÇÃO E VENTILAÇÃO ADEQUADAS", "weight": 1}, {"id": "02-09", "text": "LIMPEZA, HIGIENE E CONSERVAÇÃO DO AMBIENTE", "weight": 1}, {"id": "02-10", "text": "INSTALAÇÕES ELÉTRICAS SEGURAS, SEM IMPROVISAÇÕES", "weight": 1}, {"id": "02-11", "text": "INSTALAÇÕES HIDRÁULICAS SEM VAZAMENTOS", "weight": 1}, {"id": "02-12", "text": "PAREDES E PISOS IMPERMEÁVEIS E LAVÁVEIS", "weight": 1}]}, {"id": "03", "title": "VASOS SANITÁRIOS", "items": [{"id": "03-01", "text": "TER AREA MINIMA DE 1,00M2 (UM METRO QUADRADO)", "weight": 1}, {"id": "03-02", "text": "VASOS SANITÁRIOS SIFONADOS E COM ASSENTOS EM BOAS CONDIÇÕES", "weight": 1}, {"id": "03-03", "text": "LIGAÇÃO À REDE DE ESGOTO OU FOSSA SÉPTICA ADEQUADA", "weight": 1}, {"id": "03-04", "text": "SISTEMA DE DESCARGA EM FUNCIONAMENTO", "weight": 1}, {"id": "03-05", "text": "DISPONIBILIZAÇÃO DE PAPEL HIGIÊNICO E LIXEIRA COM TAMPA", "weight": 1}, {"id": "03-06", "text": "DIVISÓRIAS E PORTAS COM TRINCO INTERNO EM FUNCIONAMENTO, GARANTINDO A PRIVACIDADE", "weight": 1}, {"id": "03-07", "text": "QUANTIDADE DE VASOS SANITÁRIOS SUFICIENTE PARA O EFETIVO", "weight": 1}, {"id": "03-08", "text": "ILUMINAÇÃO E VENTILAÇÃO ADEQUADAS", "weight": 1}, {"id": "03-09", "text": "LIMPEZA, HIGIENE E CONSERVAÇÃO DO AMBIENTE", "weight": 1}, {"id": "03-10", "text": "INSTALAÇÕES HIDRÁULICAS SEM VAZAMENTOS OU ENTUPIMENTOS", "weight": 1}, {"id": "03-11", "text": "PISOS E PAREDES IMPERMEÁVEIS E LAVÁVEIS", "weight": 1}]}, {"id": "04", "title": "DIMENSIONAMENTO", "items": [{"id": "04-01", "text": "NSTALAÇÃO SANITARIA , RESPEITADA A PROPORÇÃO DE 01 (UMA) INSTALAÇÃO SANITÁRIA COM CHUVEIRO PARA CADA 10 (DEZ) TRABALHADORES HOSPEDADOS OU FRAÇÃO", "weight": 1}]}, {"id": "05", "title": "VETORES", "items": [{"id": "05-01", "text": "CONTROLE DE PRAGAS E VETORES REALIZADO POR EMPRESA CREDENCIADA.", "weight": 1}]}, {"id": "06", "title": "ÁREA DE LAZER", "items": [{"id": "06-01", "text": "LOCAL DESTINADO AO LAZER E À RECREAÇÃO DOS ALOJADOS", "weight": 1}, {"id": "06-02", "text": "ESTRUTURA COBERTA E PROTEGIDA CONTRA INTEMPÉRIES", "weight": 1}, {"id": "06-03", "text": "ESPAÇO COMPATÍVEL COM O EFETIVO DE ALOJADOS", "weight": 1}, {"id": "06-04", "text": "ILUMINAÇÃO E VENTILAÇÃO ADEQUADAS", "weight": 1}, {"id": "06-05", "text": "PISOS, PAREDES E COBERTURA EM BOAS CONDIÇÕES DE CONSERVAÇÃO", "weight": 1}, {"id": "06-06", "text": "MESAS, CADEIRAS E BANCOS EM QUANTIDADE SUFICIENTE", "weight": 1}, {"id": "06-07", "text": "DISPONIBILIZAÇÃO DE JOGOS E EQUIPAMENTOS RECREATIVOS", "weight": 1}, {"id": "06-08", "text": "INSTALAÇÕES ELÉTRICAS SEGURAS, SEM IMPROVISAÇÕES", "weight": 1}, {"id": "06-09", "text": "LIMPEZA, ORGANIZAÇÃO E CONSERVAÇÃO DO AMBIENTE", "weight": 1}, {"id": "06-10", "text": "ACESSOS E ÁREAS DE CIRCULAÇÃO LIVRES E DESOBSTRUÍDOS", "weight": 1}]}, {"id": "07", "title": "LAVANDERIA", "items": [{"id": "07-01", "text": "LOCAL DESTINADO À LAVAGEM, SECAGEM E PASSAGEM DE ROUPAS", "weight": 1}, {"id": "07-02", "text": "ESTRUTURA COBERTA E PROTEGIDA CONTRA INTEMPÉRIES", "weight": 1}, {"id": "07-03", "text": "TANQUES INDIVIDUAIS OU COLETIVOS EM QUANTIDADE SUFICIENTE PARA O EFETIVO", "weight": 1}, {"id": "07-04", "text": "VARAIS EM QUANTIDADE SUFICIENTE PARA SECAGEM DAS ROUPAS", "weight": 1}, {"id": "07-05", "text": "ILUMINAÇÃO E VENTILAÇÃO ADEQUADAS", "weight": 1}, {"id": "07-06", "text": "PISOS, PAREDES E COBERTURA EM BOAS CONDIÇÕES DE CONSERVAÇÃO", "weight": 1}, {"id": "07-07", "text": "PISO ANTIDERRAPANTE E COM ESCOAMENTO ADEQUADO DA ÁGUA", "weight": 1}, {"id": "07-08", "text": "INSTALAÇÕES HIDRÁULICAS SEM VAZAMENTOS", "weight": 1}, {"id": "07-09", "text": "INSTALAÇÕES ELÉTRICAS SEGURAS, SEM IMPROVISAÇÕES", "weight": 1}, {"id": "07-10", "text": "MÁQUINAS DE LAVAR E/OU TANQUINHOS, QUANDO DISPONIBILIZADAS, EM BOAS CONDIÇÕES DE USO", "weight": 1}, {"id": "07-11", "text": "LIMPEZA, HIGIENE E ORGANIZAÇÃO DO AMBIENTE", "weight": 1}, {"id": "07-12", "text": "LIXEIRA COM TAMPA", "weight": 1}, {"id": "07-13", "text": "SERVIÇO DE LAVANDERIA TERCEIRIZADO SEM ÔNUS PARA OS TRABALHADORES, QUANDO APLICÁVEL", "weight": 1}]}, {"id": "08", "title": "LOCAL PARA REFEIÇÕES", "items": [{"id": "08-01", "text": "PÉ-DIREITO E DIMENSIONAMENTO CONFORME LEGISLAÇÃO VIGENTE", "weight": 1}, {"id": "08-02", "text": "ESTRUTURA COBERTA E PROTEGIDA CONTRA INTEMPÉRIES", "weight": 1}, {"id": "08-03", "text": "ILUMINAÇÃO E VENTILAÇÃO ADEQUADAS", "weight": 1}, {"id": "08-04", "text": "PISOS E PAREDES LAVÁVEIS E EM BOAS CONDIÇÕES DE CONSERVAÇÃO", "weight": 1}, {"id": "08-05", "text": "CAPACIDADE DE ATENDIMENTO COMPATÍVEL COM O EFETIVO", "weight": 1}, {"id": "08-06", "text": "MESAS COM TAMPOS LISOS E LAVÁVEIS", "weight": 1}, {"id": "08-07", "text": "ASSENTOS EM QUANTIDADE SUFICIENTE E EM BOAS CONDIÇÕES DE USO", "weight": 1}, {"id": "08-08", "text": "AUSÊNCIA DE COMUNICAÇÃO DIRETA COM AS INSTALAÇÕES SANITÁRIAS", "weight": 1}, {"id": "08-09", "text": "LOCAL NÃO INSTALADO EM SUBSOLOS OU PORÕES", "weight": 1}, {"id": "08-10", "text": "LIXEIRAS COM TAMPA EM QUANTIDADE SUFICIENTE", "weight": 1}, {"id": "08-11", "text": "LAVATÓRIO PARA HIGIENIZAÇÃO DAS MÃOS NO LOCAL OU EM SUAS PROXIMIDADES", "weight": 1}, {"id": "08-12", "text": "DISPONIBILIZAÇÃO DE SABONETE LÍQUIDO E PAPEL-TOALHA", "weight": 1}, {"id": "08-13", "text": "DISPONIBILIZAÇÃO DE ÁGUA POTÁVEL", "weight": 1}, {"id": "08-14", "text": "EQUIPAMENTOS PARA CONSERVAÇÃO (GELADEIRA) E AQUECIMENTO DAS REFEIÇÕES (MICROONDAS/ ESTUFA)", "weight": 1}, {"id": "08-15", "text": "INSTALAÇÕES ELÉTRICAS SEGURAS, SEM IMPROVISAÇÕES", "weight": 1}, {"id": "08-16", "text": "LIMPEZA, HIGIENE E ORGANIZAÇÃO DO AMBIENTE", "weight": 1}]}, {"id": "09", "title": "ESTRUTURA", "items": [{"id": "09-01", "text": "CAPACIDADE DO ALOJAMENTO COMPATÍVEL COM O EFETIVO", "weight": 1}, {"id": "09-02", "text": "DIMENSIONAMENTO E PÉ-DIREITO CONFORME LEGISLAÇÃO VIGENTE", "weight": 1}, {"id": "09-03", "text": "INSTALAÇÕES ELÉTRICAS PROTEGIDAS, ATERRADAS QUANDO APLICÁVEL E SEM IMPROVISAÇÕES", "weight": 1}, {"id": "09-04", "text": "QUADROS ELÉTRICOS PROTEGIDOS E IDENTIFICADOS", "weight": 1}, {"id": "09-05", "text": "FORNECIMENTO DE ÁGUA POTÁVEL, FILTRADA E FRESCA", "weight": 1}, {"id": "09-06", "text": "BEBEDOUROS EM QUANTIDADE SUFICIENTE PARA O EFETIVO", "weight": 1}, {"id": "09-07", "text": "CONTAS DE ÁGUA E ENERGIA ELÉTRICA EM DIA", "weight": 1}, {"id": "09-08", "text": "ILUMINAÇÃO E VENTILAÇÃO ADEQUADAS", "weight": 1}, {"id": "09-09", "text": "PISOS, PAREDES, TETOS E COBERTURAS EM BOAS CONDIÇÕES DE CONSERVAÇÃO", "weight": 1}, {"id": "09-10", "text": "ESTRUTURA PROTEGIDA CONTRA INTEMPÉRIES", "weight": 1}, {"id": "09-11", "text": "AUSÊNCIA DE INFILTRAÇÕES, UMIDADE, MOFO E DANOS ESTRUTURAIS", "weight": 1}, {"id": "09-12", "text": "ALOJAMENTO NÃO INSTALADO EM SUBSOLOS OU PORÕES", "weight": 1}, {"id": "09-13", "text": "FOGÃO EM BOAS CONDIÇÕES DE USO E SEM VAZAMENTOS DE GÁS", "weight": 1}, {"id": "09-14", "text": "BOTIJÃO DE GÁS INSTALADO EM ÁREA EXTERNA, VENTILADA E PROTEGIDA", "weight": 1}, {"id": "09-15", "text": "MANGUEIRA E REGULADOR DE GÁS CERTIFICADOS E DENTRO DA VALIDADE", "weight": 1}, {"id": "09-16", "text": "EXTINTORES DE INCÊNDIO ADEQUADOS, SINALIZADOS E DESOBSTRUÍDOS", "weight": 1}, {"id": "09-17", "text": "ROTAS DE FUGA E SAÍDAS DE EMERGÊNCIA DESOBSTRUÍDAS", "weight": 1}, {"id": "09-18", "text": "PORTAS, JANELAS E FECHADURAS EM BOAS CONDIÇÕES DE FUNCIONAMENTO", "weight": 1}, {"id": "09-19", "text": "INSTALAÇÕES HIDRÁULICAS E SANITÁRIAS SEM VAZAMENTOS", "weight": 1}, {"id": "09-20", "text": "LIMPEZA, HIGIENE, ORGANIZAÇÃO E CONSERVAÇÃO GERAL", "weight": 1}, {"id": "09-21", "text": "AUSÊNCIA DE ACÚMULO DE RESÍDUOS E MATERIAIS INSERVÍVEIS", "weight": 1}, {"id": "09-22", "text": "AUSÊNCIA DE BEBIDAS ALCOÓLICAS E DROGAS ILÍCITAS NO ALOJAMENTO, CONFORME REGULAMENTO INTERNO", "weight": 1}, {"id": "09-23", "text": "REGULAMENTO INTERNO DO ALOJAMENTO DISPONÍVEL E DIVULGADO AOS ALOJADOS", "weight": 1}, {"id": "09-24", "text": "CONTROLE ATUALIZADO DOS COLABORADORES ALOJADOS", "weight": 1}, {"id": "09-25", "text": "ARMÁRIOS ADEQUADOS, LIMPOS, ORGANIZADOS E CONSERVADOS PARA GUARDA DOS UTENSÍLIOS DE COZINHA", "weight": 1}, {"id": "09-26", "text": "PIA EM BOAS CONDIÇÕES DE USO E HIGIENE, COM ÁGUA CORRENTE, DETERGENTE E ESPONJA PARA LAVAGEM DOS UTENSÍLIOS", "weight": 1}, {"id": "09-27", "text": "UTENSÍLIOS DE COZINHA EM QUANTIDADE SUFICIENTE PARA O EFETIVO E EM BOAS CONDIÇÕES DE HIGIENE E CONSERVAÇÃO", "weight": 1}, {"id": "09-28", "text": "ESCORREDOR DE LOUÇAS EM BOAS CONDIÇÕES DE USO E HIGIENE", "weight": 1}, {"id": "09-29", "text": "ARMAZENAMENTO ADEQUADO DOS ALIMENTOS, SEPARADOS DOS PRODUTOS DE LIMPEZA", "weight": 1}, {"id": "09-30", "text": "LIXEIRAS COM TAMPA, EM QUANTIDADE SUFICIENTE E EM BOAS CONDIÇÕES DE HIGIENE E CONSERVAÇÃO", "weight": 1}]}, {"id": "10", "title": "LAVATÓRIOS", "items": [{"id": "10-01", "text": "QUANTIDADE DE LAVATÓRIOS SUFICIENTE PARA O EFETIVO", "weight": 1}, {"id": "10-02", "text": "DIMENSIONAMENTO, ALTURA E ESPAÇAMENTO DAS TORNEIRAS CONFORME NORMA VIGENTE", "weight": 1}, {"id": "10-03", "text": "LAVATÓRIOS INDIVIDUAIS OU COLETIVOS, COM SUPERFÍCIE LISA, IMPERMEÁVEL E LAVÁVEL", "weight": 1}, {"id": "10-04", "text": "TORNEIRAS EM BOAS CONDIÇÕES DE USO E FUNCIONAMENTO", "weight": 1}, {"id": "10-05", "text": "LIGAÇÃO ADEQUADA AO SISTEMA DE ESGOTO", "weight": 1}, {"id": "10-06", "text": "INSTALAÇÕES HIDRÁULICAS SEM VAZAMENTOS OU ENTUPIMENTOS", "weight": 1}, {"id": "10-07", "text": "DISPONIBILIZAÇÃO DE SABONETE LÍQUIDO E PAPEL-TOALHA", "weight": 1}, {"id": "10-08", "text": "LIXEIRAS COM TAMPA PARA DESCARTE DE PAPÉIS USADOS", "weight": 1}, {"id": "10-09", "text": "FORNECIMENTO REGULAR DE ÁGUA PARA HIGIENIZAÇÃO DAS MÃOS", "weight": 1}, {"id": "10-10", "text": "LIMPEZA, HIGIENE E CONSERVAÇÃO DO LOCAL", "weight": 1}]}, {"id": "11", "title": "DORMITÓRIO", "items": [{"id": "11-01", "text": "DORMITÓRIOS SEPARADOS POR SEXO", "weight": 1}, {"id": "11-02", "text": "CAPACIDADE MÁXIMA DE 6 TRABALHADORES POR DORMITÓRIO", "weight": 1}, {"id": "11-03", "text": "DIMENSIONAMENTO E ESPAÇAMENTO ENTRE CAMAS CONFORME NORMA VIGENTE", "weight": 1}, {"id": "11-04", "text": "ILUMINAÇÃO E VENTILAÇÃO ADEQUADAS", "weight": 1}, {"id": "11-05", "text": "UTILIZAÇÃO EXCLUSIVA DOS DORMITÓRIOS PARA ACOMODAÇÃO DOS TRABALHADORES", "weight": 1}, {"id": "11-06", "text": "CAMAS INDIVIDUAIS OU BELICHES EM BOAS CONDIÇÕES DE USO", "weight": 1}, {"id": "11-07", "text": "COLCHÕES CERTIFICADOS PELO INMETRO E EM BOAS CONDIÇÕES DE CONSERVAÇÃO E HIGIENE", "weight": 1}, {"id": "11-08", "text": "CAMAS COM DIMENSÕES COMPATÍVEIS COM OS COLCHÕES", "weight": 1}, {"id": "11-09", "text": "BELICHES COM PROTEÇÃO LATERAL NA CAMA SUPERIOR E ESCADA FIXA", "weight": 1}, {"id": "11-10", "text": "FORNECIMENTO DE LENÇÓIS, FRONHAS, TRAVESSEIROS E COBERTORES, CONFORME CONDIÇÕES CLIMÁTICAS", "weight": 1}, {"id": "11-11", "text": "ROUPAS DE CAMA EM BOAS CONDIÇÕES DE HIGIENE E CONSERVAÇÃO", "weight": 1}, {"id": "11-12", "text": "ARMÁRIOS INDIVIDUAIS COM SISTEMA DE FECHAMENTO", "weight": 1}, {"id": "11-13", "text": "PISOS, PAREDES E TETOS EM BOAS CONDIÇÕES DE CONSERVAÇÃO", "weight": 1}, {"id": "11-14", "text": "AUSÊNCIA DE INFILTRAÇÕES, UMIDADE E MOFO", "weight": 1}, {"id": "11-15", "text": "INSTALAÇÕES ELÉTRICAS SEGURAS, SEM IMPROVISAÇÕES", "weight": 1}, {"id": "11-16", "text": "ÁREAS DE CIRCULAÇÃO E ACESSOS DESOBSTRUÍDOS", "weight": 1}, {"id": "11-17", "text": "LIMPEZA, HIGIENE E ORGANIZAÇÃO DO AMBIENTE", "weight": 1}, {"id": "11-18", "text": "IDENTIFICAÇÃO DOS DORMITÓRIOS E CONTROLE DOS RESPECTIVOS ALOJADOS", "weight": 1}]}, {"id": "12", "title": "ARMARIOS", "items": [{"id": "12-01", "text": "POSSUIR ARMÁRIO PARA GUARDAR EPIS, PODENDO SER DE MADEIRA COM DIVISORIAS QUE ATENDA A TODOS TRABALHADORES.", "weight": 1}, {"id": "12-02", "text": "POSSUIR ARMÁRIO TIPO INSALUBRE SIMPLES OU DUPLOS COM SISTEMA DE TRANCAMENTO PARA ITENS E ROUPAS PESSOAIS.", "weight": 1}]}]
+[
+    {
+        "id": "01",
+        "title": "SALA",
+        "items": [
+            {
+                "id": "01-01",
+                "text": "SOFÁS E/OU ASSENTOS SUFICIENTES PARA O EFETIVO",
+                "weight": 1
+            },
+            {
+                "id": "01-02",
+                "text": "TELEVISÃO EM FUNCIONAMENTO",
+                "weight": 1
+            },
+            {
+                "id": "01-03",
+                "text": "ILUMINAÇÃO E VENTILAÇÃO ADEQUADAS",
+                "weight": 1
+            },
+            {
+                "id": "01-04",
+                "text": "LIMPEZA, ORGANIZAÇÃO E CONSERVAÇÃO DO AMBIENTE",
+                "weight": 1
+            },
+            {
+                "id": "01-05",
+                "text": "MOBILIÁRIOS EM BOAS CONDIÇÕES DE USO",
+                "weight": 1
+            },
+            {
+                "id": "01-06",
+                "text": "INSTALAÇÕES ELÉTRICAS SEGURAS, SEM IMPROVISAÇÕES",
+                "weight": 1
+            },
+            {
+                "id": "01-07",
+                "text": "AMBIENTE LIVRE DE INFILTRAÇÕES, UMIDADE E MOFO",
+                "weight": 1
+            },
+            {
+                "id": "01-08",
+                "text": "ÁREAS DE CIRCULAÇÃO E SAÍDAS DESOBSTRUÍDAS",
+                "weight": 1
+            },
+            {
+                "id": "01-09",
+                "text": "NÃO UTILIZAR O AMBIENTE PARA ARMAZENAMENTO DE MATERIAIS, FERRAMENTAS OU PRODUTOS QUÍMICOS.",
+                "weight": 1
+            }
+        ],
+        "peso_grupo": 1
+    },
+    {
+        "id": "02",
+        "title": "CHUVEIROS",
+        "items": [
+            {
+                "id": "02-01",
+                "text": "A AREA MINIMA NECESSARIA PARA UTILIZACAO DE CADA CHUVEIRO E DE 0 / 80M2 (OITENTA CENTIMETROS QUADRADOS) / COM ALTURA DE 2,10M (DOIS METROS E DEZ CENTIMETROS) DO PISO",
+                "weight": 1
+            },
+            {
+                "id": "02-02",
+                "text": "CHUVEIROS ELÉTRICOS DEVIDAMENTE ATERRADOS",
+                "weight": 1
+            },
+            {
+                "id": "02-03",
+                "text": "SUPORTE PARA SABONETE E CABIDE PARA TOALHA EM CADA BOXE",
+                "weight": 1
+            },
+            {
+                "id": "02-04",
+                "text": "CHUVEIROS COM ÁGUA QUENTE E EM FUNCIONAMENTO",
+                "weight": 1
+            },
+            {
+                "id": "02-05",
+                "text": "PISO ANTIDERRAPANTE E COM ESCOAMENTO ADEQUADO DA ÁGUA",
+                "weight": 1
+            },
+            {
+                "id": "02-06",
+                "text": "QUANTIDADE DE CHUVEIROS SUFICIENTE PARA O EFETIVO",
+                "weight": 1
+            },
+            {
+                "id": "02-07",
+                "text": "BOXES COM PORTAS COM TRICO (FECHADURA) INTERIOR OU DIVISÓRIAS QUE GARANTAM A PRIVACIDADE",
+                "weight": 1
+            },
+            {
+                "id": "02-08",
+                "text": "ILUMINAÇÃO E VENTILAÇÃO ADEQUADAS",
+                "weight": 1
+            },
+            {
+                "id": "02-09",
+                "text": "LIMPEZA, HIGIENE E CONSERVAÇÃO DO AMBIENTE",
+                "weight": 1
+            },
+            {
+                "id": "02-10",
+                "text": "INSTALAÇÕES ELÉTRICAS SEGURAS, SEM IMPROVISAÇÕES",
+                "weight": 1
+            },
+            {
+                "id": "02-11",
+                "text": "INSTALAÇÕES HIDRÁULICAS SEM VAZAMENTOS",
+                "weight": 1
+            },
+            {
+                "id": "02-12",
+                "text": "PAREDES E PISOS IMPERMEÁVEIS E LAVÁVEIS",
+                "weight": 1
+            }
+        ],
+        "peso_grupo": 1
+    },
+    {
+        "id": "03",
+        "title": "VASOS SANITÁRIOS",
+        "items": [
+            {
+                "id": "03-01",
+                "text": "TER AREA MINIMA DE 1,00M2 (UM METRO QUADRADO)",
+                "weight": 1
+            },
+            {
+                "id": "03-02",
+                "text": "VASOS SANITÁRIOS SIFONADOS E COM ASSENTOS EM BOAS CONDIÇÕES",
+                "weight": 1
+            },
+            {
+                "id": "03-03",
+                "text": "LIGAÇÃO À REDE DE ESGOTO OU FOSSA SÉPTICA ADEQUADA",
+                "weight": 1
+            },
+            {
+                "id": "03-04",
+                "text": "SISTEMA DE DESCARGA EM FUNCIONAMENTO",
+                "weight": 1
+            },
+            {
+                "id": "03-05",
+                "text": "DISPONIBILIZAÇÃO DE PAPEL HIGIÊNICO E LIXEIRA COM TAMPA",
+                "weight": 1
+            },
+            {
+                "id": "03-06",
+                "text": "DIVISÓRIAS E PORTAS COM TRINCO INTERNO EM FUNCIONAMENTO, GARANTINDO A PRIVACIDADE",
+                "weight": 1
+            },
+            {
+                "id": "03-07",
+                "text": "QUANTIDADE DE VASOS SANITÁRIOS SUFICIENTE PARA O EFETIVO",
+                "weight": 1
+            },
+            {
+                "id": "03-08",
+                "text": "ILUMINAÇÃO E VENTILAÇÃO ADEQUADAS",
+                "weight": 1
+            },
+            {
+                "id": "03-09",
+                "text": "LIMPEZA, HIGIENE E CONSERVAÇÃO DO AMBIENTE",
+                "weight": 1
+            },
+            {
+                "id": "03-10",
+                "text": "INSTALAÇÕES HIDRÁULICAS SEM VAZAMENTOS OU ENTUPIMENTOS",
+                "weight": 1
+            },
+            {
+                "id": "03-11",
+                "text": "PISOS E PAREDES IMPERMEÁVEIS E LAVÁVEIS",
+                "weight": 1
+            }
+        ],
+        "peso_grupo": 1
+    },
+    {
+        "id": "04",
+        "title": "DIMENSIONAMENTO",
+        "items": [
+            {
+                "id": "04-01",
+                "text": "NSTALAÇÃO SANITARIA , RESPEITADA A PROPORÇÃO DE 01 (UMA) INSTALAÇÃO SANITÁRIA COM CHUVEIRO PARA CADA 10 (DEZ) TRABALHADORES HOSPEDADOS OU FRAÇÃO",
+                "weight": 1
+            }
+        ],
+        "peso_grupo": 1
+    },
+    {
+        "id": "05",
+        "title": "VETORES",
+        "items": [
+            {
+                "id": "05-01",
+                "text": "CONTROLE DE PRAGAS E VETORES REALIZADO POR EMPRESA CREDENCIADA.",
+                "weight": 1
+            }
+        ],
+        "peso_grupo": 1
+    },
+    {
+        "id": "06",
+        "title": "ÁREA DE LAZER",
+        "items": [
+            {
+                "id": "06-01",
+                "text": "LOCAL DESTINADO AO LAZER E À RECREAÇÃO DOS ALOJADOS",
+                "weight": 1
+            },
+            {
+                "id": "06-02",
+                "text": "ESTRUTURA COBERTA E PROTEGIDA CONTRA INTEMPÉRIES",
+                "weight": 1
+            },
+            {
+                "id": "06-03",
+                "text": "ESPAÇO COMPATÍVEL COM O EFETIVO DE ALOJADOS",
+                "weight": 1
+            },
+            {
+                "id": "06-04",
+                "text": "ILUMINAÇÃO E VENTILAÇÃO ADEQUADAS",
+                "weight": 1
+            },
+            {
+                "id": "06-05",
+                "text": "PISOS, PAREDES E COBERTURA EM BOAS CONDIÇÕES DE CONSERVAÇÃO",
+                "weight": 1
+            },
+            {
+                "id": "06-06",
+                "text": "MESAS, CADEIRAS E BANCOS EM QUANTIDADE SUFICIENTE",
+                "weight": 1
+            },
+            {
+                "id": "06-07",
+                "text": "DISPONIBILIZAÇÃO DE JOGOS E EQUIPAMENTOS RECREATIVOS",
+                "weight": 1
+            },
+            {
+                "id": "06-08",
+                "text": "INSTALAÇÕES ELÉTRICAS SEGURAS, SEM IMPROVISAÇÕES",
+                "weight": 1
+            },
+            {
+                "id": "06-09",
+                "text": "LIMPEZA, ORGANIZAÇÃO E CONSERVAÇÃO DO AMBIENTE",
+                "weight": 1
+            },
+            {
+                "id": "06-10",
+                "text": "ACESSOS E ÁREAS DE CIRCULAÇÃO LIVRES E DESOBSTRUÍDOS",
+                "weight": 1
+            }
+        ],
+        "peso_grupo": 1
+    },
+    {
+        "id": "07",
+        "title": "LAVANDERIA",
+        "items": [
+            {
+                "id": "07-01",
+                "text": "LOCAL DESTINADO À LAVAGEM, SECAGEM E PASSAGEM DE ROUPAS",
+                "weight": 1
+            },
+            {
+                "id": "07-02",
+                "text": "ESTRUTURA COBERTA E PROTEGIDA CONTRA INTEMPÉRIES",
+                "weight": 1
+            },
+            {
+                "id": "07-03",
+                "text": "TANQUES INDIVIDUAIS OU COLETIVOS EM QUANTIDADE SUFICIENTE PARA O EFETIVO",
+                "weight": 1
+            },
+            {
+                "id": "07-04",
+                "text": "VARAIS EM QUANTIDADE SUFICIENTE PARA SECAGEM DAS ROUPAS",
+                "weight": 1
+            },
+            {
+                "id": "07-05",
+                "text": "ILUMINAÇÃO E VENTILAÇÃO ADEQUADAS",
+                "weight": 1
+            },
+            {
+                "id": "07-06",
+                "text": "PISOS, PAREDES E COBERTURA EM BOAS CONDIÇÕES DE CONSERVAÇÃO",
+                "weight": 1
+            },
+            {
+                "id": "07-07",
+                "text": "PISO ANTIDERRAPANTE E COM ESCOAMENTO ADEQUADO DA ÁGUA",
+                "weight": 1
+            },
+            {
+                "id": "07-08",
+                "text": "INSTALAÇÕES HIDRÁULICAS SEM VAZAMENTOS",
+                "weight": 1
+            },
+            {
+                "id": "07-09",
+                "text": "INSTALAÇÕES ELÉTRICAS SEGURAS, SEM IMPROVISAÇÕES",
+                "weight": 1
+            },
+            {
+                "id": "07-10",
+                "text": "MÁQUINAS DE LAVAR E/OU TANQUINHOS, QUANDO DISPONIBILIZADAS, EM BOAS CONDIÇÕES DE USO",
+                "weight": 1
+            },
+            {
+                "id": "07-11",
+                "text": "LIMPEZA, HIGIENE E ORGANIZAÇÃO DO AMBIENTE",
+                "weight": 1
+            },
+            {
+                "id": "07-12",
+                "text": "LIXEIRA COM TAMPA",
+                "weight": 1
+            },
+            {
+                "id": "07-13",
+                "text": "SERVIÇO DE LAVANDERIA TERCEIRIZADO SEM ÔNUS PARA OS TRABALHADORES, QUANDO APLICÁVEL",
+                "weight": 1
+            }
+        ],
+        "peso_grupo": 1
+    },
+    {
+        "id": "08",
+        "title": "LOCAL PARA REFEIÇÕES",
+        "items": [
+            {
+                "id": "08-01",
+                "text": "PÉ-DIREITO E DIMENSIONAMENTO CONFORME LEGISLAÇÃO VIGENTE",
+                "weight": 1
+            },
+            {
+                "id": "08-02",
+                "text": "ESTRUTURA COBERTA E PROTEGIDA CONTRA INTEMPÉRIES",
+                "weight": 1
+            },
+            {
+                "id": "08-03",
+                "text": "ILUMINAÇÃO E VENTILAÇÃO ADEQUADAS",
+                "weight": 1
+            },
+            {
+                "id": "08-04",
+                "text": "PISOS E PAREDES LAVÁVEIS E EM BOAS CONDIÇÕES DE CONSERVAÇÃO",
+                "weight": 1
+            },
+            {
+                "id": "08-05",
+                "text": "CAPACIDADE DE ATENDIMENTO COMPATÍVEL COM O EFETIVO",
+                "weight": 1
+            },
+            {
+                "id": "08-06",
+                "text": "MESAS COM TAMPOS LISOS E LAVÁVEIS",
+                "weight": 1
+            },
+            {
+                "id": "08-07",
+                "text": "ASSENTOS EM QUANTIDADE SUFICIENTE E EM BOAS CONDIÇÕES DE USO",
+                "weight": 1
+            },
+            {
+                "id": "08-08",
+                "text": "AUSÊNCIA DE COMUNICAÇÃO DIRETA COM AS INSTALAÇÕES SANITÁRIAS",
+                "weight": 1
+            },
+            {
+                "id": "08-09",
+                "text": "LOCAL NÃO INSTALADO EM SUBSOLOS OU PORÕES",
+                "weight": 1
+            },
+            {
+                "id": "08-10",
+                "text": "LIXEIRAS COM TAMPA EM QUANTIDADE SUFICIENTE",
+                "weight": 1
+            },
+            {
+                "id": "08-11",
+                "text": "LAVATÓRIO PARA HIGIENIZAÇÃO DAS MÃOS NO LOCAL OU EM SUAS PROXIMIDADES",
+                "weight": 1
+            },
+            {
+                "id": "08-12",
+                "text": "DISPONIBILIZAÇÃO DE SABONETE LÍQUIDO E PAPEL-TOALHA",
+                "weight": 1
+            },
+            {
+                "id": "08-13",
+                "text": "DISPONIBILIZAÇÃO DE ÁGUA POTÁVEL",
+                "weight": 1
+            },
+            {
+                "id": "08-14",
+                "text": "EQUIPAMENTOS PARA CONSERVAÇÃO (GELADEIRA) E AQUECIMENTO DAS REFEIÇÕES (MICROONDAS/ ESTUFA)",
+                "weight": 1
+            },
+            {
+                "id": "08-15",
+                "text": "INSTALAÇÕES ELÉTRICAS SEGURAS, SEM IMPROVISAÇÕES",
+                "weight": 1
+            },
+            {
+                "id": "08-16",
+                "text": "LIMPEZA, HIGIENE E ORGANIZAÇÃO DO AMBIENTE",
+                "weight": 1
+            }
+        ],
+        "peso_grupo": 1
+    },
+    {
+        "id": "09",
+        "title": "ESTRUTURA",
+        "items": [
+            {
+                "id": "09-01",
+                "text": "CAPACIDADE DO ALOJAMENTO COMPATÍVEL COM O EFETIVO",
+                "weight": 1
+            },
+            {
+                "id": "09-02",
+                "text": "DIMENSIONAMENTO E PÉ-DIREITO CONFORME LEGISLAÇÃO VIGENTE",
+                "weight": 1
+            },
+            {
+                "id": "09-03",
+                "text": "INSTALAÇÕES ELÉTRICAS PROTEGIDAS, ATERRADAS QUANDO APLICÁVEL E SEM IMPROVISAÇÕES",
+                "weight": 1
+            },
+            {
+                "id": "09-04",
+                "text": "QUADROS ELÉTRICOS PROTEGIDOS E IDENTIFICADOS",
+                "weight": 1
+            },
+            {
+                "id": "09-05",
+                "text": "FORNECIMENTO DE ÁGUA POTÁVEL, FILTRADA E FRESCA",
+                "weight": 1
+            },
+            {
+                "id": "09-06",
+                "text": "BEBEDOUROS EM QUANTIDADE SUFICIENTE PARA O EFETIVO",
+                "weight": 1
+            },
+            {
+                "id": "09-07",
+                "text": "CONTAS DE ÁGUA E ENERGIA ELÉTRICA EM DIA",
+                "weight": 1
+            },
+            {
+                "id": "09-08",
+                "text": "ILUMINAÇÃO E VENTILAÇÃO ADEQUADAS",
+                "weight": 1
+            },
+            {
+                "id": "09-09",
+                "text": "PISOS, PAREDES, TETOS E COBERTURAS EM BOAS CONDIÇÕES DE CONSERVAÇÃO",
+                "weight": 1
+            },
+            {
+                "id": "09-10",
+                "text": "ESTRUTURA PROTEGIDA CONTRA INTEMPÉRIES",
+                "weight": 1
+            },
+            {
+                "id": "09-11",
+                "text": "AUSÊNCIA DE INFILTRAÇÕES, UMIDADE, MOFO E DANOS ESTRUTURAIS",
+                "weight": 1
+            },
+            {
+                "id": "09-12",
+                "text": "ALOJAMENTO NÃO INSTALADO EM SUBSOLOS OU PORÕES",
+                "weight": 1
+            },
+            {
+                "id": "09-13",
+                "text": "FOGÃO EM BOAS CONDIÇÕES DE USO E SEM VAZAMENTOS DE GÁS",
+                "weight": 1
+            },
+            {
+                "id": "09-14",
+                "text": "BOTIJÃO DE GÁS INSTALADO EM ÁREA EXTERNA, VENTILADA E PROTEGIDA",
+                "weight": 1
+            },
+            {
+                "id": "09-15",
+                "text": "MANGUEIRA E REGULADOR DE GÁS CERTIFICADOS E DENTRO DA VALIDADE",
+                "weight": 1
+            },
+            {
+                "id": "09-16",
+                "text": "EXTINTORES DE INCÊNDIO ADEQUADOS, SINALIZADOS E DESOBSTRUÍDOS",
+                "weight": 1
+            },
+            {
+                "id": "09-17",
+                "text": "ROTAS DE FUGA E SAÍDAS DE EMERGÊNCIA DESOBSTRUÍDAS",
+                "weight": 1
+            },
+            {
+                "id": "09-18",
+                "text": "PORTAS, JANELAS E FECHADURAS EM BOAS CONDIÇÕES DE FUNCIONAMENTO",
+                "weight": 1
+            },
+            {
+                "id": "09-19",
+                "text": "INSTALAÇÕES HIDRÁULICAS E SANITÁRIAS SEM VAZAMENTOS",
+                "weight": 1
+            },
+            {
+                "id": "09-20",
+                "text": "LIMPEZA, HIGIENE, ORGANIZAÇÃO E CONSERVAÇÃO GERAL",
+                "weight": 1
+            },
+            {
+                "id": "09-21",
+                "text": "AUSÊNCIA DE ACÚMULO DE RESÍDUOS E MATERIAIS INSERVÍVEIS",
+                "weight": 1
+            },
+            {
+                "id": "09-22",
+                "text": "AUSÊNCIA DE BEBIDAS ALCOÓLICAS E DROGAS ILÍCITAS NO ALOJAMENTO, CONFORME REGULAMENTO INTERNO",
+                "weight": 1
+            },
+            {
+                "id": "09-23",
+                "text": "REGULAMENTO INTERNO DO ALOJAMENTO DISPONÍVEL E DIVULGADO AOS ALOJADOS",
+                "weight": 1
+            },
+            {
+                "id": "09-24",
+                "text": "CONTROLE ATUALIZADO DOS COLABORADORES ALOJADOS",
+                "weight": 1
+            },
+            {
+                "id": "09-25",
+                "text": "ARMÁRIOS ADEQUADOS, LIMPOS, ORGANIZADOS E CONSERVADOS PARA GUARDA DOS UTENSÍLIOS DE COZINHA",
+                "weight": 1
+            },
+            {
+                "id": "09-26",
+                "text": "PIA EM BOAS CONDIÇÕES DE USO E HIGIENE, COM ÁGUA CORRENTE, DETERGENTE E ESPONJA PARA LAVAGEM DOS UTENSÍLIOS",
+                "weight": 1
+            },
+            {
+                "id": "09-27",
+                "text": "UTENSÍLIOS DE COZINHA EM QUANTIDADE SUFICIENTE PARA O EFETIVO E EM BOAS CONDIÇÕES DE HIGIENE E CONSERVAÇÃO",
+                "weight": 1
+            },
+            {
+                "id": "09-28",
+                "text": "ESCORREDOR DE LOUÇAS EM BOAS CONDIÇÕES DE USO E HIGIENE",
+                "weight": 1
+            },
+            {
+                "id": "09-29",
+                "text": "ARMAZENAMENTO ADEQUADO DOS ALIMENTOS, SEPARADOS DOS PRODUTOS DE LIMPEZA",
+                "weight": 1
+            },
+            {
+                "id": "09-30",
+                "text": "LIXEIRAS COM TAMPA, EM QUANTIDADE SUFICIENTE E EM BOAS CONDIÇÕES DE HIGIENE E CONSERVAÇÃO",
+                "weight": 1
+            }
+        ],
+        "peso_grupo": 1
+    },
+    {
+        "id": "10",
+        "title": "LAVATÓRIOS",
+        "items": [
+            {
+                "id": "10-01",
+                "text": "QUANTIDADE DE LAVATÓRIOS SUFICIENTE PARA O EFETIVO",
+                "weight": 1
+            },
+            {
+                "id": "10-02",
+                "text": "DIMENSIONAMENTO, ALTURA E ESPAÇAMENTO DAS TORNEIRAS CONFORME NORMA VIGENTE",
+                "weight": 1
+            },
+            {
+                "id": "10-03",
+                "text": "LAVATÓRIOS INDIVIDUAIS OU COLETIVOS, COM SUPERFÍCIE LISA, IMPERMEÁVEL E LAVÁVEL",
+                "weight": 1
+            },
+            {
+                "id": "10-04",
+                "text": "TORNEIRAS EM BOAS CONDIÇÕES DE USO E FUNCIONAMENTO",
+                "weight": 1
+            },
+            {
+                "id": "10-05",
+                "text": "LIGAÇÃO ADEQUADA AO SISTEMA DE ESGOTO",
+                "weight": 1
+            },
+            {
+                "id": "10-06",
+                "text": "INSTALAÇÕES HIDRÁULICAS SEM VAZAMENTOS OU ENTUPIMENTOS",
+                "weight": 1
+            },
+            {
+                "id": "10-07",
+                "text": "DISPONIBILIZAÇÃO DE SABONETE LÍQUIDO E PAPEL-TOALHA",
+                "weight": 1
+            },
+            {
+                "id": "10-08",
+                "text": "LIXEIRAS COM TAMPA PARA DESCARTE DE PAPÉIS USADOS",
+                "weight": 1
+            },
+            {
+                "id": "10-09",
+                "text": "FORNECIMENTO REGULAR DE ÁGUA PARA HIGIENIZAÇÃO DAS MÃOS",
+                "weight": 1
+            },
+            {
+                "id": "10-10",
+                "text": "LIMPEZA, HIGIENE E CONSERVAÇÃO DO LOCAL",
+                "weight": 1
+            }
+        ],
+        "peso_grupo": 1
+    },
+    {
+        "id": "11",
+        "title": "DORMITÓRIO",
+        "items": [
+            {
+                "id": "11-01",
+                "text": "DORMITÓRIOS SEPARADOS POR SEXO",
+                "weight": 1
+            },
+            {
+                "id": "11-02",
+                "text": "CAPACIDADE MÁXIMA DE 6 TRABALHADORES POR DORMITÓRIO",
+                "weight": 1
+            },
+            {
+                "id": "11-03",
+                "text": "DIMENSIONAMENTO E ESPAÇAMENTO ENTRE CAMAS CONFORME NORMA VIGENTE",
+                "weight": 1
+            },
+            {
+                "id": "11-04",
+                "text": "ILUMINAÇÃO E VENTILAÇÃO ADEQUADAS",
+                "weight": 1
+            },
+            {
+                "id": "11-05",
+                "text": "UTILIZAÇÃO EXCLUSIVA DOS DORMITÓRIOS PARA ACOMODAÇÃO DOS TRABALHADORES",
+                "weight": 1
+            },
+            {
+                "id": "11-06",
+                "text": "CAMAS INDIVIDUAIS OU BELICHES EM BOAS CONDIÇÕES DE USO",
+                "weight": 1
+            },
+            {
+                "id": "11-07",
+                "text": "COLCHÕES CERTIFICADOS PELO INMETRO E EM BOAS CONDIÇÕES DE CONSERVAÇÃO E HIGIENE",
+                "weight": 1
+            },
+            {
+                "id": "11-08",
+                "text": "CAMAS COM DIMENSÕES COMPATÍVEIS COM OS COLCHÕES",
+                "weight": 1
+            },
+            {
+                "id": "11-09",
+                "text": "BELICHES COM PROTEÇÃO LATERAL NA CAMA SUPERIOR E ESCADA FIXA",
+                "weight": 1
+            },
+            {
+                "id": "11-10",
+                "text": "FORNECIMENTO DE LENÇÓIS, FRONHAS, TRAVESSEIROS E COBERTORES, CONFORME CONDIÇÕES CLIMÁTICAS",
+                "weight": 1
+            },
+            {
+                "id": "11-11",
+                "text": "ROUPAS DE CAMA EM BOAS CONDIÇÕES DE HIGIENE E CONSERVAÇÃO",
+                "weight": 1
+            },
+            {
+                "id": "11-12",
+                "text": "ARMÁRIOS INDIVIDUAIS COM SISTEMA DE FECHAMENTO",
+                "weight": 1
+            },
+            {
+                "id": "11-13",
+                "text": "PISOS, PAREDES E TETOS EM BOAS CONDIÇÕES DE CONSERVAÇÃO",
+                "weight": 1
+            },
+            {
+                "id": "11-14",
+                "text": "AUSÊNCIA DE INFILTRAÇÕES, UMIDADE E MOFO",
+                "weight": 1
+            },
+            {
+                "id": "11-15",
+                "text": "INSTALAÇÕES ELÉTRICAS SEGURAS, SEM IMPROVISAÇÕES",
+                "weight": 1
+            },
+            {
+                "id": "11-16",
+                "text": "ÁREAS DE CIRCULAÇÃO E ACESSOS DESOBSTRUÍDOS",
+                "weight": 1
+            },
+            {
+                "id": "11-17",
+                "text": "LIMPEZA, HIGIENE E ORGANIZAÇÃO DO AMBIENTE",
+                "weight": 1
+            },
+            {
+                "id": "11-18",
+                "text": "IDENTIFICAÇÃO DOS DORMITÓRIOS E CONTROLE DOS RESPECTIVOS ALOJADOS",
+                "weight": 1
+            }
+        ],
+        "peso_grupo": 1
+    },
+    {
+        "id": "12",
+        "title": "ARMARIOS",
+        "items": [
+            {
+                "id": "12-01",
+                "text": "POSSUIR ARMÁRIO PARA GUARDAR EPIS, PODENDO SER DE MADEIRA COM DIVISORIAS QUE ATENDA A TODOS TRABALHADORES.",
+                "weight": 1
+            },
+            {
+                "id": "12-02",
+                "text": "POSSUIR ARMÁRIO TIPO INSALUBRE SIMPLES OU DUPLOS COM SISTEMA DE TRANCAMENTO PARA ITENS E ROUPAS PESSOAIS.",
+                "weight": 1
+            }
+        ],
+        "peso_grupo": 1
+    }
+]

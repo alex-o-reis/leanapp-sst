@@ -63,6 +63,14 @@ class VistoriaFormView extends View
                 UI.col(5, UI.div('d-flex align-items-end justify-content-end h-100 pb-3',
                     UI.span('small text-muted', 'Auto-save pronto', { id: 'v-autosave-status' })
                 ))
+            ) +
+            UI.div(
+                'd-none',
+                UI.row(
+                    UI.col(5, UI.input('text', 'v-alojamento-empresa', false, 'Nome da Empresa (Alojamento)', '', false, '', 'Ex.: Nome da empresa responsável pelo alojamento')) +
+                    UI.col(7, UI.input('text', 'v-alojamento-endereco', false, 'Endereço do Alojamento', '', false, '', 'Ex.: Rua, nº, bairro, cidade'))
+                ),
+                { id: 'v-alojamento-fields' }
             ),
             '',
             'mb-4'
@@ -130,10 +138,19 @@ class VistoriaFormView extends View
             if (!tipoId)
             {
                 self.tipoAtual = null;
+                self.atualizarVisibilidadeAlojamento();
                 self.renderChecklist();
+                self.atualizarCabecalhoImpressao();
                 return;
             }
             await self.carregarTipoChecklist(tipoId);
+            self.atualizarCabecalhoImpressao();
+        });
+
+        // Atualiza cabeçalho de impressão ao alterar campos de cabeçalho (incluindo alojamento)
+        jQuery(document).on('input.vForm change.vForm', '#v-base-id, #v-obra-id, #v-data, #v-auditor, #v-efetivo-proprio, #v-efetivo-terceiro, #v-alojamento-empresa, #v-alojamento-endereco', function()
+        {
+            self.atualizarCabecalhoImpressao();
         });
 
         // Busca e filtros rápidos
@@ -338,18 +355,27 @@ class VistoriaFormView extends View
         let st = this.calcularResumo();
         let ep = Number(jQuery('#v-efetivo-proprio').val() || 0);
         let et = Number(jQuery('#v-efetivo-terceiro').val() || 0);
+        let empAloj = (jQuery('#v-alojamento-empresa').val() || '').trim();
+        let endAloj = (jQuery('#v-alojamento-endereco').val() || '').trim();
+
+        let metaItems = [
+            { label: 'Nota Ponderada', value: SstApi.formatNota(st.nota) },
+            { label: 'Data da Auditoria', value: SstApi.formatDate(jQuery('#v-data').val()) },
+            { label: 'Auditor', value: jQuery('#v-auditor').val() || '—' },
+            { label: 'Efetivo (Próp. / Terc.)', value: ep + ' próprio(s) · ' + et + ' terceiro(s)' }
+        ];
+        if (this.ehTipoAlojamento() || empAloj || endAloj)
+        {
+            metaItems.push({ label: 'Empresa (Alojamento)', value: empAloj || '—' });
+            metaItems.push({ label: 'Endereço do Alojamento', value: endAloj || '—' });
+        }
 
         let headerHtml = SstApi.buildPrintHeader({
             eyebrow: 'RELATÓRIO DE AUDITORIA / VISTORIA DE SEGURANÇA · SST',
             title: tipoObj ? tipoObj.nome.toUpperCase() : 'AUDITORIA SST',
             subtitle: subtitle + ' · NOTA: ' + SstApi.formatNota(st.nota),
             base: baseObj,
-            metaItems: [
-                { label: 'Nota Ponderada', value: SstApi.formatNota(st.nota) },
-                { label: 'Data da Auditoria', value: SstApi.formatDate(jQuery('#v-data').val()) },
-                { label: 'Auditor', value: jQuery('#v-auditor').val() || '—' },
-                { label: 'Efetivo (Próp. / Terc.)', value: ep + ' próprio(s) · ' + et + ' terceiro(s)' }
-            ]
+            metaItems: metaItems
         });
 
         let notaBadge = st.nota === null ? 'bg-secondary' : (st.nota >= 95 ? 'bg-success' : 'bg-warning text-dark');
@@ -458,15 +484,41 @@ class VistoriaFormView extends View
         jQuery('#v-efetivo-proprio').val(epVal);
         jQuery('#v-efetivo-terceiro').val(etVal);
         jQuery('#v-situacao').val(v.situacao || 'em_andamento');
+        jQuery('#v-alojamento-empresa').val(v.empresa_alojamento || '');
+        jQuery('#v-alojamento-endereco').val(v.endereco_alojamento || '');
         jQuery('#v-obs-gerais').val(v.observacoes_gerais || '');
 
         this.respostas = v.respostas || {};
         await this.carregarTipoChecklist(v.tipo_vistoria_id);
     }
 
+    ehTipoAlojamento()
+    {
+        let tipo = this.tipoAtual;
+        if (!tipo)
+        {
+            let tid = Number(jQuery('#v-tipo-id').val() || 0);
+            tipo = this.tipos.find(function(x) { return Number(x.id) === tid; }) || null;
+        }
+        if (!tipo)
+        {
+            return false;
+        }
+        let cod = String(tipo.codigo || '').toLowerCase();
+        let nome = String(tipo.nome || '').toLowerCase();
+        return cod.includes('alojamento') || nome.includes('alojamento');
+    }
+
+    atualizarVisibilidadeAlojamento()
+    {
+        let mostrar = this.ehTipoAlojamento();
+        jQuery('#v-alojamento-fields').toggleClass('d-none', !mostrar);
+    }
+
     async carregarTipoChecklist(tipoId)
     {
         this.tipoAtual = await SstApi.get('tiposvistoria/' + tipoId);
+        this.atualizarVisibilidadeAlojamento();
         this.expandedGroups = {};
         if (this.tipoAtual && this.tipoAtual.grupos && this.tipoAtual.grupos.length > 0)
         {
@@ -519,6 +571,8 @@ class VistoriaFormView extends View
             efetivo_terceiro: et,
             qtd_trabalhadores: ep + et,
             situacao: jQuery('#v-situacao').val(),
+            empresa_alojamento: (jQuery('#v-alojamento-empresa').val() || '').trim(),
+            endereco_alojamento: (jQuery('#v-alojamento-endereco').val() || '').trim(),
             observacoes_gerais: jQuery('#v-obs-gerais').val()
         };
     }

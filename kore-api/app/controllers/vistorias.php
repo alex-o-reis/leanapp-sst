@@ -140,8 +140,8 @@ class Vistorias extends Controller
 
         Model::query(
             "INSERT INTO vistorias
-                (tipo_vistoria_id, base_id, obra_id, data_vistoria, competencia, auditor, etapa_obra, frente_local, turno, efetivo_proprio, efetivo_terceiro, qtd_trabalhadores, situacao, total_itens, observacoes_gerais)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (tipo_vistoria_id, base_id, obra_id, data_vistoria, competencia, auditor, etapa_obra, frente_local, turno, efetivo_proprio, efetivo_terceiro, qtd_trabalhadores, situacao, empresa_alojamento, endereco_alojamento, total_itens, observacoes_gerais)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             [
                 $tipoId,
                 $baseId,
@@ -156,6 +156,8 @@ class Vistorias extends Controller
                 $efetivoTerceiro,
                 $qtdTrabalhadores,
                 $situacao,
+                trim((string) ($data['empresa_alojamento'] ?? '')) ?: null,
+                trim((string) ($data['endereco_alojamento'] ?? '')) ?: null,
                 $totalItens,
                 trim((string) ($data['observacoes_gerais'] ?? ''))
             ]
@@ -209,7 +211,8 @@ class Vistorias extends Controller
              SET base_id = ?, obra_id = ?, data_vistoria = ?, competencia = ?,
                  auditor = ?, etapa_obra = ?, frente_local = ?, turno = ?,
                  efetivo_proprio = ?, efetivo_terceiro = ?, qtd_trabalhadores = ?,
-                 situacao = ?, observacoes_gerais = ?,
+                 situacao = ?, empresa_alojamento = ?, endereco_alojamento = ?,
+                 observacoes_gerais = ?,
                  updated_at = CURRENT_TIMESTAMP
              WHERE id = ?",
             [
@@ -225,6 +228,8 @@ class Vistorias extends Controller
                 $efetivoTerceiro,
                 $qtdTrabalhadores,
                 $situacao,
+                array_key_exists('empresa_alojamento', $data) ? (trim((string) $data['empresa_alojamento']) ?: null) : ($existing['empresa_alojamento'] ?? null),
+                array_key_exists('endereco_alojamento', $data) ? (trim((string) $data['endereco_alojamento']) ?: null) : ($existing['endereco_alojamento'] ?? null),
                 trim((string) ($data['observacoes_gerais'] ?? $existing['observacoes_gerais'])),
                 $vistoriaId
             ]
