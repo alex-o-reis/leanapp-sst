@@ -126,6 +126,52 @@ class SstApi
     }
 
     /**
+     * Exibe duas confirmações sequenciais obrigatórias antes de excluir registros aprovados.
+     */
+    static confirmDuplo(titulo1, msg1, titulo2, msg2, onConfirm)
+    {
+        SstApi.confirm(
+            titulo1 || '1ª Confirmação — Excluir Registro',
+            msg1,
+            function()
+            {
+                let $m1 = jQuery('#leanapp-global-confirm-modal');
+                let disparou = false;
+                let fallbackTimer = null;
+                let abrirSegundoPopup = function()
+                {
+                    if (disparou)
+                    {
+                        return;
+                    }
+                    disparou = true;
+                    if (fallbackTimer)
+                    {
+                        clearTimeout(fallbackTimer);
+                    }
+                    jQuery('.modal-backdrop').remove();
+                    jQuery('body').removeClass('modal-open').css('padding-right', '');
+                    SstApi.confirm(
+                        titulo2 || '2ª Confirmação — Exclusão Definitiva',
+                        msg2,
+                        onConfirm
+                    );
+                };
+
+                if ($m1.length && $m1.hasClass('show'))
+                {
+                    $m1.one('hidden.bs.modal', abrirSegundoPopup);
+                    fallbackTimer = setTimeout(abrirSegundoPopup, 400);
+                }
+                else
+                {
+                    abrirSegundoPopup();
+                }
+            }
+        );
+    }
+
+    /**
      * Escapa caracteres HTML para exibição segura de textos digitados pelo usuário.
      */
     static esc(str)

@@ -11,6 +11,8 @@ class VistoriaFormView extends View
         super();
         this.params = params || {};
         this.vistoriaId = this.params.id ? Number(this.params.id) : null;
+        this.vistoriaData = null;
+        this.aprovada = false;
         this.bases = [];
         this.obras = [];
         this.tipos = [];
@@ -31,6 +33,8 @@ class VistoriaFormView extends View
         let headerActions =
             UI.href(UI.icon('bi-arrow-left', 'me-1') + 'Voltar', '#/vistorias', '_self', 'btn btn-outline-secondary btn-sm') +
             UI.button('btn-imprimir-vistoria', UI.icon('bi-printer', 'me-1') + 'Imprimir / PDF', 'btn-outline-primary btn-sm') +
+            UI.button('btn-aprovar-vistoria-form', UI.icon('bi-check-circle', 'me-1') + 'Aprovar Auditoria', 'btn-outline-success btn-sm d-none') +
+            UI.button('btn-excluir-vistoria-form', UI.icon('bi-trash', 'me-1') + 'Excluir Auditoria', 'btn-outline-danger btn-sm d-none') +
             UI.button('btn-salvar-vistoria', UI.icon('bi-check2-circle', 'me-1') + 'Salvar Auditoria', 'btn-primary btn-sm');
 
         let header = r.pageHeader(
@@ -38,6 +42,8 @@ class VistoriaFormView extends View
             'Respostas salvas automaticamente item a item.',
             headerActions
         );
+
+        let lockBanner = UI.div('alert alert-success d-none mb-4 no-print', '', { id: 'vf-aprovada-banner' });
 
         // Bloco 01 — Dados da Vistoria (Cabeçalho)
         let bloco01 = r.card(
@@ -112,11 +118,12 @@ class VistoriaFormView extends View
         jQuery('.conteudo-interno').html(
             UI.div(
                 'leanapp-has-print-header',
-                printHeaderWrap + header + bloco01 + stickySummary + bloco02 + bloco03 + printFooterWrap
+                printHeaderWrap + header + lockBanner + bloco01 + stickySummary + bloco02 + bloco03 + printFooterWrap
             )
         );
         jQuery('#v-busca-checklist').attr('placeholder', 'Buscar seção ou critério no checklist...');
         this.bindEvents();
+        this.atualizarEstadoWorkflowForm();
         this.atualizarCabecalhoImpressao();
     }
 
@@ -195,9 +202,18 @@ class VistoriaFormView extends View
             jQuery('#sst-group-body-' + gid).toggleClass('d-none', !self.expandedGroups[gid]);
         });
 
+        jQuery(document).on('change.vForm', '#v-situacao', function()
+        {
+            self.atualizarEstadoWorkflowForm();
+        });
+
         // Clique em botão de status de um item (Auto-save!)
         jQuery(document).on('click.vForm', '.sst-status-btn', async function()
         {
+            if (self.ehSomenteLeitura())
+            {
+                return;
+            }
             let $btn = jQuery(this);
             let itemId = Number($btn.data('item-id'));
             let status = String($btn.data('status'));
@@ -207,6 +223,10 @@ class VistoriaFormView extends View
         // Salvar detalhes do item (Observação, Plano de Ação e NR-28)
         jQuery(document).on('click.vForm', '.btn-salvar-detalhe-item', async function()
         {
+            if (self.ehSomenteLeitura())
+            {
+                return;
+            }
             let itemId = Number(jQuery(this).data('item-id'));
             let resp = self.respostas[itemId];
             if (!resp || !resp.status)
@@ -220,6 +240,10 @@ class VistoriaFormView extends View
         // Auto-save ao editar a caixa de observação de um item já avaliado
         jQuery(document).on('change.vForm', '.sst-item-obs', async function()
         {
+            if (self.ehSomenteLeitura())
+            {
+                return;
+            }
             let $row = jQuery(this).closest('.sst-item-row');
             let itemId = Number(String($row.attr('id') || '').replace('sst-item-row-', ''));
             let resp = self.respostas[itemId];
@@ -237,6 +261,10 @@ class VistoriaFormView extends View
         // Upload de foto em um item
         jQuery(document).on('change.vForm', '.sst-foto-input', async function()
         {
+            if (self.ehSomenteLeitura())
+            {
+                return;
+            }
             let input = this;
             let itemId = Number(jQuery(input).data('item-id'));
             let file = input.files && input.files[0];
@@ -277,6 +305,10 @@ class VistoriaFormView extends View
         // Remover foto/anexo
         jQuery(document).on('click.vForm', '.btn-rem-foto', async function()
         {
+            if (self.ehSomenteLeitura())
+            {
+                return;
+            }
             let fotoId = Number(jQuery(this).data('foto-id'));
             let itemId = Number(jQuery(this).data('item-id'));
             await SstApi.del('vistorias/foto/' + fotoId);
@@ -294,13 +326,90 @@ class VistoriaFormView extends View
         // Salvar cabeçalho / vistoria e retornar à lista de auditorias
         jQuery(document).on('click.vForm', '#btn-salvar-vistoria', async function()
         {
+            if (self.ehSomenteLeitura())
+            {
+                SstApi.toast('Auditoria aprovada e concluída; edição bloqueada.', 'warning');
+                return;
+            }
             await self.salvarCabecalho(true);
         });
 
         jQuery(document).on('click.vForm', '#btn-salvar-concluir', async function()
         {
+            if (self.ehSomenteLeitura())
+            {
+                SstApi.toast('Auditoria aprovada e concluída; edição bloqueada.', 'warning');
+                return;
+            }
             jQuery('#v-situacao').val('concluida');
+            self.atualizarEstadoWorkflowForm();
             await self.salvarCabecalho(true);
+        });
+
+        jQuery(document).on('click.vForm', '#btn-aprovar-vistoria-form', function()
+        {
+            if (!self.vistoriaId || self.ehSomenteLeitura())
+            {
+                return;
+            }
+            let $btn = jQuery(this);
+            if (String($btn.attr('data-bloqueada') || '') === '1')
+            {
+                let sit = String($btn.attr('data-situacao') || 'em_andamento');
+                let abertos = Number($btn.attr('data-abertos') || 0);
+                if (sit !== 'concluida')
+                {
+                    SstApi.toast('Conclua a auditoria (Situação: Concluída) e todos os planos de ação antes de aprová-la.', 'warning');
+                    return;
+                }
+                SstApi.toast('Não é possível aprovar: ainda há ' + abertos + ' plano(s) de ação em aberto nesta auditoria. Conclua todos os planos de ação primeiro.', 'warning');
+                return;
+            }
+
+            SstApi.confirm(
+                'Aprovar Auditoria Realizada',
+                'Deseja aprovar e concluir definitivamente a Auditoria #' + self.vistoriaId + '? Todos os planos de ação já foram concluídos. Após aprovada, a edição ficará bloqueada (somente visualizar, imprimir ou excluir).',
+                async function()
+                {
+                    await SstApi.post('vistorias/aprovar/' + self.vistoriaId, {});
+                    SstApi.toast('Auditoria aprovada e concluída! Edição bloqueada.');
+                    self.aprovada = true;
+                    self.atualizarEstadoWorkflowForm();
+                    self.renderChecklist();
+                }
+            );
+        });
+
+        jQuery(document).on('click.vForm', '#btn-excluir-vistoria-form', function()
+        {
+            if (!self.vistoriaId)
+            {
+                return;
+            }
+            let executarExclusao = async function()
+            {
+                await SstApi.del('vistorias/' + self.vistoriaId);
+                SstApi.toast('Auditoria excluída com sucesso.');
+                window.location.hash = '#/vistorias';
+            };
+
+            if (self.ehSomenteLeitura())
+            {
+                SstApi.confirmDuplo(
+                    '1ª Confirmação — Excluir Auditoria Aprovada',
+                    'A Auditoria #' + self.vistoriaId + ' já foi aprovada e concluída e está bloqueada para edição. Deseja realmente iniciar a exclusão?',
+                    '2ª Confirmação — Exclusão Definitiva',
+                    'TEM CERTEZA ABSOLUTA? Todos os dados, respostas, fotos e planos de ação desta auditoria aprovada serão excluídos permanentemente. Confirma a exclusão?',
+                    executarExclusao
+                );
+                return;
+            }
+
+            SstApi.confirm(
+                'Excluir Auditoria',
+                'Deseja excluir permanentemente a Auditoria #' + self.vistoriaId + '?',
+                executarExclusao
+            );
         });
 
         // Imprimir / PDF — exibe exclusivamente itens pontuados
@@ -488,8 +597,85 @@ class VistoriaFormView extends View
         jQuery('#v-alojamento-endereco').val(v.endereco_alojamento || '');
         jQuery('#v-obs-gerais').val(v.observacoes_gerais || '');
 
+        this.vistoriaData = v;
+        this.aprovada = Number(v.aprovada) === 1;
         this.respostas = v.respostas || {};
         await this.carregarTipoChecklist(v.tipo_vistoria_id);
+        this.atualizarEstadoWorkflowForm();
+    }
+
+    ehSomenteLeitura()
+    {
+        return Boolean(this.aprovada);
+    }
+
+    contarPlanosAbertos()
+    {
+        let resps = Object.values(this.respostas || {});
+        return resps.filter(function(r)
+        {
+            return r && r.plano_acao && r.plano_acao.status !== 'Concluída';
+        }).length;
+    }
+
+    atualizarEstadoWorkflowForm()
+    {
+        let ro = this.ehSomenteLeitura();
+        let $banner = jQuery('#vf-aprovada-banner');
+        if (ro)
+        {
+            $banner.removeClass('d-none').html(
+                UI.icon('bi-shield-lock-fill', 'me-2') +
+                UI.strong('Auditoria Aprovada e Concluída (Somente Leitura) — ') +
+                'Todos os planos de ação foram concluídos e a auditoria foi aprovada. A edição está bloqueada; apenas visualização, impressão ou exclusão (com 2 avisos) são permitidas.'
+            );
+            jQuery('.leanapp-page-header h1, .leanapp-page-header h2, .leanapp-page-header .h3').first().text('Auditoria #' + this.vistoriaId + ' · Aprovada (Somente Leitura)');
+            SstApi.setPageTitle('Auditoria #' + this.vistoriaId + ' (Somente Leitura)', '#/vistorias');
+        }
+        else
+        {
+            $banner.addClass('d-none').empty();
+        }
+
+        jQuery('#btn-salvar-vistoria, #btn-salvar-concluir').toggleClass('d-none', ro);
+        jQuery('#btn-excluir-vistoria-form').toggleClass('d-none', !ro);
+
+        let $btnAprovar = jQuery('#btn-aprovar-vistoria-form');
+        if (!this.vistoriaId || ro)
+        {
+            $btnAprovar.addClass('d-none');
+        }
+        else
+        {
+            let sit = jQuery('#v-situacao').val() || 'em_andamento';
+            let abertos = this.contarPlanosAbertos();
+            let liberado = (sit === 'concluida' && abertos === 0);
+            $btnAprovar.removeClass('d-none');
+            if (liberado)
+            {
+                $btnAprovar
+                    .removeClass('btn-outline-secondary opacity-75')
+                    .addClass('btn-success')
+                    .attr('data-bloqueada', '0')
+                    .attr('title', 'Aprovar e concluir definitivamente (bloqueia edição)')
+                    .html(UI.icon('bi-check-circle', 'me-1') + 'Aprovar Auditoria');
+            }
+            else
+            {
+                $btnAprovar
+                    .removeClass('btn-success')
+                    .addClass('btn-outline-secondary opacity-75')
+                    .attr('data-bloqueada', '1')
+                    .attr('data-situacao', sit)
+                    .attr('data-abertos', String(abertos))
+                    .attr('title', sit !== 'concluida'
+                        ? 'Conclua a auditoria antes de aprová-la'
+                        : ('Conclua os ' + abertos + ' plano(s) de ação em aberto para liberar'))
+                    .html(UI.icon('bi-lock', 'me-1') + 'Aprovar Auditoria');
+            }
+        }
+
+        jQuery('#v-base-id, #v-obra-id, #v-data, #v-auditor, #v-etapa, #v-turno, #v-efetivo-proprio, #v-efetivo-terceiro, #v-situacao, #v-alojamento-empresa, #v-alojamento-endereco, #v-obs-gerais').prop('disabled', ro);
     }
 
     ehTipoAlojamento()
@@ -552,6 +738,7 @@ class VistoriaFormView extends View
         this.vistoriaId = Number(res.data.id);
         jQuery('#v-tipo-id').prop('disabled', true);
         SstApi.setPageTitle('Auditoria #' + this.vistoriaId, '#/vistorias');
+        this.atualizarEstadoWorkflowForm();
         return true;
     }
 
@@ -595,6 +782,7 @@ class VistoriaFormView extends View
             let res = await SstApi.post('vistorias', payload);
             this.vistoriaId = Number(res.data.id);
             jQuery('#v-tipo-id').prop('disabled', true);
+            this.atualizarEstadoWorkflowForm();
         }
 
         SstApi.toast('Auditoria salva com sucesso!');
@@ -683,6 +871,7 @@ class VistoriaFormView extends View
 
         this.atualizarItemNoDom(itemId);
         this.renderResumo();
+        this.atualizarEstadoWorkflowForm();
     }
 
     /**
@@ -937,6 +1126,10 @@ class VistoriaFormView extends View
         }
 
         jQuery('#v-checklist-container').html(html);
+        if (this.ehSomenteLeitura())
+        {
+            jQuery('#v-checklist-container').find('input, select, textarea, .sst-status-btn').prop('disabled', true);
+        }
     }
 
     renderItemHtml(it)
@@ -956,14 +1149,20 @@ class VistoriaFormView extends View
             { key: 'pendente_evidencia', label: 'Pendente de evidência' }
         ];
 
+        let ro = this.ehSomenteLeitura();
         let botoesHtml = opcoes.map(function(op)
         {
             let ativoCls = stAtual === op.key ? (' active-' + op.key) : '';
+            let attrs = { 'data-item-id': it.id, 'data-status': op.key };
+            if (ro)
+            {
+                attrs.disabled = 'disabled';
+            }
             return UI.button(
                 '',
                 op.label,
                 'sst-status-btn' + ativoCls,
-                { 'data-item-id': it.id, 'data-status': op.key }
+                attrs
             );
         }).join('');
 
@@ -988,20 +1187,21 @@ class VistoriaFormView extends View
                     'd-inline-block'
                 );
 
+            let btnRem = ro ? '' : UI.button('', UI.icon('bi-x'), 'btn-danger btn-sm position-absolute top-0 end-0 p-0 px-1 btn-rem-foto no-print', {
+                'data-foto-id': f.id,
+                'data-item-id': it.id,
+                title: 'Remover anexo'
+            });
+
             return UI.div(
                 'position-relative d-inline-block',
-                midiaHtml +
-                UI.button('', UI.icon('bi-x'), 'btn-danger btn-sm position-absolute top-0 end-0 p-0 px-1 btn-rem-foto no-print', {
-                    'data-foto-id': f.id,
-                    'data-item-id': it.id,
-                    title: 'Remover anexo'
-                })
+                midiaHtml + btnRem
             );
         }).join('');
 
-        let obsEFoto = UI.row(
-            UI.col(6, UI.input('text', '', false, '', resp.observacao || '', false, 'form-control-sm sst-item-obs')) +
-            UI.col(6, UI.div('d-flex flex-wrap align-items-center justify-content-end gap-2 no-print',
+        let acoesLinhaItem = ro
+            ? UI.span('small text-muted', UI.icon('bi-lock-fill', 'me-1') + 'Somente leitura')
+            : (
                 UI.element('label', { class: 'btn btn-outline-secondary btn-sm mb-0', title: 'Capturar pela câmera' },
                     UI.icon('bi-camera', 'me-1') + 'Câmera' +
                     UI.element('input', { type: 'file', accept: 'image/*', capture: 'environment', class: 'd-none sst-foto-input', 'data-item-id': it.id })
@@ -1011,7 +1211,11 @@ class VistoriaFormView extends View
                     UI.element('input', { type: 'file', accept: 'image/*,.pdf', class: 'd-none sst-foto-input', 'data-item-id': it.id })
                 ) +
                 UI.button('', UI.icon('bi-save', 'me-1') + 'Salvar nota', 'btn-outline-primary btn-sm btn-salvar-detalhe-item', { 'data-item-id': it.id })
-            )),
+            );
+
+        let obsEFoto = UI.row(
+            UI.col(6, UI.input('text', '', false, '', resp.observacao || '', ro, 'form-control-sm sst-item-obs')) +
+            UI.col(6, UI.div('d-flex flex-wrap align-items-center justify-content-end gap-2 no-print', acoesLinhaItem)),
             'g-2 align-items-center mt-2'
         );
 
@@ -1085,9 +1289,9 @@ class VistoriaFormView extends View
                 ncBox = UI.div(
                     'sst-nc-box',
                     planoHtml + nrHtml +
-                    UI.div('text-end mt-2 no-print',
+                    (ro ? '' : UI.div('text-end mt-2 no-print',
                         UI.button('', UI.icon('bi-check-lg', 'me-1') + 'Salvar Plano de Ação / NR-28', 'btn-primary btn-sm btn-salvar-detalhe-item', { 'data-item-id': it.id })
-                    )
+                    ))
                 );
             }
         }
@@ -1140,6 +1344,10 @@ class VistoriaFormView extends View
         if (itemEncontrado)
         {
             jQuery('#sst-item-row-' + itemId).replaceWith(this.renderItemHtml(itemEncontrado));
+            if (this.ehSomenteLeitura())
+            {
+                jQuery('#sst-item-row-' + itemId).find('input, select, textarea, .sst-status-btn').prop('disabled', true);
+            }
         }
 
         if (grupoEncontrado)

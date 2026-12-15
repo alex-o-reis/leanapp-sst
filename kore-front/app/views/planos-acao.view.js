@@ -139,7 +139,8 @@ class PlanosAcaoView extends View
                     UI.element('label', { class: 'btn btn-outline-primary btn-sm mb-0' },
                         UI.icon('bi-file-earmark-arrow-up', 'me-1') + 'Foto / PDF' +
                         UI.element('input', { type: 'file', accept: 'image/*,.pdf', id: 'pa-evidencia-file', class: 'd-none pa-evidencia-input' })
-                    )
+                    ),
+                    { id: 'pa-edit-evidencias-upload' }
                 )
             ) +
             UI.div('d-flex flex-wrap gap-2 mt-2', '', { id: 'pa-edit-evidencias-list' })
@@ -942,7 +943,16 @@ class PlanosAcaoView extends View
                 ? (this.formatarMoeda(multa.min_reais) + ' a ' + this.formatarMoeda(multa.max_reais) + ' (Média: ' + this.formatarMoeda(multa.media_reais) + ')')
                 : 'Calculada ao salvar'
         );
-        jQuery('#modal-editar-pa .modal-title').text(modoFechar ? 'Fechar Plano de Ação' : 'Plano de Ação · Detalhes e Fechamento');
+        let aprovada = Number(pa.vistoria_aprovada) === 1;
+        this.modalSomenteLeitura = aprovada;
+        jQuery('#modal-editar-pa .modal-title').text(
+            aprovada
+                ? 'Plano de Ação · Somente Leitura (Auditoria Aprovada)'
+                : (modoFechar ? 'Fechar Plano de Ação' : 'Plano de Ação · Detalhes e Fechamento')
+        );
+        jQuery('#modal-editar-pa').find('input, select, textarea').prop('disabled', aprovada);
+        jQuery('#btn-salvar-pa, #btn-concluir-pa').toggleClass('d-none', aprovada);
+        jQuery('#pa-edit-evidencias-upload').toggleClass('d-none', aprovada);
         this.evidenciasModal = Array.isArray(pa.evidencias) ? pa.evidencias : [];
         this.renderEvidenciasModal();
         UI.showModal('modal-editar-pa');
@@ -958,6 +968,7 @@ class PlanosAcaoView extends View
             return;
         }
 
+        let ro = Boolean(this.modalSomenteLeitura);
         let html = this.evidenciasModal.map(function(ev)
         {
             let fileUrl = SstApi.url(ev.arquivo_path);
@@ -978,13 +989,14 @@ class PlanosAcaoView extends View
                     'd-inline-block'
                 );
 
+            let btnRem = ro ? '' : UI.button('', UI.icon('bi-x'), 'btn-danger btn-sm position-absolute top-0 end-0 p-0 px-1 btn-rem-ev-pa', {
+                'data-ev-id': ev.id,
+                title: 'Remover evidência'
+            });
+
             return UI.div(
                 'position-relative d-inline-block',
-                midiaHtml +
-                UI.button('', UI.icon('bi-x'), 'btn-danger btn-sm position-absolute top-0 end-0 p-0 px-1 btn-rem-ev-pa', {
-                    'data-ev-id': ev.id,
-                    title: 'Remover evidência'
-                })
+                midiaHtml + btnRem
             );
         }).join('');
 
@@ -1066,6 +1078,7 @@ class PlanosAcaoView extends View
                     auditor: p.auditor || '',
                     vistoria_nota: p.vistoria_nota !== undefined ? p.vistoria_nota : null,
                     vistoria_situacao: p.vistoria_situacao || 'em_andamento',
+                    vistoria_aprovada: Number(p.vistoria_aprovada) === 1 ? 1 : 0,
                     planos: [],
                     total: 0,
                     abertos: 0,
@@ -1199,9 +1212,11 @@ class PlanosAcaoView extends View
                 let notaBadge = (v.vistoria_nota !== null && v.vistoria_nota !== undefined)
                     ? r.statusBadge(SstApi.formatNota(v.vistoria_nota), Number(v.vistoria_nota) >= 95 ? 'success' : 'warning', 'me-1')
                     : '';
-                let sitBadge = v.vistoria_situacao === 'concluida'
-                    ? r.statusBadge('Concluída', 'success')
-                    : r.statusBadge('Em andamento', 'warning');
+                let sitBadge = Number(v.vistoria_aprovada) === 1
+                    ? r.statusBadge('Aprovada e Concluída', 'success')
+                    : (v.vistoria_situacao === 'concluida'
+                        ? r.statusBadge('Concluída', 'success')
+                        : r.statusBadge('Em andamento', 'warning'));
 
                 let planosBadges =
                     r.statusBadge(v.total + ' total', 'navy', 'me-1') +
@@ -1335,13 +1350,18 @@ class PlanosAcaoView extends View
                 ? r.statusBadge(qtdEv + ' anexo(s)', 'success')
                 : r.statusBadge('Sem evidência', 'secondary');
 
-            let btnFechar = p.status !== 'Concluída'
+            let paAprovado = Number(p.vistoria_aprovada) === 1;
+            let btnFechar = (!paAprovado && p.status !== 'Concluída')
                 ? UI.button('', UI.icon('bi-check2-circle', 'me-1') + 'Fechar Plano de Ação', 'btn-success btn-sm btn-fechar-plano-acao text-nowrap', { 'data-id': p.id, title: 'Fechar Plano de Ação' })
                 : '';
 
+            let btnEditarOuVer = paAprovado
+                ? UI.button('', UI.icon('bi-eye'), 'btn-outline-secondary btn-sm btn-editar-pa', { 'data-id': p.id, title: 'Visualizar (Auditoria aprovada — somente leitura)' })
+                : UI.button('', UI.icon('bi-pencil-square'), 'btn-outline-primary btn-sm btn-editar-pa', { 'data-id': p.id, title: 'Abrir Plano nesta janela' });
+
             let acoes = r.tableActions(
                 btnFechar +
-                UI.button('', UI.icon('bi-pencil-square'), 'btn-outline-primary btn-sm btn-editar-pa', { 'data-id': p.id, title: 'Abrir Plano nesta janela' }) +
+                btnEditarOuVer +
                 UI.href(UI.icon('bi-clipboard-check'), '#/vistoria-form/' + p.vistoria_id, '_self', 'btn btn-outline-secondary btn-sm', {}, { title: 'Ir para Auditoria de origem' })
             );
 

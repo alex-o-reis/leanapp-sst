@@ -486,6 +486,28 @@ class SstDemoStore
         {
             return db.incidentes || [];
         }
+        if (method === 'POST' && p1 === 'aprovar')
+        {
+            let v = db.vistorias.find(function(x) { return Number(x.id) === Number(p2); });
+            if (!v) throw new Error('Auditoria não encontrada.');
+            if (Number(v.aprovada) === 1) throw new Error('Esta auditoria já foi aprovada e concluída.');
+            if (v.situacao !== 'concluida')
+            {
+                throw new Error('Conclua a auditoria (Situação: Concluída) antes de aprová-la.');
+            }
+            let abertos = Object.values(v.respostas || {}).filter(function(r)
+            {
+                return r && r.plano_acao && r.plano_acao.status !== 'Concluída';
+            }).length;
+            if (abertos > 0)
+            {
+                throw new Error('Não é possível aprovar esta auditoria: ainda há ' + abertos + ' plano(s) de ação em aberto. Conclua todos os planos de ação primeiro.');
+            }
+            v.aprovada = 1;
+            v.aprovada_em = new Date().toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' });
+            SstDemoStore.saveDb(db);
+            return { message: 'Auditoria aprovada e concluída com sucesso! Edição bloqueada.', data: enrich(v) };
+        }
         if (method === 'POST')
         {
             let novo = Object.assign({ id: Date.now(), anexos: [] }, data);
@@ -554,6 +576,28 @@ class SstDemoStore
             if (id) return db.bases.find(function(b) { return Number(b.id) === Number(id); });
             return db.bases.filter(function(b) { return params.ativo === undefined || params.ativo === '' || Number(b.ativo) === Number(params.ativo); });
         }
+        if (method === 'POST' && p1 === 'aprovar')
+        {
+            let v = db.vistorias.find(function(x) { return Number(x.id) === Number(p2); });
+            if (!v) throw new Error('Auditoria não encontrada.');
+            if (Number(v.aprovada) === 1) throw new Error('Esta auditoria já foi aprovada e concluída.');
+            if (v.situacao !== 'concluida')
+            {
+                throw new Error('Conclua a auditoria (Situação: Concluída) antes de aprová-la.');
+            }
+            let abertos = Object.values(v.respostas || {}).filter(function(r)
+            {
+                return r && r.plano_acao && r.plano_acao.status !== 'Concluída';
+            }).length;
+            if (abertos > 0)
+            {
+                throw new Error('Não é possível aprovar esta auditoria: ainda há ' + abertos + ' plano(s) de ação em aberto. Conclua todos os planos de ação primeiro.');
+            }
+            v.aprovada = 1;
+            v.aprovada_em = new Date().toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' });
+            SstDemoStore.saveDb(db);
+            return { message: 'Auditoria aprovada e concluída com sucesso! Edição bloqueada.', data: enrich(v) };
+        }
         if (method === 'POST')
         {
             let item = { id: db.seq.bases++, codigo: String(data.codigo || '').toUpperCase(), nome: data.nome || '', ativo: 1 };
@@ -593,6 +637,28 @@ class SstDemoStore
                 if (params.ativo !== undefined && params.ativo !== '' && Number(o.ativo) !== Number(params.ativo)) return false;
                 return true;
             }).map(enrich);
+        }
+        if (method === 'POST' && p1 === 'aprovar')
+        {
+            let v = db.vistorias.find(function(x) { return Number(x.id) === Number(p2); });
+            if (!v) throw new Error('Auditoria não encontrada.');
+            if (Number(v.aprovada) === 1) throw new Error('Esta auditoria já foi aprovada e concluída.');
+            if (v.situacao !== 'concluida')
+            {
+                throw new Error('Conclua a auditoria (Situação: Concluída) antes de aprová-la.');
+            }
+            let abertos = Object.values(v.respostas || {}).filter(function(r)
+            {
+                return r && r.plano_acao && r.plano_acao.status !== 'Concluída';
+            }).length;
+            if (abertos > 0)
+            {
+                throw new Error('Não é possível aprovar esta auditoria: ainda há ' + abertos + ' plano(s) de ação em aberto. Conclua todos os planos de ação primeiro.');
+            }
+            v.aprovada = 1;
+            v.aprovada_em = new Date().toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' });
+            SstDemoStore.saveDb(db);
+            return { message: 'Auditoria aprovada e concluída com sucesso! Edição bloqueada.', data: enrich(v) };
         }
         if (method === 'POST')
         {
@@ -719,6 +785,28 @@ class SstDemoStore
             SstDemoStore.saveDb(db);
             return { message: 'Revisão ' + String(proxRev).padStart(2, '0') + ' criada!', data: rev };
         }
+        if (method === 'POST' && p1 === 'aprovar')
+        {
+            let v = db.vistorias.find(function(x) { return Number(x.id) === Number(p2); });
+            if (!v) throw new Error('Auditoria não encontrada.');
+            if (Number(v.aprovada) === 1) throw new Error('Esta auditoria já foi aprovada e concluída.');
+            if (v.situacao !== 'concluida')
+            {
+                throw new Error('Conclua a auditoria (Situação: Concluída) antes de aprová-la.');
+            }
+            let abertos = Object.values(v.respostas || {}).filter(function(r)
+            {
+                return r && r.plano_acao && r.plano_acao.status !== 'Concluída';
+            }).length;
+            if (abertos > 0)
+            {
+                throw new Error('Não é possível aprovar esta auditoria: ainda há ' + abertos + ' plano(s) de ação em aberto. Conclua todos os planos de ação primeiro.');
+            }
+            v.aprovada = 1;
+            v.aprovada_em = new Date().toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' });
+            SstDemoStore.saveDb(db);
+            return { message: 'Auditoria aprovada e concluída com sucesso! Edição bloqueada.', data: enrich(v) };
+        }
         if (method === 'POST')
         {
             let novo = {
@@ -816,7 +904,30 @@ class SstDemoStore
             let t = db.tipos_vistoria.find(function(x) { return Number(x.id) === Number(v.tipo_vistoria_id); }) || {};
             let b = db.bases.find(function(x) { return Number(x.id) === Number(v.base_id); }) || {};
             let o = db.obras.find(function(x) { return Number(x.id) === Number(v.obra_id); }) || {};
+            let totalPa = 0;
+            let abertosPa = 0;
+            let concluidosPa = 0;
+            Object.values(v.respostas || {}).forEach(function(r)
+            {
+                if (r && r.plano_acao)
+                {
+                    totalPa++;
+                    if (r.plano_acao.status === 'Concluída')
+                    {
+                        concluidosPa++;
+                    }
+                    else
+                    {
+                        abertosPa++;
+                    }
+                }
+            });
             return Object.assign({}, v, {
+                aprovada: Number(v.aprovada) === 1 ? 1 : 0,
+                aprovada_em: v.aprovada_em || null,
+                total_planos_acao: totalPa,
+                planos_abertos: abertosPa,
+                planos_concluidos: concluidosPa,
                 tipo_nome: t.nome || '',
                 base_codigo: b.codigo || '',
                 obra_nome: o.nome || '',
@@ -889,7 +1000,11 @@ class SstDemoStore
                 if (params.tipo_vistoria_id && Number(v.tipo_vistoria_id) !== Number(params.tipo_vistoria_id)) return false;
                 if (params.base_id && Number(v.base_id) !== Number(params.base_id)) return false;
                 if (params.obra_id && Number(v.obra_id) !== Number(params.obra_id)) return false;
-                if (params.situacao && v.situacao !== params.situacao) return false;
+                if (params.situacao === 'aprovada')
+                {
+                    if (Number(v.aprovada) !== 1) return false;
+                }
+                else if (params.situacao && v.situacao !== params.situacao) return false;
                 if (params.data_inicio && v.data_vistoria < params.data_inicio) return false;
                 if (params.data_fim && v.data_vistoria > params.data_fim) return false;
                 return true;
@@ -898,6 +1013,8 @@ class SstDemoStore
         if (method === 'POST' && p1 === 'responder')
         {
             let v = db.vistorias.find(function(x) { return Number(x.id) === Number(p2); });
+            if (!v) throw new Error('Vistoria não encontrada.');
+            if (Number(v.aprovada) === 1) throw new Error('Auditoria já aprovada e concluída. Não é possível editar respostas.');
             let t = db.tipos_vistoria.find(function(x) { return Number(x.id) === Number(v.tipo_vistoria_id); }) || {};
             let itemObj = null;
             let grupoObj = null;
@@ -947,6 +1064,8 @@ class SstDemoStore
         if (method === 'POST' && p1 === 'foto')
         {
             let v = db.vistorias.find(function(x) { return Number(x.id) === Number(p2); });
+            if (!v) throw new Error('Vistoria não encontrada.');
+            if (Number(v.aprovada) === 1) throw new Error('Auditoria já aprovada e concluída. Não é possível anexar evidências.');
             if (!v.respostas[data.item_id])
             {
                 v.respostas[data.item_id] = { id: db.seq.respostas++, item_id: Number(data.item_id), status: 'pendente_evidencia', observacao: '', fotos: [] };
@@ -967,6 +1086,14 @@ class SstDemoStore
         }
         if (method === 'DELETE' && p1 === 'foto')
         {
+            let alvoAprovado = db.vistorias.some(function(v)
+            {
+                return Number(v.aprovada) === 1 && Object.values(v.respostas || {}).some(function(r)
+                {
+                    return (r.fotos || []).some(function(f) { return Number(f.id) === Number(p2); });
+                });
+            });
+            if (alvoAprovado) throw new Error('Auditoria já aprovada e concluída. Não é possível remover anexos.');
             db.vistorias.forEach(function(v)
             {
                 Object.values(v.respostas || {}).forEach(function(r)
@@ -976,6 +1103,28 @@ class SstDemoStore
             });
             SstDemoStore.saveDb(db);
             return { message: 'Anexo removido.' };
+        }
+        if (method === 'POST' && p1 === 'aprovar')
+        {
+            let v = db.vistorias.find(function(x) { return Number(x.id) === Number(p2); });
+            if (!v) throw new Error('Auditoria não encontrada.');
+            if (Number(v.aprovada) === 1) throw new Error('Esta auditoria já foi aprovada e concluída.');
+            if (v.situacao !== 'concluida')
+            {
+                throw new Error('Conclua a auditoria (Situação: Concluída) antes de aprová-la.');
+            }
+            let abertos = Object.values(v.respostas || {}).filter(function(r)
+            {
+                return r && r.plano_acao && r.plano_acao.status !== 'Concluída';
+            }).length;
+            if (abertos > 0)
+            {
+                throw new Error('Não é possível aprovar esta auditoria: ainda há ' + abertos + ' plano(s) de ação em aberto. Conclua todos os planos de ação primeiro.');
+            }
+            v.aprovada = 1;
+            v.aprovada_em = new Date().toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' });
+            SstDemoStore.saveDb(db);
+            return { message: 'Auditoria aprovada e concluída com sucesso! Edição bloqueada.', data: enrich(v) };
         }
         if (method === 'POST')
         {
@@ -998,6 +1147,8 @@ class SstDemoStore
                 efetivo_terceiro: et,
                 qtd_trabalhadores: totalTrab,
                 situacao: data.situacao || 'em_andamento',
+                aprovada: 0,
+                aprovada_em: null,
                 empresa_alojamento: data.empresa_alojamento || '',
                 endereco_alojamento: data.endereco_alojamento || '',
                 observacoes_gerais: data.observacoes_gerais || '',
@@ -1015,6 +1166,7 @@ class SstDemoStore
             let v = db.vistorias.find(function(x) { return Number(x.id) === Number(p1); });
             if (v)
             {
+                if (Number(v.aprovada) === 1) throw new Error('Auditoria já aprovada e concluída. Não é possível editar; apenas excluir.');
                 let ep = data.efetivo_proprio !== undefined ? Number(data.efetivo_proprio || 0) : Number(v.efetivo_proprio || 0);
                 let et = data.efetivo_terceiro !== undefined ? Number(data.efetivo_terceiro || 0) : Number(v.efetivo_terceiro || 0);
                 let totalTrab = (data.efetivo_proprio !== undefined || data.efetivo_terceiro !== undefined) ? (ep + et) : (data.qtd_trabalhadores ?? v.qtd_trabalhadores);
@@ -1313,14 +1465,20 @@ class SstDemoStore
         {
             let planoId = Number(p2);
             let alvo = null;
+            let vistAprovada = false;
             db.vistorias.forEach(function(v)
             {
                 Object.values(v.respostas || {}).forEach(function(r)
                 {
-                    if (r.plano_acao && Number(r.plano_acao.id) === planoId) alvo = r.plano_acao;
+                    if (r.plano_acao && Number(r.plano_acao.id) === planoId)
+                    {
+                        alvo = r.plano_acao;
+                        if (Number(v.aprovada) === 1) vistAprovada = true;
+                    }
                 });
             });
             if (!alvo) throw new Error('Plano de ação não encontrado.');
+            if (vistAprovada) throw new Error('A auditoria vinculada já está aprovada e concluída; não é possível anexar evidências.');
             if (!Array.isArray(alvo.evidencias)) alvo.evidencias = [];
             let ev = {
                 id: db.seq.evidencias++,
@@ -1338,6 +1496,18 @@ class SstDemoStore
         {
             let evId = Number(p2);
             let alvo = null;
+            let vistAprovada = false;
+            db.vistorias.forEach(function(v)
+            {
+                Object.values(v.respostas || {}).forEach(function(r)
+                {
+                    if (r.plano_acao && Array.isArray(r.plano_acao.evidencias) && r.plano_acao.evidencias.some(function(e) { return Number(e.id) === evId; }))
+                    {
+                        if (Number(v.aprovada) === 1) vistAprovada = true;
+                    }
+                });
+            });
+            if (vistAprovada) throw new Error('A auditoria vinculada já está aprovada e concluída; não é possível remover evidências.');
             db.vistorias.forEach(function(v)
             {
                 Object.values(v.respostas || {}).forEach(function(r)
@@ -1366,6 +1536,15 @@ class SstDemoStore
         {
             let id = Number(p1);
             let atualizado = null;
+            let vistAprovada = false;
+            db.vistorias.forEach(function(v)
+            {
+                Object.values(v.respostas || {}).forEach(function(r)
+                {
+                    if (r.plano_acao && Number(r.plano_acao.id) === id && Number(v.aprovada) === 1) vistAprovada = true;
+                });
+            });
+            if (vistAprovada) throw new Error('A auditoria vinculada já está aprovada e concluída; não é possível editar este plano de ação.');
             db.vistorias.forEach(function(v)
             {
                 Object.values(v.respostas || {}).forEach(function(r)
@@ -1429,6 +1608,7 @@ class SstDemoStore
                     auditor: v.auditor || '',
                     vistoria_nota: v.nota_ponderada !== undefined ? v.nota_ponderada : null,
                     vistoria_situacao: v.situacao || 'em_andamento',
+                    vistoria_aprovada: Number(v.aprovada) === 1 ? 1 : 0,
                     base_id: v.base_id,
                     obra_id: v.obra_id,
                     base_codigo: b.codigo || '',

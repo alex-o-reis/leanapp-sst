@@ -28,7 +28,8 @@ class VistoriasView extends View
             r.nativeSelect('vf-situacao', '', [
                 { value: '', text: 'Situações' },
                 { value: 'em_andamento', text: 'Em andamento' },
-                { value: 'concluida', text: 'Concluídas' }
+                { value: 'concluida', text: 'Concluídas' },
+                { value: 'aprovada', text: 'Aprovadas e Concluídas' }
             ], false, 'form-select-sm w-auto') +
             UI.input('date', 'vf-data-inicio', false, '', '', false, 'form-control-sm w-auto') +
             UI.input('date', 'vf-data-fim', false, '', '', false, 'form-control-sm w-auto') +
@@ -101,18 +102,65 @@ class VistoriasView extends View
             self.carregarVistorias();
         });
 
-        jQuery(document).on('click.vistoriasView', '.btn-excluir-vistoria', function()
+        jQuery(document).on('click.vistoriasView', '.btn-aprovar-vistoria', function()
         {
-            let id = Number(jQuery(this).data('id'));
+            let $btn = jQuery(this);
+            let id = Number($btn.data('id'));
+            let nome = String($btn.data('nome') || ('Auditoria #' + id));
+            if (String($btn.attr('data-bloqueada') || '') === '1')
+            {
+                let sit = String($btn.attr('data-situacao') || 'em_andamento');
+                let abertos = Number($btn.attr('data-abertos') || 0);
+                if (sit !== 'concluida')
+                {
+                    SstApi.toast('Conclua a auditoria (Situação: Concluída) e todos os planos de ação antes de aprová-la.', 'warning');
+                    return;
+                }
+                SstApi.toast('Não é possível aprovar: ainda há ' + abertos + ' plano(s) de ação em aberto. Conclua todos os planos de ação primeiro.', 'warning');
+                return;
+            }
+
             SstApi.confirm(
-                'Excluir Auditoria',
-                'Deseja excluir permanentemente esta auditoria e todas as suas respostas e fotos?',
+                'Aprovar Auditoria Realizada',
+                'Deseja aprovar e concluir definitivamente "' + nome + '"? Todos os planos de ação vinculados já estão concluídos. Após aprovada, não será mais possível editar — somente visualizar, imprimir ou excluir.',
                 async function()
                 {
-                    await SstApi.del('vistorias/' + id);
-                    SstApi.toast('Auditoria excluída com sucesso.');
+                    await SstApi.post('vistorias/aprovar/' + id, {});
+                    SstApi.toast('Auditoria aprovada e concluída! Edição bloqueada.');
                     self.carregarVistorias();
                 }
+            );
+        });
+
+        jQuery(document).on('click.vistoriasView', '.btn-excluir-vistoria', function()
+        {
+            let $btn = jQuery(this);
+            let id = Number($btn.data('id'));
+            let nome = String($btn.data('nome') || ('Auditoria #' + id));
+            let aprovada = Number($btn.attr('data-aprovada') || 0) === 1;
+            let executarExclusao = async function()
+            {
+                await SstApi.del('vistorias/' + id);
+                SstApi.toast('Auditoria excluída com sucesso.');
+                self.carregarVistorias();
+            };
+
+            if (aprovada)
+            {
+                SstApi.confirmDuplo(
+                    '1ª Confirmação — Excluir Auditoria Aprovada',
+                    'A auditoria #' + id + ' ("' + nome + '") já foi aprovada e concluída e está bloqueada para edição. Deseja realmente iniciar a exclusão?',
+                    '2ª Confirmação — Exclusão Definitiva',
+                    'TEM CERTEZA ABSOLUTA? Todos os dados, respostas, fotos e planos de ação da auditoria #' + id + ' ("' + nome + '") serão excluídos permanentemente. Confirma a exclusão?',
+                    executarExclusao
+                );
+                return;
+            }
+
+            SstApi.confirm(
+                'Excluir Auditoria',
+                'Deseja excluir permanentemente a auditoria #' + id + ' ("' + nome + '") e todas as suas respostas e fotos?',
+                executarExclusao
             );
         });
     }
@@ -177,9 +225,28 @@ class VistoriasView extends View
 
         let rowsHtml = lista.map(function(v)
         {
-            let sitBadge = v.situacao === 'concluida'
-                ? r.statusBadge('Concluída', 'success')
-                : r.statusBadge('Em andamento', 'warning');
+            let aprovada = Number(v.aprovada) === 1;
+            let abertos = Number(v.planos_abertos || 0);
+            let nomeRef = (v.tipo_nome || 'Auditoria') + (v.obra_nome ? (' — ' + v.obra_nome) : '');
+
+            let sitBadge = '';
+            if (aprovada)
+            {
+                sitBadge = r.statusBadge('Aprovada e Concluída', 'success') +
+                    UI.div('small text-muted mt-1', UI.icon('bi-lock-fill', 'me-1') + 'Edição bloqueada');
+            }
+            else if (v.situacao === 'concluida')
+            {
+                sitBadge = r.statusBadge('Concluída', 'success') +
+                    (abertos > 0
+                        ? UI.div('mt-1', r.statusBadge(abertos + ' plano(s) aberto(s)', 'warning'))
+                        : UI.div('mt-1', r.statusBadge('Pronta p/ aprovar', 'info')));
+            }
+            else
+            {
+                sitBadge = r.statusBadge('Em andamento', 'warning') +
+                    (abertos > 0 ? UI.div('small text-muted mt-1', abertos + ' plano(s) aberto(s)') : '');
+            }
 
             let notaTone = 'secondary';
             if (v.nota_ponderada !== null && v.nota_ponderada !== '')
@@ -189,11 +256,52 @@ class VistoriasView extends View
 
             let progressoTxt = (v.itens_respondidos || 0) + ' / ' + (v.total_itens || 0);
 
-            let acoes = r.tableActions(
-                UI.href(UI.icon('bi-pencil-square'), '#/vistoria-form/' + v.id, '_self', 'btn btn-outline-primary btn-sm', {}, { title: 'Abrir / Continuar' }) +
-                UI.href(UI.icon('bi-printer'), '#/vistoria-form/' + v.id + '?print=1', '_self', 'btn btn-outline-secondary btn-sm', {}, { title: 'Imprimir / PDF' }) +
-                UI.button('', UI.icon('bi-trash'), 'btn-outline-danger btn-sm btn-excluir-vistoria', { 'data-id': v.id, title: 'Excluir' })
-            );
+            let acoes = '';
+            if (aprovada)
+            {
+                acoes = r.tableActions(
+                    UI.href(UI.icon('bi-eye'), '#/vistoria-form/' + v.id, '_self', 'btn btn-outline-secondary btn-sm', {}, { title: 'Visualizar (somente leitura)' }) +
+                    UI.href(UI.icon('bi-printer'), '#/vistoria-form/' + v.id + '?print=1', '_self', 'btn btn-outline-secondary btn-sm', {}, { title: 'Imprimir / PDF' }) +
+                    UI.button('', UI.icon('bi-trash'), 'btn-outline-danger btn-sm btn-excluir-vistoria', {
+                        'data-id': v.id,
+                        'data-aprovada': '1',
+                        'data-nome': nomeRef,
+                        title: 'Excluir auditoria aprovada (2 avisos)'
+                    })
+                );
+            }
+            else
+            {
+                let podeAprovar = (v.situacao === 'concluida' && abertos === 0);
+                let btnAprovar = podeAprovar
+                    ? UI.button('', UI.icon('bi-check-circle', 'me-1') + 'Aprovar', 'btn-outline-success btn-sm btn-aprovar-vistoria', {
+                        'data-id': v.id,
+                        'data-nome': nomeRef,
+                        title: 'Aprovar e concluir auditoria (bloqueia edição)'
+                    })
+                    : UI.button('', UI.icon('bi-lock', 'me-1') + 'Aprovar', 'btn-outline-secondary btn-sm opacity-75 btn-aprovar-vistoria', {
+                        'data-id': v.id,
+                        'data-bloqueada': '1',
+                        'data-situacao': v.situacao || 'em_andamento',
+                        'data-abertos': String(abertos),
+                        'data-nome': nomeRef,
+                        title: v.situacao !== 'concluida'
+                            ? 'Conclua a auditoria antes de aprovar'
+                            : ('Conclua os ' + abertos + ' plano(s) de ação em aberto para liberar aprovação')
+                    });
+
+                acoes = r.tableActions(
+                    UI.href(UI.icon('bi-pencil-square'), '#/vistoria-form/' + v.id, '_self', 'btn btn-outline-primary btn-sm', {}, { title: 'Abrir / Continuar' }) +
+                    btnAprovar +
+                    UI.href(UI.icon('bi-printer'), '#/vistoria-form/' + v.id + '?print=1', '_self', 'btn btn-outline-secondary btn-sm', {}, { title: 'Imprimir / PDF' }) +
+                    UI.button('', UI.icon('bi-trash'), 'btn-outline-danger btn-sm btn-excluir-vistoria', {
+                        'data-id': v.id,
+                        'data-aprovada': '0',
+                        'data-nome': nomeRef,
+                        title: 'Excluir auditoria'
+                    })
+                );
+            }
 
             return UI.tr(
                 UI.td(SstApi.formatDate(v.data_vistoria)) +

@@ -23,6 +23,7 @@ class Planosacao extends Controller
             $row = Model::query(
                 "SELECT pa.*, v.data_vistoria, v.base_id, v.obra_id, v.auditor,
                         v.nota_ponderada AS vistoria_nota, v.situacao AS vistoria_situacao,
+                        COALESCE(v.aprovada, 0) AS vistoria_aprovada,
                         v.qtd_trabalhadores, v.efetivo_proprio, v.efetivo_terceiro,
                         o.nome AS obra_nome, o.empresa AS obra_empresa, b.codigo AS base_codigo, b.nome AS base_nome, t.nome AS tipo_nome,
                         COALESCE(NULLIF(pa.empresa, ''), NULLIF(o.empresa, ''), b.nome, b.codigo) AS empresa_exibicao,
@@ -107,6 +108,7 @@ class Planosacao extends Controller
                     v.auditor,
                     v.nota_ponderada AS vistoria_nota,
                     v.situacao AS vistoria_situacao,
+                    COALESCE(v.aprovada, 0) AS vistoria_aprovada,
                     v.qtd_trabalhadores,
                     v.efetivo_proprio,
                     v.efetivo_terceiro,
@@ -200,6 +202,11 @@ class Planosacao extends Controller
         if (!$existing)
         {
             return $this->error('Plano de ação não encontrado.', 404);
+        }
+        $vLock = Model::query("SELECT COALESCE(aprovada, 0) AS aprovada FROM vistorias WHERE id = ? LIMIT 1", [(int) $existing['vistoria_id']])->fetch(PDO::FETCH_ASSOC);
+        if ($vLock && (int) $vLock['aprovada'] === 1)
+        {
+            return $this->error('A auditoria vinculada já está aprovada e concluída; não é possível editar este plano de ação.', 422);
         }
 
         $data = $this->request->input();
@@ -307,10 +314,15 @@ class Planosacao extends Controller
         }
 
         $planoId = (int) $id;
-        $existing = Model::query("SELECT id FROM planos_acao WHERE id = ? LIMIT 1", [$planoId])->fetch(PDO::FETCH_ASSOC);
+        $existing = Model::query("SELECT id, vistoria_id FROM planos_acao WHERE id = ? LIMIT 1", [$planoId])->fetch(PDO::FETCH_ASSOC);
         if (!$existing)
         {
             return $this->error('Plano de ação não encontrado.', 404);
+        }
+        $vLock = Model::query("SELECT COALESCE(aprovada, 0) AS aprovada FROM vistorias WHERE id = ? LIMIT 1", [(int) $existing['vistoria_id']])->fetch(PDO::FETCH_ASSOC);
+        if ($vLock && (int) $vLock['aprovada'] === 1)
+        {
+            return $this->error('A auditoria vinculada já está aprovada e concluída; não é possível anexar evidências.', 422);
         }
 
         $data = $this->request->input();
@@ -402,6 +414,17 @@ class Planosacao extends Controller
         }
 
         $planoId = (int) $ev['plano_acao_id'];
+        $vLock = Model::query(
+            "SELECT COALESCE(v.aprovada, 0) AS aprovada
+             FROM planos_acao pa
+             INNER JOIN vistorias v ON v.id = pa.vistoria_id
+             WHERE pa.id = ? LIMIT 1",
+            [$planoId]
+        )->fetch(PDO::FETCH_ASSOC);
+        if ($vLock && (int) $vLock['aprovada'] === 1)
+        {
+            return $this->error('A auditoria vinculada já está aprovada e concluída; não é possível remover evidências.', 422);
+        }
         $absPath = __DIR__ . '/../../' . ltrim($ev['arquivo_path'], '/');
         if (file_exists($absPath) && is_file($absPath))
         {

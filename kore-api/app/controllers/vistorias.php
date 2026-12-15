@@ -47,8 +47,15 @@ class Vistorias extends Controller
         $situacao = $this->request->get('situacao');
         if ($situacao !== null && $situacao !== '')
         {
-            $where[] = 'v.situacao = ?';
-            $params[] = $situacao;
+            if ($situacao === 'aprovada')
+            {
+                $where[] = 'COALESCE(v.aprovada, 0) = 1';
+            }
+            else
+            {
+                $where[] = 'v.situacao = ?';
+                $params[] = $situacao;
+            }
         }
 
         $dataInicio = $this->request->get('data_inicio');
@@ -83,7 +90,10 @@ class Vistorias extends Controller
                     b.nome AS base_nome,
                     o.nome AS obra_nome,
                     o.coordenador AS obra_coordenador,
-                    o.meta_percentual AS obra_meta
+                    o.meta_percentual AS obra_meta,
+                    (SELECT COUNT(*) FROM planos_acao pa WHERE pa.vistoria_id = v.id) AS total_planos_acao,
+                    (SELECT COUNT(*) FROM planos_acao pa WHERE pa.vistoria_id = v.id AND COALESCE(pa.status, '') != 'Concluída') AS planos_abertos,
+                    (SELECT COUNT(*) FROM planos_acao pa WHERE pa.vistoria_id = v.id AND pa.status = 'Concluída') AS planos_concluidos
                 FROM vistorias v
                 LEFT JOIN tipos_vistoria t ON t.id = v.tipo_vistoria_id
                 LEFT JOIN bases b ON b.id = v.base_id
@@ -186,6 +196,10 @@ class Vistorias extends Controller
         {
             return $this->error('Vistoria não encontrada.', 404);
         }
+        if ((int) ($existing['aprovada'] ?? 0) === 1)
+        {
+            return $this->error('Auditoria já aprovada e concluída. Não é possível editar; apenas excluir.', 422);
+        }
 
         $data = $this->request->input();
         $baseId = isset($data['base_id']) ? (int) $data['base_id'] : (int) $existing['base_id'];
@@ -258,6 +272,10 @@ class Vistorias extends Controller
         if (!$vistoria)
         {
             return $this->error('Vistoria não encontrada.', 404);
+        }
+        if ((int) ($vistoria['aprovada'] ?? 0) === 1)
+        {
+            return $this->error('Auditoria já aprovada e concluída. Não é possível editar respostas.', 422);
         }
 
         $data = $this->request->input();
@@ -466,6 +484,16 @@ class Vistorias extends Controller
         }
 
         $vistoriaId = (int) $id;
+        $vistoria = Model::query("SELECT id, aprovada FROM vistorias WHERE id = ? LIMIT 1", [$vistoriaId])->fetch(PDO::FETCH_ASSOC);
+        if (!$vistoria)
+        {
+            return $this->error('Vistoria não encontrada.', 404);
+        }
+        if ((int) ($vistoria['aprovada'] ?? 0) === 1)
+        {
+            return $this->error('Auditoria já aprovada e concluída. Não é possível anexar evidências.', 422);
+        }
+
         $data = $this->request->input();
         $itemId = (int) ($data['item_id'] ?? ($_POST['item_id'] ?? 0));
         $legenda = trim((string) ($data['legenda'] ?? ($_POST['legenda'] ?? '')));
@@ -565,6 +593,11 @@ class Vistorias extends Controller
         {
             return $this->error('Foto não encontrada.', 404);
         }
+        $vistoria = Model::query("SELECT id, aprovada FROM vistorias WHERE id = ? LIMIT 1", [(int) $foto['vistoria_id']])->fetch(PDO::FETCH_ASSOC);
+        if ($vistoria && (int) ($vistoria['aprovada'] ?? 0) === 1)
+        {
+            return $this->error('Auditoria já aprovada e concluída. Não é possível remover anexos.', 422);
+        }
 
         $fullPath = __DIR__ . '/../../' . $foto['arquivo_path'];
         if (file_exists($fullPath))
@@ -574,6 +607,69 @@ class Vistorias extends Controller
 
         Model::query("DELETE FROM vistoria_fotos WHERE id = ?", [(int) $fotoId]);
         return $this->json(['message' => 'Foto removida.']);
+    }
+
+    /**
+     * POST /vistorias/aprovar/{id}
+     * Aprova uma auditoria concluída somente quando todos os planos de ação vinculados estiverem Concluídos.
+     * Após aprovada e concluída, bloqueia edições futuras (permitindo apenas visualizar, imprimir ou excluir).
+     */
+    public function post_aprovar($id = null)
+    {
+        date_default_timezone_set('America/Sao_Paulo');
+
+        if (!$id)
+        {
+            return $this->error('ID da auditoria não informado.', 400);
+        }
+
+        $vistoriaId = (int) $id;
+        $vistoria = Model::query("SELECT * FROM vistorias WHERE id = ? LIMIT 1", [$vistoriaId])->fetch(PDO::FETCH_ASSOC);
+        if (!$vistoria)
+        {
+            return $this->error('Auditoria não encontrada.', 404);
+        }
+
+        if ((int) ($vistoria['aprovada'] ?? 0) === 1)
+        {
+            return $this->error('Esta auditoria já foi aprovada e concluída.', 422);
+        }
+
+        if (($vistoria['situacao'] ?? '') !== 'concluida')
+        {
+            return $this->error('Conclua a auditoria (Situação: Concluída) antes de aprová-la.', 422);
+        }
+
+        $paRow = Model::query(
+            "SELECT COUNT(*) AS total,
+                    SUM(CASE WHEN COALESCE(status, '') != 'Concluída' THEN 1 ELSE 0 END) AS abertos
+             FROM planos_acao
+             WHERE vistoria_id = ?",
+            [$vistoriaId]
+        )->fetch(PDO::FETCH_ASSOC);
+
+        $abertos = (int) ($paRow['abertos'] ?? 0);
+        if ($abertos > 0)
+        {
+            return $this->error(
+                'Não é possível aprovar esta auditoria: ainda há ' . $abertos . ' plano(s) de ação em aberto. Conclua todos os planos de ação primeiro.',
+                422
+            );
+        }
+
+        $agora = date('Y-m-d H:i:s');
+        Model::query(
+            "UPDATE vistorias
+             SET aprovada = 1, aprovada_em = ?, updated_at = CURRENT_TIMESTAMP
+             WHERE id = ?",
+            [$agora, $vistoriaId]
+        );
+
+        $atualizada = Model::query("SELECT * FROM vistorias WHERE id = ? LIMIT 1", [$vistoriaId])->fetch(PDO::FETCH_ASSOC);
+        return $this->json([
+            'message' => 'Auditoria aprovada e concluída com sucesso! Edição bloqueada.',
+            'data' => $atualizada
+        ]);
     }
 
     /**
@@ -587,6 +683,7 @@ class Vistorias extends Controller
         }
 
         $vistoriaId = (int) $id;
+        Model::query("DELETE FROM plano_acao_evidencias WHERE plano_acao_id IN (SELECT id FROM planos_acao WHERE vistoria_id = ?)", [$vistoriaId]);
         Model::query("DELETE FROM enquadramentos_nr28 WHERE vistoria_id = ?", [$vistoriaId]);
         Model::query("DELETE FROM planos_acao WHERE vistoria_id = ?", [$vistoriaId]);
         Model::query("DELETE FROM vistoria_fotos WHERE vistoria_id = ?", [$vistoriaId]);
@@ -626,6 +723,10 @@ class Vistorias extends Controller
         {
             return $this->error('Vistoria não encontrada.', 404);
         }
+        if ((int) ($vistoria['aprovada'] ?? 0) === 1)
+        {
+            return $this->error('Auditoria já aprovada e concluída. Não é possível editar respostas.', 422);
+        }
 
         $respostas = Model::query(
             "SELECT * FROM vistoria_respostas WHERE vistoria_id = ?",
@@ -653,11 +754,24 @@ class Vistorias extends Controller
         {
             $fotosPorResp[(int) $f['resposta_id']][] = $f;
         }
+        $planosAbertos = 0;
+        $planosConcluidos = 0;
         $planoPorResp = [];
         foreach ($planos as $p)
         {
             $planoPorResp[(int) $p['resposta_id']] = $p;
+            if (($p['status'] ?? '') === 'Concluída')
+            {
+                $planosConcluidos++;
+            }
+            else
+            {
+                $planosAbertos++;
+            }
         }
+        $vistoria['total_planos_acao'] = count($planos);
+        $vistoria['planos_abertos'] = $planosAbertos;
+        $vistoria['planos_concluidos'] = $planosConcluidos;
         $nrPorResp = [];
         foreach ($nr28s as $n)
         {

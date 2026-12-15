@@ -32,4 +32,6 @@ trait VistoriaTrait
     public $EFETIVO_TERCEIRO = 0;
     public $EMPRESA_ALOJAMENTO;
     public $ENDERECO_ALOJAMENTO;
+    public $APROVADA = 0;
+    public $APROVADA_EM;
 }
