@@ -161,10 +161,6 @@ class Tiposvistoria extends Controller
         {
             return $this->error('Modelos padrão não podem ser excluídos. Duplique este modelo para criar sua própria vistoria.', 409);
         }
-        if ((int) ($existing['aprovado'] ?? 0) === 1 && (int) ($existing['versao_revisao'] ?? 0) === 0)
-        {
-            return $this->error('Auditorias já aprovadas não podem ser excluídas. Você pode criar uma Revisão a partir dela.', 409);
-        }
 
         $vinc = Model::query("SELECT COUNT(*) AS total FROM vistorias WHERE tipo_vistoria_id = ?", [$tipoId])->fetch(PDO::FETCH_ASSOC);
         if ((int) ($vinc['total'] ?? 0) > 0)

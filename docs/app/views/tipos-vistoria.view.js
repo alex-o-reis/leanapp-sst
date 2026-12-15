@@ -203,15 +203,64 @@ class TiposVistoriaView extends View
         jQuery(document).on('click.tiposView', '.btn-excluir-tipo', function()
         {
             let id = Number(jQuery(this).data('id'));
-            let nome = jQuery(this).data('nome');
+            let nome = String(jQuery(this).data('nome') || '');
+            let precisaDuplaConfirmacao = Number(jQuery(this).data('aprovado')) === 1 || Number(jQuery(this).data('revisao') || 0) > 0;
+
+            let executarExclusao = async function()
+            {
+                await SstApi.del('tiposvistoria/' + id);
+                SstApi.toast('Tipo de vistoria removido.');
+                self.carregarTipos();
+            };
+
+            if (!precisaDuplaConfirmacao)
+            {
+                SstApi.confirm(
+                    'Excluir Tipo de Auditoria',
+                    'Deseja excluir o tipo "' + nome + '"?',
+                    executarExclusao
+                );
+                return;
+            }
+
+            // Auditorias aprovadas ou revisadas exigem 2 pop-ups sequenciais para confirmação definitiva
             SstApi.confirm(
-                'Excluir Tipo de Auditoria',
-                'Deseja excluir o tipo "' + nome + '"?',
-                async function()
+                '1ª Confirmação — Excluir Auditoria',
+                'A auditoria "' + nome + '" já foi aprovada/revisada. Deseja realmente iniciar a exclusão?',
+                function()
                 {
-                    await SstApi.del('tiposvistoria/' + id);
-                    SstApi.toast('Tipo de vistoria removido.');
-                    self.carregarTipos();
+                    let $m1 = jQuery('#leanapp-global-confirm-modal');
+                    let disparou = false;
+                    let fallbackTimer = null;
+                    let abrirSegundoPopup = function()
+                    {
+                        if (disparou)
+                        {
+                            return;
+                        }
+                        disparou = true;
+                        if (fallbackTimer)
+                        {
+                            clearTimeout(fallbackTimer);
+                        }
+                        jQuery('.modal-backdrop').remove();
+                        jQuery('body').removeClass('modal-open').css('padding-right', '');
+                        SstApi.confirm(
+                            '2ª Confirmação — Exclusão Definitiva',
+                            'TEM CERTEZA ABSOLUTA? A auditoria "' + nome + '" será excluída permanentemente e não poderá ser recuperada. Confirma a exclusão?',
+                            executarExclusao
+                        );
+                    };
+
+                    if ($m1.length && $m1.hasClass('show'))
+                    {
+                        $m1.one('hidden.bs.modal', abrirSegundoPopup);
+                        fallbackTimer = setTimeout(abrirSegundoPopup, 400);
+                    }
+                    else
+                    {
+                        fallbackTimer = setTimeout(abrirSegundoPopup, 200);
+                    }
                 }
             );
         });
@@ -639,7 +688,7 @@ class TiposVistoriaView extends View
         let self = this;
         SstApi.confirm(
             'Aprovar Auditoria',
-            'Deseja aprovar "' + nome + '"? Após aprovada, ela não poderá mais ser editada nem excluída diretamente — somente revisada.',
+            'Deseja aprovar "' + nome + '"? Após aprovada, ela não poderá mais ser editada diretamente — somente revisada.',
             async function()
             {
                 await SstApi.post('tiposvistoria/aprovar/' + id, {});
@@ -690,7 +739,7 @@ class TiposVistoriaView extends View
             let ehAprovado = Number(t.aprovado) === 1;
             let revNum = Number(t.versao_revisao || 0);
             let podeEditar = !ehPadrao && !ehAprovado;
-            let podeExcluir = !ehPadrao && (!ehAprovado || revNum > 0);
+            let podeExcluir = !ehPadrao;
 
             let badgesNome =
                 (ehPadrao ? r.statusBadge('Padrão', 'primary', 'ms-2') : '') +
@@ -713,7 +762,7 @@ class TiposVistoriaView extends View
                 : UI.button('', UI.icon('bi-eye'), 'btn-outline-secondary btn-sm btn-editar-tipo', { 'data-id': t.id, title: 'Visualizar checklist (somente leitura)' });
 
             let btnAprovar = podeEditar
-                ? UI.button('', UI.icon('bi-check-circle', 'me-1') + 'Aprovar', 'btn-outline-success btn-sm btn-aprovar-tipo', { 'data-id': t.id, 'data-nome': t.nome, title: 'Aprovar auditoria (bloqueia edição e exclusão direta)' })
+                ? UI.button('', UI.icon('bi-check-circle', 'me-1') + 'Aprovar', 'btn-outline-success btn-sm btn-aprovar-tipo', { 'data-id': t.id, 'data-nome': t.nome, title: 'Aprovar auditoria (bloqueia edição direta)' })
                 : '';
 
             let btnRevisar = (!ehPadrao && ehAprovado)
@@ -725,7 +774,13 @@ class TiposVistoriaView extends View
                 : UI.button('', UI.icon('bi-copy'), 'btn-outline-secondary btn-sm btn-duplicar-tipo', { 'data-id': t.id, 'data-nome': t.nome, title: 'Duplicar modelo' });
 
             let btnExcluir = podeExcluir
-                ? UI.button('', UI.icon('bi-trash'), 'btn-outline-danger btn-sm btn-excluir-tipo', { 'data-id': t.id, 'data-nome': t.nome, title: revNum > 0 ? 'Excluir revisão' : 'Excluir rascunho' })
+                ? UI.button('', UI.icon('bi-trash'), 'btn-outline-danger btn-sm btn-excluir-tipo', {
+                    'data-id': t.id,
+                    'data-nome': t.nome,
+                    'data-aprovado': ehAprovado ? '1' : '0',
+                    'data-revisao': String(revNum),
+                    title: (ehAprovado || revNum > 0) ? 'Excluir auditoria / revisão (confirmação dupla)' : 'Excluir rascunho'
+                })
                 : '';
 
             let acoes = r.tableActions(

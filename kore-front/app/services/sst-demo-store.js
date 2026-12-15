@@ -754,10 +754,6 @@ class SstDemoStore
             {
                 throw new Error('Modelos padrão não podem ser excluídos. Duplique para criar sua própria vistoria.');
             }
-            if (alvo && Number(alvo.aprovado) === 1 && Number(alvo.versao_revisao || 0) === 0)
-            {
-                throw new Error('Auditorias já aprovadas não podem ser excluídas. Você pode criar uma Revisão a partir dela.');
-            }
             db.tipos_vistoria = db.tipos_vistoria.filter(function(x) { return Number(x.id) !== Number(p1); });
             SstDemoStore.saveDb(db);
             return { message: 'Removido.' };
