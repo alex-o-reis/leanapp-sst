@@ -119,6 +119,30 @@ class SstDemoStore
                     let parsed = JSON.parse(raw);
                     if (parsed && Array.isArray(parsed.tipos_vistoria) && parsed.tipos_vistoria.length >= 2 && Array.isArray(parsed.efetivo_lista) && parsed.efetivo_lista.length > 0)
                     {
+                        let padraoTipo = parsed.tipos_vistoria.find(function(x) { return x.codigo === 'auditoria_padrao'; });
+                        if (padraoTipo && Array.isArray(padraoTipo.grupos) && padraoTipo.grupos.length && !padraoTipo.grupos[0].peso_grupo)
+                        {
+                            try
+                            {
+                                let secPadrao = await fetch('data/auditoria_padrao.json').then(function(r) { return r.json(); });
+                                let normNome = function(s) { return String(s || '').trim().toUpperCase().replace(/\s+/g, ' '); };
+                                let mapaPesos = {};
+                                (secPadrao || []).forEach(function(sc)
+                                {
+                                    if (sc && sc.title && Number(sc.peso_grupo) > 0) mapaPesos[normNome(sc.title)] = Number(sc.peso_grupo);
+                                });
+                                parsed.tipos_vistoria.forEach(function(tp)
+                                {
+                                    if (tp.codigo === 'alojamento_padrao') return;
+                                    (tp.grupos || []).forEach(function(gr)
+                                    {
+                                        if (!gr.peso_grupo && mapaPesos[normNome(gr.nome)]) gr.peso_grupo = mapaPesos[normNome(gr.nome)];
+                                    });
+                                });
+                                SstDemoStore.saveDb(parsed);
+                            }
+                            catch (err) {}
+                        }
                         return parsed;
                     }
                 }
@@ -145,6 +169,7 @@ class SstDemoStore
                         id: gid,
                         codigo: String(s.id || String(gIdx + 1).padStart(2, '0')),
                         nome: String(s.title || ('Grupo ' + (gIdx + 1))),
+                        peso_grupo: s.peso_grupo ? Number(s.peso_grupo) : null,
                         ordem: gIdx + 1,
                         ativo: 1,
                         itens: (s.items || []).map(function(it, iIdx)
@@ -693,6 +718,7 @@ class SstDemoStore
                         id: gid,
                         codigo: g.codigo || String(gi + 1).padStart(2, '0'),
                         nome: g.nome || 'Grupo',
+                        peso_grupo: g.peso_grupo && Number(g.peso_grupo) > 0 ? Number(g.peso_grupo) : null,
                         ordem: gi + 1,
                         ativo: 1,
                         itens: (g.itens || []).map(function(it, ii)
@@ -734,6 +760,7 @@ class SstDemoStore
                             id: gid,
                             codigo: g.codigo || String(gi + 1).padStart(2, '0'),
                             nome: g.nome || '',
+                            peso_grupo: g.peso_grupo && Number(g.peso_grupo) > 0 ? Number(g.peso_grupo) : null,
                             ordem: gi + 1,
                             ativo: 1,
                             itens: (g.itens || []).map(function(it, ii)
@@ -780,22 +807,56 @@ class SstDemoStore
         {
             let t = db.tipos_vistoria.find(function(x) { return Number(x.id) === Number(v.tipo_vistoria_id); }) || {};
             let fator = Number(t.peso_parcial_fator || 0.5);
+            let gruposTipo = Array.isArray(t.grupos) ? t.grupos : [];
+            let usaPesoGrupo = gruposTipo.some(function(g) { return Number(g.peso_grupo || 0) > 0; });
+            let mapaItemGrupo = {};
+            gruposTipo.forEach(function(g)
+            {
+                (g.itens || []).forEach(function(it) { mapaItemGrupo[Number(it.id)] = g; });
+            });
+
             let resps = Object.values(v.respostas || {});
             let obt = 0, apl = 0, conf = 0, parc = 0, nc = 0, reinc = 0;
+            let gruposAgg = {};
+
             resps.forEach(function(r)
             {
                 let p = Number(r.peso_snapshot || 1);
-                if (r.status === 'conforme') { conf++; obt += p; apl += p; }
-                else if (r.status === 'parcial') { parc++; obt += p * fator; apl += p; }
-                else if (r.status === 'nao_conforme') { nc++; apl += p; }
-                else if (r.status === 'reincidente') { reinc++; apl += p; }
+                let gDef = mapaItemGrupo[Number(r.item_id)] || {};
+                let gPeso = Number(r.grupo_peso_snapshot || gDef.peso_grupo || 0);
+                if (gPeso > 0) usaPesoGrupo = true;
+                let gKey = r.grupo_id ? ('id:' + r.grupo_id) : (gDef.id ? ('id:' + gDef.id) : ('cod:' + (r.grupo_codigo_snapshot || r.grupo_nome_snapshot || '0')));
+                if (!gruposAgg[gKey]) gruposAgg[gKey] = { peso_grupo: gPeso, obt: 0, apl: 0 };
+                else if (gPeso > 0 && gruposAgg[gKey].peso_grupo <= 0) gruposAgg[gKey].peso_grupo = gPeso;
+
+                if (r.status === 'conforme') { conf++; obt += p; apl += p; gruposAgg[gKey].obt += p; gruposAgg[gKey].apl += p; }
+                else if (r.status === 'parcial') { parc++; obt += p * fator; apl += p; gruposAgg[gKey].obt += p * fator; gruposAgg[gKey].apl += p; }
+                else if (r.status === 'nao_conforme') { nc++; apl += p; gruposAgg[gKey].apl += p; }
+                else if (r.status === 'reincidente') { reinc++; apl += p; gruposAgg[gKey].apl += p; }
             });
+
             v.itens_respondidos = resps.length;
             v.itens_conformes = conf;
             v.itens_parciais = parc;
             v.itens_nao_conformes = nc;
             v.itens_reincidentes = reinc;
-            v.nota_ponderada = apl > 0 ? Math.round((obt / apl) * 10000) / 100 : null;
+
+            if (usaPesoGrupo)
+            {
+                let totalObtG = 0, totalAplG = 0;
+                Object.values(gruposAgg).forEach(function(ga)
+                {
+                    if (ga.apl <= 0) return;
+                    let pg = ga.peso_grupo > 0 ? ga.peso_grupo : 1;
+                    totalObtG += pg * (ga.obt / ga.apl);
+                    totalAplG += pg;
+                });
+                v.nota_ponderada = totalAplG > 0 ? Math.round((totalObtG / totalAplG) * 10000) / 100 : null;
+            }
+            else
+            {
+                v.nota_ponderada = apl > 0 ? Math.round((obt / apl) * 10000) / 100 : null;
+            }
         };
 
         if (method === 'GET')
@@ -817,9 +878,13 @@ class SstDemoStore
             let v = db.vistorias.find(function(x) { return Number(x.id) === Number(p2); });
             let t = db.tipos_vistoria.find(function(x) { return Number(x.id) === Number(v.tipo_vistoria_id); }) || {};
             let itemObj = null;
+            let grupoObj = null;
             (t.grupos || []).forEach(function(g)
             {
-                (g.itens || []).forEach(function(it) { if (Number(it.id) === Number(data.item_id)) itemObj = it; });
+                (g.itens || []).forEach(function(it)
+                {
+                    if (Number(it.id) === Number(data.item_id)) { itemObj = it; grupoObj = g; }
+                });
             });
             let prev = v.respostas[data.item_id] || {};
             let respId = prev.id || db.seq.respostas++;
@@ -839,6 +904,10 @@ class SstDemoStore
                 : (prev.plano_acao || null);
             v.respostas[data.item_id] = {
                 id: respId,
+                grupo_id: grupoObj ? grupoObj.id : (prev.grupo_id || null),
+                grupo_codigo_snapshot: grupoObj ? grupoObj.codigo : (prev.grupo_codigo_snapshot || ''),
+                grupo_nome_snapshot: grupoObj ? grupoObj.nome : (prev.grupo_nome_snapshot || ''),
+                grupo_peso_snapshot: (grupoObj && Number(grupoObj.peso_grupo) > 0) ? Number(grupoObj.peso_grupo) : (prev.grupo_peso_snapshot || null),
                 item_id: Number(data.item_id),
                 item_codigo_snapshot: itemObj ? itemObj.codigo : (prev.item_codigo_snapshot || ''),
                 item_descricao_snapshot: itemObj ? itemObj.descricao : (prev.item_descricao_snapshot || ''),

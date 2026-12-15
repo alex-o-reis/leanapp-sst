@@ -12,4 +12,5 @@ trait TiposVistoriaGrupoTrait
     public $NOME;
     public $ORDEM = 0;
     public $ATIVO = 1;
+    public $PESO_GRUPO;
 }

@@ -455,14 +455,17 @@ class Tiposvistoria extends Controller
         {
             $gCodigo = trim((string) ($g['codigo'] ?? sprintf('%02d', $gIdx + 1)));
             $gNome = trim((string) ($g['nome'] ?? 'Grupo ' . ($gIdx + 1)));
+            $gPeso = isset($g['peso_grupo']) && $g['peso_grupo'] !== '' && (float) $g['peso_grupo'] > 0
+                ? (float) $g['peso_grupo']
+                : null;
             if ($gNome === '')
             {
                 continue;
             }
 
             Model::query(
-                "INSERT INTO tipos_vistoria_grupos (tipo_vistoria_id, codigo, nome, ordem, ativo) VALUES (?, ?, ?, ?, 1)",
-                [$tipoId, $gCodigo, $gNome, $gIdx + 1]
+                "INSERT INTO tipos_vistoria_grupos (tipo_vistoria_id, codigo, nome, peso_grupo, ordem, ativo) VALUES (?, ?, ?, ?, ?, 1)",
+                [$tipoId, $gCodigo, $gNome, $gPeso, $gIdx + 1]
             );
             $grupoId = (int) Model::query(
                 "SELECT id FROM tipos_vistoria_grupos WHERE tipo_vistoria_id = ? ORDER BY id DESC LIMIT 1",
@@ -507,20 +510,23 @@ class Tiposvistoria extends Controller
                 continue;
             }
             $gCodigo = trim((string) ($g['codigo'] ?? sprintf('%02d', $gIdx + 1)));
+            $gPeso = isset($g['peso_grupo']) && $g['peso_grupo'] !== '' && (float) $g['peso_grupo'] > 0
+                ? (float) $g['peso_grupo']
+                : null;
             $grupoId = !empty($g['id']) ? (int) $g['id'] : 0;
 
             if ($grupoId > 0)
             {
                 Model::query(
-                    "UPDATE tipos_vistoria_grupos SET codigo = ?, nome = ?, ordem = ?, ativo = 1 WHERE id = ? AND tipo_vistoria_id = ?",
-                    [$gCodigo, $gNome, $gIdx + 1, $grupoId, $tipoId]
+                    "UPDATE tipos_vistoria_grupos SET codigo = ?, nome = ?, peso_grupo = ?, ordem = ?, ativo = 1 WHERE id = ? AND tipo_vistoria_id = ?",
+                    [$gCodigo, $gNome, $gPeso, $gIdx + 1, $grupoId, $tipoId]
                 );
             }
             else
             {
                 Model::query(
-                    "INSERT INTO tipos_vistoria_grupos (tipo_vistoria_id, codigo, nome, ordem, ativo) VALUES (?, ?, ?, ?, 1)",
-                    [$tipoId, $gCodigo, $gNome, $gIdx + 1]
+                    "INSERT INTO tipos_vistoria_grupos (tipo_vistoria_id, codigo, nome, peso_grupo, ordem, ativo) VALUES (?, ?, ?, ?, ?, 1)",
+                    [$tipoId, $gCodigo, $gNome, $gPeso, $gIdx + 1]
                 );
                 $grupoId = (int) Model::query(
                     "SELECT id FROM tipos_vistoria_grupos WHERE tipo_vistoria_id = ? ORDER BY id DESC LIMIT 1",

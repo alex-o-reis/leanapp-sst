@@ -266,15 +266,19 @@ class Vistorias extends Controller
             return $this->error('Informe item_id e um status válido.', 422);
         }
 
-        // Busca dados atuais do item/grupo para gravar snapshot imutável
+        // Busca dados atuais do item/grupo para gravar snapshot imutável (incluindo peso_grupo)
         $itemInfo = Model::query(
             "SELECT i.id AS item_id, i.codigo AS item_codigo, i.descricao AS item_descricao, i.peso,
-                    g.id AS grupo_id, g.codigo AS grupo_codigo, g.nome AS grupo_nome
+                    g.id AS grupo_id, g.codigo AS grupo_codigo, g.nome AS grupo_nome, g.peso_grupo
              FROM tipos_vistoria_itens i
              INNER JOIN tipos_vistoria_grupos g ON g.id = i.grupo_id
              WHERE i.id = ? LIMIT 1",
             [$itemId]
         )->fetch(PDO::FETCH_ASSOC);
+
+        $grupoPesoSnap = ($itemInfo && isset($itemInfo['peso_grupo']) && (float) $itemInfo['peso_grupo'] > 0)
+            ? (float) $itemInfo['peso_grupo']
+            : null;
 
         $existingResp = Model::query(
             "SELECT * FROM vistoria_respostas WHERE vistoria_id = ? AND item_id = ? LIMIT 1",
@@ -285,22 +289,25 @@ class Vistorias extends Controller
         {
             $respostaId = (int) $existingResp['id'];
             Model::query(
-                "UPDATE vistoria_respostas SET status = ?, observacao = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-                [$status, $observacao, $respostaId]
+                "UPDATE vistoria_respostas
+                 SET status = ?, observacao = ?, grupo_peso_snapshot = COALESCE(grupo_peso_snapshot, ?), updated_at = CURRENT_TIMESTAMP
+                 WHERE id = ?",
+                [$status, $observacao, $grupoPesoSnap, $respostaId]
             );
         }
         else
         {
             Model::query(
                 "INSERT INTO vistoria_respostas
-                    (vistoria_id, grupo_id, item_id, grupo_codigo_snapshot, grupo_nome_snapshot, item_codigo_snapshot, item_descricao_snapshot, peso_snapshot, status, observacao)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (vistoria_id, grupo_id, item_id, grupo_codigo_snapshot, grupo_nome_snapshot, grupo_peso_snapshot, item_codigo_snapshot, item_descricao_snapshot, peso_snapshot, status, observacao)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 [
                     $vistoriaId,
                     $itemInfo ? (int) $itemInfo['grupo_id'] : null,
                     $itemId,
                     $itemInfo['grupo_codigo'] ?? null,
                     $itemInfo['grupo_nome'] ?? null,
+                    $grupoPesoSnap,
                     $itemInfo['item_codigo'] ?? null,
                     $itemInfo['item_descricao'] ?? ($data['item_descricao'] ?? ''),
                     $itemInfo ? (float) $itemInfo['peso'] : 1.00,
@@ -667,8 +674,10 @@ class Vistorias extends Controller
     }
 
     /**
-     * Recalcula nota ponderada parcial e contadores da vistoria usando o peso_snapshot
-     * salvo em cada resposta (garantindo imutabilidade histórica).
+     * Recalcula nota ponderada parcial e contadores da vistoria.
+     * Quando os grupos definem peso_grupo (ex.: Auditoria Padrão - aba PESO GRUPO),
+     * pondera a nota obtida de cada grupo aplicável pelo seu peso_grupo; caso contrário,
+     * utiliza o somatório ponderado por item (peso_snapshot).
      */
     private function recalcularIndicadores(int $vistoriaId): array
     {
@@ -680,9 +689,21 @@ class Vistorias extends Controller
             [$vistoriaId]
         )->fetch(PDO::FETCH_ASSOC);
 
+        $tipoId = (int) ($vistoria['tipo_vistoria_id'] ?? 0);
         $fatorParcial = isset($vistoria['peso_parcial_fator']) ? (float) $vistoria['peso_parcial_fator'] : 0.50;
+
+        $usaPesoGrupoRow = Model::query(
+            "SELECT COUNT(*) AS total FROM tipos_vistoria_grupos WHERE tipo_vistoria_id = ? AND COALESCE(peso_grupo, 0) > 0",
+            [$tipoId]
+        )->fetch(PDO::FETCH_ASSOC);
+        $usaPesoGrupo = ((int) ($usaPesoGrupoRow['total'] ?? 0)) > 0;
+
         $respostas = Model::query(
-            "SELECT status, peso_snapshot FROM vistoria_respostas WHERE vistoria_id = ?",
+            "SELECT vr.status, vr.peso_snapshot, vr.grupo_id, vr.grupo_codigo_snapshot, vr.grupo_nome_snapshot,
+                    vr.grupo_peso_snapshot, g.peso_grupo AS grupo_peso_atual
+             FROM vistoria_respostas vr
+             LEFT JOIN tipos_vistoria_grupos g ON g.id = COALESCE(vr.grupo_id, (SELECT i.grupo_id FROM tipos_vistoria_itens i WHERE i.id = vr.item_id LIMIT 1))
+             WHERE vr.vistoria_id = ?",
             [$vistoriaId]
         )->fetchAll(PDO::FETCH_ASSOC);
 
@@ -693,11 +714,29 @@ class Vistorias extends Controller
         $reincidentes = 0;
         $pesoObtido = 0.0;
         $pesoAplicavel = 0.0;
+        $gruposAgg = [];
 
         foreach ($respostas as $r)
         {
             $st = $r['status'];
             $peso = (float) ($r['peso_snapshot'] ?: 1.0);
+            $gPeso = (float) ($r['grupo_peso_snapshot'] ?: ($r['grupo_peso_atual'] ?: 0));
+            if ($gPeso > 0)
+            {
+                $usaPesoGrupo = true;
+            }
+            $gKey = !empty($r['grupo_id'])
+                ? ('id:' . (int) $r['grupo_id'])
+                : ('cod:' . ($r['grupo_codigo_snapshot'] ?: ($r['grupo_nome_snapshot'] ?: '0')));
+            if (!isset($gruposAgg[$gKey]))
+            {
+                $gruposAgg[$gKey] = ['peso_grupo' => $gPeso, 'obtido' => 0.0, 'aplicavel' => 0.0];
+            }
+            elseif ($gPeso > 0 && $gruposAgg[$gKey]['peso_grupo'] <= 0)
+            {
+                $gruposAgg[$gKey]['peso_grupo'] = $gPeso;
+            }
+
             $respondidos++;
 
             if ($st === 'conforme')
@@ -705,26 +744,52 @@ class Vistorias extends Controller
                 $conformes++;
                 $pesoObtido += $peso;
                 $pesoAplicavel += $peso;
+                $gruposAgg[$gKey]['obtido'] += $peso;
+                $gruposAgg[$gKey]['aplicavel'] += $peso;
             }
             elseif ($st === 'parcial')
             {
                 $parciais++;
                 $pesoObtido += ($peso * $fatorParcial);
                 $pesoAplicavel += $peso;
+                $gruposAgg[$gKey]['obtido'] += ($peso * $fatorParcial);
+                $gruposAgg[$gKey]['aplicavel'] += $peso;
             }
             elseif ($st === 'nao_conforme')
             {
                 $naoConformes++;
                 $pesoAplicavel += $peso;
+                $gruposAgg[$gKey]['aplicavel'] += $peso;
             }
             elseif ($st === 'reincidente')
             {
                 $reincidentes++;
                 $pesoAplicavel += $peso;
+                $gruposAgg[$gKey]['aplicavel'] += $peso;
             }
         }
 
-        $nota = $pesoAplicavel > 0 ? round(($pesoObtido / $pesoAplicavel) * 100, 2) : null;
+        if ($usaPesoGrupo)
+        {
+            $totalObtGrupos = 0.0;
+            $totalAplGrupos = 0.0;
+            foreach ($gruposAgg as $ga)
+            {
+                if ($ga['aplicavel'] <= 0)
+                {
+                    continue;
+                }
+                $pesoG = $ga['peso_grupo'] > 0 ? $ga['peso_grupo'] : 1.0;
+                $ratioG = $ga['obtido'] / $ga['aplicavel'];
+                $totalObtGrupos += ($pesoG * $ratioG);
+                $totalAplGrupos += $pesoG;
+            }
+            $nota = $totalAplGrupos > 0 ? round(($totalObtGrupos / $totalAplGrupos) * 100, 2) : null;
+        }
+        else
+        {
+            $nota = $pesoAplicavel > 0 ? round(($pesoObtido / $pesoAplicavel) * 100, 2) : null;
+        }
 
         Model::query(
             "UPDATE vistorias

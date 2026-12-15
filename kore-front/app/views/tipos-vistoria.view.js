@@ -982,9 +982,27 @@ class TiposVistoriaView extends View
                 );
             }).join('');
 
+            let pesoGrupoVal = (g.peso_grupo !== undefined && g.peso_grupo !== null && Number(g.peso_grupo) > 0)
+                ? String(Number(g.peso_grupo))
+                : '';
+            let pesoGrupoBox = UI.div(
+                'input-group input-group-sm',
+                UI.span('input-group-text fw-semibold', 'Peso Grupo') +
+                UI.element('input', {
+                    type: 'number',
+                    min: '0',
+                    step: '1',
+                    value: pesoGrupoVal,
+                    placeholder: '—',
+                    class: 'form-control ed-grupo-peso fw-bold text-center',
+                    title: 'Peso sugerido do grupo no cálculo da nota da auditoria'
+                })
+            );
+
             let headerCols = UI.row(
                 UI.col(2, UI.input('text', '', false, '', gCod, false, 'form-control-sm fw-bold ed-grupo-codigo')) +
-                UI.col(8, UI.input('text', '', false, '', g.nome || '', false, 'form-control-sm fw-bold ed-grupo-nome')) +
+                UI.col(6, UI.input('text', '', false, '', g.nome || '', false, 'form-control-sm fw-bold ed-grupo-nome')) +
+                UI.col(2, pesoGrupoBox) +
                 UI.col(2, ro ? '' : (
                     UI.button('', UI.icon('bi-plus-lg', 'me-1') + 'Item', 'btn-outline-primary btn-sm me-1 btn-add-item', { 'data-gidx': gIdx }) +
                     UI.button('', UI.icon('bi-trash'), 'btn-outline-danger btn-sm btn-rem-grupo', { 'data-gidx': gIdx, title: 'Remover grupo' })
@@ -1180,10 +1198,12 @@ class TiposVistoriaView extends View
                 });
             });
 
+            let pesoGrupoNum = Number($g.find('.ed-grupo-peso').val() || 0);
             novosGrupos.push({
                 id: $g.data('grupo-id') || null,
                 codigo: $g.find('.ed-grupo-codigo').val() || '',
                 nome: $g.find('.ed-grupo-nome').val() || '',
+                peso_grupo: pesoGrupoNum > 0 ? pesoGrupoNum : null,
                 itens: itens
             });
         });
@@ -1204,17 +1224,19 @@ class TiposVistoriaView extends View
     exportarParaExcel(tipo)
     {
         let linhas = [
-            ['Grupo Código', 'Grupo Nome', 'Item Código', 'Descrição do Critério', 'Peso', 'Norma de Referência']
+            ['Grupo Código', 'Grupo Nome', 'Peso Grupo', 'Item Código', 'Descrição do Critério', 'Peso', 'Norma de Referência']
         ];
 
         (tipo.grupos || []).forEach(function(g)
         {
             let itens = Array.isArray(g.itens) && g.itens.length ? g.itens : [{}];
+            let pesoGrupo = (g.peso_grupo && Number(g.peso_grupo) > 0) ? Number(g.peso_grupo) : '';
             itens.forEach(function(it)
             {
                 linhas.push([
                     g.codigo || '',
                     g.nome || '',
+                    pesoGrupo,
                     it.codigo || '',
                     it.descricao || '',
                     it.peso !== undefined && it.peso !== null ? Number(it.peso) : 1,
@@ -1227,6 +1249,7 @@ class TiposVistoriaView extends View
         wsItens['!cols'] = [
             { wch: 14 },
             { wch: 32 },
+            { wch: 12 },
             { wch: 14 },
             { wch: 68 },
             { wch: 8 },
@@ -1403,6 +1426,7 @@ class TiposVistoriaView extends View
 
             let colGrupoCod = -1;
             let colGrupoNome = -1;
+            let colPesoGrupo = -1;
             let colItemCod = -1;
             let colDesc = -1;
             let colPeso = -1;
@@ -1416,6 +1440,7 @@ class TiposVistoriaView extends View
                     if (!cell) return;
                     if (colGrupoCod === -1 && /^(grupo codigo|cod grupo|codigo grupo|grupo cod)$/.test(cell)) colGrupoCod = idx;
                     else if (colGrupoNome === -1 && /^(grupo|grupo nome|nome do grupo|secao|tema|capitulo|categoria|modulo|area)$/.test(cell)) colGrupoNome = idx;
+                    else if (colPesoGrupo === -1 && /^(peso grupo|peso do grupo|peso sugerido|grupo peso)$/.test(cell)) colPesoGrupo = idx;
                     else if (colItemCod === -1 && /^(item codigo|cod item|codigo item|codigo|cod|numero|num|id)$/.test(cell)) colItemCod = idx;
                     else if (colDesc === -1 && /(descricao|criterio|pergunta|requisito|verificacao|checklist|assunto|texto|item avaliado|^item$)/.test(cell)) colDesc = idx;
                     else if (colPeso === -1 && /(peso|pontuacao|pontos|fator)/.test(cell)) colPeso = idx;
@@ -1490,6 +1515,11 @@ class TiposVistoriaView extends View
                 let gNomeFinal = gNomeCell || grupoAtualNome;
                 let gCodFinal = gCodCell || (gNomeCell ? '' : grupoAtualCod);
                 let grp = garantirGrupo(gCodFinal, gNomeFinal);
+                if (colPesoGrupo >= 0)
+                {
+                    let pgNum = parseFloat(String(rw[colPesoGrupo] || '').replace(',', '.').replace(/[^\d.]/g, ''));
+                    if (pgNum > 0 && !grp.peso_grupo) grp.peso_grupo = pgNum;
+                }
 
                 let itemCod = colItemCod >= 0 ? String(rw[colItemCod] || '').trim() : '';
                 if (!itemCod)

@@ -602,7 +602,9 @@ class VistoriaFormView extends View
     }
 
     /**
-     * Calcula estatísticas e nota ponderada parcial em tempo real (parcial = fator do tipo, padrão 50%).
+     * Calcula estatísticas e nota ponderada parcial em tempo real:
+     * quando os grupos possuem peso_grupo (ex.: Auditoria Padrão), usa o peso de cada grupo;
+     * caso contrário, usa o peso individual de cada critério.
      */
     calcularResumo()
     {
@@ -614,10 +616,18 @@ class VistoriaFormView extends View
         let fatorParcial = this.tipoAtual ? Number(this.tipoAtual.peso_parcial_fator || 0.5) : 0.5;
 
         let grupos = (this.tipoAtual && this.tipoAtual.grupos) ? this.tipoAtual.grupos : [];
+        let usaPesoGrupo = grupos.some(function(g) { return Number(g.peso_grupo || 0) > 0; });
+        let totalObtGrupos = 0;
+        let totalAplGrupos = 0;
+        let notaPorGrupo = {};
         let self = this;
 
         grupos.forEach(function(g)
         {
+            let gObt = 0;
+            let gApl = 0;
+            let gPeso = Number(g.peso_grupo || 0);
+
             (g.itens || []).forEach(function(it)
             {
                 total++;
@@ -627,28 +637,39 @@ class VistoriaFormView extends View
                     return;
                 }
                 respondidos++;
+                if (Number(r.grupo_peso_snapshot || 0) > 0)
+                {
+                    if (gPeso <= 0) gPeso = Number(r.grupo_peso_snapshot);
+                    usaPesoGrupo = true;
+                }
                 let peso = Number(r.peso_snapshot || it.peso || 1);
                 if (r.status === 'conforme')
                 {
                     cont.conforme++;
                     pesoObtido += peso;
                     pesoAplicavel += peso;
+                    gObt += peso;
+                    gApl += peso;
                 }
                 else if (r.status === 'parcial')
                 {
                     cont.parcial++;
                     pesoObtido += (peso * fatorParcial);
                     pesoAplicavel += peso;
+                    gObt += (peso * fatorParcial);
+                    gApl += peso;
                 }
                 else if (r.status === 'nao_conforme')
                 {
                     cont.nao_conforme++;
                     pesoAplicavel += peso;
+                    gApl += peso;
                 }
                 else if (r.status === 'reincidente')
                 {
                     cont.reincidente++;
                     pesoAplicavel += peso;
+                    gApl += peso;
                 }
                 else if (r.status === 'na')
                 {
@@ -659,10 +680,25 @@ class VistoriaFormView extends View
                     cont.pendente++;
                 }
             });
+
+            if (gApl > 0)
+            {
+                let ratio = gObt / gApl;
+                notaPorGrupo[g.id] = { nota: ratio * 100, peso_grupo: gPeso > 0 ? gPeso : 1 };
+                if (usaPesoGrupo)
+                {
+                    let pg = gPeso > 0 ? gPeso : 1;
+                    totalObtGrupos += (pg * ratio);
+                    totalAplGrupos += pg;
+                }
+            }
         });
 
-        let nota = pesoAplicavel > 0 ? ((pesoObtido / pesoAplicavel) * 100) : null;
-        return { total: total, respondidos: respondidos, cont: cont, nota: nota };
+        let nota = usaPesoGrupo
+            ? (totalAplGrupos > 0 ? ((totalObtGrupos / totalAplGrupos) * 100) : null)
+            : (pesoAplicavel > 0 ? ((pesoObtido / pesoAplicavel) * 100) : null);
+
+        return { total: total, respondidos: respondidos, cont: cont, nota: nota, usaPesoGrupo: usaPesoGrupo, notaPorGrupo: notaPorGrupo };
     }
 
     renderResumo()
@@ -679,6 +715,7 @@ class VistoriaFormView extends View
                 UI.span('ms-2 text-muted small', '(' + pctResp + '% preenchido)')
             ) +
             UI.div('d-flex align-items-center gap-2',
+                (st.usaPesoGrupo ? r.statusBadge('Ponderada por Peso Grupo', 'info') : '') +
                 UI.span('small text-muted', 'Nota ponderada parcial:') +
                 r.statusBadge(SstApi.formatNota(st.nota), notaTone, 'fs-6')
             )
@@ -702,6 +739,22 @@ class VistoriaFormView extends View
             : '';
 
         jQuery('#v-resumo-painel').html(linhaTopo + r.leanProgress(pctResp, 'primary', '7px') + chips + alertaNr);
+
+        if (st.notaPorGrupo)
+        {
+            jQuery('.sst-grupo-nota-badge').each(function()
+            {
+                let gid = jQuery(this).attr('data-gid');
+                if (st.notaPorGrupo[gid])
+                {
+                    jQuery(this).text(SstApi.formatNota(st.notaPorGrupo[gid].nota)).removeClass('d-none');
+                }
+                else
+                {
+                    jQuery(this).text('—').addClass('d-none');
+                }
+            });
+        }
         this.atualizarCabecalhoImpressao();
     }
 
@@ -719,6 +772,7 @@ class VistoriaFormView extends View
         }
 
         let self = this;
+        let resumoCalc = this.calcularResumo();
         let html = '';
         let gruposVisiveis = 0;
 
@@ -761,6 +815,13 @@ class VistoriaFormView extends View
             });
             let aberto = !!self.expandedGroups[g.id] || !!self.filtroBusca || self.filtroModo !== 'todos';
 
+            let pesoG = Number(g.peso_grupo || 0);
+            let badgePesoG = pesoG > 0 ? r.statusBadge('Peso ' + pesoG, 'info') : '';
+            let notaGrupoInfo = resumoCalc.notaPorGrupo ? resumoCalc.notaPorGrupo[g.id] : null;
+            let badgeNotaG = notaGrupoInfo
+                ? UI.span('badge bg-light text-dark border sst-grupo-nota-badge', SstApi.formatNota(notaGrupoInfo.nota), { 'data-gid': g.id })
+                : UI.span('badge bg-light text-dark border sst-grupo-nota-badge d-none', '—', { 'data-gid': g.id });
+
             let headerHtml = UI.div(
                 'sst-group-header d-flex align-items-center justify-content-between gap-2',
                 UI.div('',
@@ -768,6 +829,8 @@ class VistoriaFormView extends View
                     UI.strong(SstApi.esc(g.nome))
                 ) +
                 UI.div('d-flex align-items-center gap-2',
+                    badgePesoG +
+                    badgeNotaG +
                     r.statusBadge(respGrupo + ' / ' + totalGrupo, respGrupo === totalGrupo ? 'success' : 'secondary') +
                     UI.icon('bi-chevron-down', 'text-muted no-print')
                 ),

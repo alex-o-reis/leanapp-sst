@@ -18,4 +18,5 @@ trait VistoriaRespostaTrait
     public $STATUS;
     public $OBSERVACAO;
     public $UPDATED_AT;
+    public $GRUPO_PESO_SNAPSHOT;
 }
