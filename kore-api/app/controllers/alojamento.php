@@ -16,15 +16,17 @@ class Alojamento extends Controller
      */
     public function get_dashboard()
     {
-        $tipo = $this->resolverTipoAlojamento();
-        $tipoId = $tipo ? (int) $tipo['id'] : 0;
+        $tipoIds = $this->resolverTiposAlojamentoIds();
+        $tipoIdRef = $tipoIds[0] ?? 0;
+        $compExpr = "COALESCE(NULLIF(v.competencia, ''), substr(v.data_vistoria, 1, 7))";
 
         $where = [];
         $params = [];
-        if ($tipoId > 0)
+        if (!empty($tipoIds))
         {
-            $where[] = 'v.tipo_vistoria_id = ?';
-            $params[] = $tipoId;
+            $phTipos = implode(',', array_fill(0, count($tipoIds), '?'));
+            $where[] = "v.tipo_vistoria_id IN ({$phTipos})";
+            $params = array_merge($params, $tipoIds);
         }
 
         $baseId = $this->request->get('base_id');
@@ -41,14 +43,14 @@ class Alojamento extends Controller
             $params[] = (int) $obraId;
         }
 
-        $competencia = $this->request->get('competencia');
-        if ($competencia !== null && $competencia !== '')
+        $competencia = trim((string) ($this->request->get('competencia') ?? ''));
+        if ($competencia !== '')
         {
-            $where[] = 'v.competencia = ?';
+            $where[] = "{$compExpr} = ?";
             $params[] = $competencia;
         }
 
-        $sql = "SELECT v.*, b.codigo AS base_codigo, o.nome AS obra_nome
+        $sql = "SELECT v.*, {$compExpr} AS competencia_efetiva, b.codigo AS base_codigo, o.nome AS obra_nome
                 FROM vistorias v
                 LEFT JOIN bases b ON b.id = v.base_id
                 LEFT JOIN obras o ON o.id = v.obra_id";
@@ -56,9 +58,9 @@ class Alojamento extends Controller
         {
             $sql .= ' WHERE ' . implode(' AND ', $where);
         }
-        $sql .= ' ORDER BY v.data_vistoria ASC, v.id ASC';
+        $sql .= ' ORDER BY competencia_efetiva ASC, v.data_vistoria ASC, v.id ASC';
 
-        $vistorias = $tipoId > 0 ? Model::query($sql, $params)->fetchAll(PDO::FETCH_ASSOC) : [];
+        $vistorias = !empty($tipoIds) ? Model::query($sql, $params)->fetchAll(PDO::FETCH_ASSOC) : [];
 
         $totalInspecoes = count($vistorias);
         $somaNotas = 0.0;
@@ -82,9 +84,9 @@ class Alojamento extends Controller
             $avaliacoes[] = [
                 'id' => (int) $v['id'],
                 'data_vistoria' => $v['data_vistoria'],
-                'competencia' => $v['competencia'],
+                'competencia' => $v['competencia_efetiva'] ?: $v['competencia'],
                 'obra_nome' => $v['obra_nome'],
-                'frente_local' => $v['frente_local'] ?: 'Alojamento',
+                'frente_local' => $v['empresa_alojamento'] ?: ($v['frente_local'] ?: 'Alojamento'),
                 'nota_ponderada' => $nota,
                 'nao_conformes' => $nc
             ];
@@ -135,22 +137,25 @@ class Alojamento extends Controller
 
         arsort($ncPorGrupo);
 
-        $comps = $tipoId > 0
-            ? Model::query(
-                "SELECT DISTINCT competencia FROM vistorias WHERE tipo_vistoria_id = ? AND competencia != '' ORDER BY competencia DESC",
-                [$tipoId]
-            )->fetchAll(PDO::FETCH_COLUMN)
-            : [];
+        $comps = [];
+        if (!empty($tipoIds))
+        {
+            $phTipos = implode(',', array_fill(0, count($tipoIds), '?'));
+            $comps = Model::query(
+                "SELECT DISTINCT {$compExpr} AS comp FROM vistorias v WHERE v.tipo_vistoria_id IN ({$phTipos}) AND {$compExpr} != '' ORDER BY comp DESC",
+                $tipoIds
+            )->fetchAll(PDO::FETCH_COLUMN);
+        }
 
-        $gruposLista = $tipoId > 0
+        $gruposLista = $tipoIdRef > 0
             ? Model::query(
                 "SELECT id, codigo, nome FROM tipos_vistoria_grupos WHERE tipo_vistoria_id = ? AND ativo = 1 ORDER BY ordem ASC",
-                [$tipoId]
+                [$tipoIdRef]
             )->fetchAll(PDO::FETCH_ASSOC)
             : [];
 
         return $this->json([
-            'tipo_alojamento_id' => $tipoId,
+            'tipo_alojamento_id' => $tipoIdRef,
             'kpis' => [
                 'total_inspecoes' => $totalInspecoes,
                 'media_nota' => $qtdComNota > 0 ? round($somaNotas / $qtdComNota, 2) : null,
@@ -171,16 +176,18 @@ class Alojamento extends Controller
      */
     public function get_relatorio()
     {
-        $tipo = $this->resolverTipoAlojamento();
-        $tipoId = $tipo ? (int) $tipo['id'] : 0;
+        $tipoIds = $this->resolverTiposAlojamentoIds();
+        $tipoIdRef = $tipoIds[0] ?? 0;
 
-        if ($tipoId <= 0)
+        if (empty($tipoIds))
         {
-            return $this->json(['tipo_alojamento_id' => 0, 'inspecoes' => []]);
+            return $this->json(['tipo_alojamento_id' => 0, 'competencias' => [], 'inspecoes' => []]);
         }
 
-        $where = ['v.tipo_vistoria_id = ?'];
-        $params = [$tipoId];
+        $compExpr = "COALESCE(NULLIF(v.competencia, ''), substr(v.data_vistoria, 1, 7))";
+        $phTipos = implode(',', array_fill(0, count($tipoIds), '?'));
+        $where = ["v.tipo_vistoria_id IN ({$phTipos})"];
+        $params = $tipoIds;
 
         $baseId = $this->request->get('base_id');
         if ($baseId !== null && $baseId !== '')
@@ -194,43 +201,60 @@ class Alojamento extends Controller
             $where[] = 'v.obra_id = ?';
             $params[] = (int) $obraId;
         }
-        $competencia = $this->request->get('competencia');
-        if ($competencia !== null && $competencia !== '')
+        $competencia = trim((string) ($this->request->get('competencia') ?? ''));
+        if ($competencia !== '')
         {
-            $where[] = 'v.competencia = ?';
+            $where[] = "{$compExpr} = ?";
             $params[] = $competencia;
         }
         $situacao = $this->request->get('situacao');
         if ($situacao !== null && $situacao !== '')
         {
-            $where[] = 'v.situacao = ?';
-            $params[] = $situacao;
+            if ($situacao === 'aprovada')
+            {
+                $where[] = 'COALESCE(v.aprovada, 0) = 1';
+            }
+            else
+            {
+                $where[] = 'v.situacao = ?';
+                $params[] = $situacao;
+            }
         }
 
         $rows = Model::query(
-            "SELECT v.*, b.codigo AS base_codigo, b.nome AS base_nome, b.logo_path AS base_logo_path,
+            "SELECT v.*, {$compExpr} AS competencia,
+                    b.codigo AS base_codigo, b.nome AS base_nome, b.logo_path AS base_logo_path,
                     o.nome AS obra_nome, t.nome AS tipo_nome
              FROM vistorias v
              LEFT JOIN bases b ON b.id = v.base_id
              LEFT JOIN obras o ON o.id = v.obra_id
              LEFT JOIN tipos_vistoria t ON t.id = v.tipo_vistoria_id
              WHERE " . implode(' AND ', $where) . "
-             ORDER BY v.data_vistoria DESC, v.id DESC",
+             ORDER BY competencia DESC, v.data_vistoria DESC, v.id DESC",
             $params
         )->fetchAll(PDO::FETCH_ASSOC);
 
+        $comps = Model::query(
+            "SELECT DISTINCT {$compExpr} AS comp FROM vistorias v WHERE v.tipo_vistoria_id IN ({$phTipos}) AND {$compExpr} != '' ORDER BY comp DESC",
+            $tipoIds
+        )->fetchAll(PDO::FETCH_COLUMN);
+
         return $this->json([
-            'tipo_alojamento_id' => $tipoId,
+            'tipo_alojamento_id' => $tipoIdRef,
+            'competencias' => $comps ?: [],
             'inspecoes' => $rows
         ]);
     }
 
-    private function resolverTipoAlojamento(): ?array
+    private function resolverTiposAlojamentoIds(): array
     {
-        $row = Model::query(
-            "SELECT id, codigo, nome FROM tipos_vistoria WHERE codigo = 'vistoria_alojamento' OR nome LIKE '%Alojamento%' ORDER BY id ASC LIMIT 1"
-        )->fetch(PDO::FETCH_ASSOC);
+        $rows = Model::query(
+            "SELECT id, codigo, nome FROM tipos_vistoria
+             WHERE LOWER(COALESCE(codigo, '')) LIKE '%alojamento%'
+                OR LOWER(COALESCE(nome, '')) LIKE '%alojamento%'
+             ORDER BY CASE WHEN codigo = 'alojamento_padrao' THEN 0 WHEN codigo = 'vistoria_alojamento' THEN 1 ELSE 2 END, id ASC"
+        )->fetchAll(PDO::FETCH_COLUMN);
 
-        return $row ?: null;
+        return array_values(array_filter(array_map('intval', $rows ?: [])));
     }
 }

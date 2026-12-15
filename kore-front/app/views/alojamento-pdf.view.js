@@ -134,18 +134,22 @@ class AlojamentoPdfView extends View
 
             if (atualizarComps)
             {
-                let comps = [];
-                this.inspecoes.forEach(function(it)
+                let comps = Array.isArray(res && res.competencias) && res.competencias.length ? res.competencias.slice() : [];
+                if (!comps.length)
                 {
-                    if (it.competencia && !comps.includes(it.competencia))
+                    this.inspecoes.forEach(function(it)
                     {
-                        comps.push(it.competencia);
-                    }
-                });
+                        let c = it.competencia || String(it.data_vistoria || '').substring(0, 7);
+                        if (c && !comps.includes(c))
+                        {
+                            comps.push(c);
+                        }
+                    });
+                }
                 let $c = jQuery('#aloj-pdf-comp').empty().append(jQuery('<option>', { value: '', text: 'Competências' }));
                 comps.forEach(function(c)
                 {
-                    $c.append(jQuery('<option>', { value: c, text: c }));
+                    $c.append(jQuery('<option>', { value: c, text: SstApi.formatCompetencia(c) }));
                 });
             }
 
@@ -182,10 +186,15 @@ class AlojamentoPdfView extends View
                 UI.button('', UI.icon('bi-printer', 'me-1') + 'Gerar PDF', 'btn-primary btn-sm btn-gerar-aloj-pdf', { 'data-id': v.id, 'data-print': '1' })
             );
 
+            let comp = v.competencia || String(v.data_vistoria || '').substring(0, 7);
+            let localAloj = v.empresa_alojamento
+                ? (SstApi.esc(v.empresa_alojamento) + (v.endereco_alojamento ? (' · ' + SstApi.esc(v.endereco_alojamento)) : ''))
+                : SstApi.esc(v.frente_local || 'Alojamento');
+
             return UI.tr(
-                UI.td(SstApi.formatDate(v.data_vistoria), 'text-nowrap') +
+                UI.td(SstApi.formatDate(v.data_vistoria) + UI.br() + UI.small('Comp.: ' + SstApi.formatCompetencia(comp), 'text-muted'), 'text-nowrap') +
                 UI.td(r.statusBadge(SstApi.esc(v.base_codigo || '—'), 'navy') + ' ' + SstApi.esc(v.obra_nome || '—')) +
-                UI.td(SstApi.esc(v.frente_local || 'Alojamento')) +
+                UI.td(localAloj) +
                 UI.td(SstApi.esc(v.auditor || '—')) +
                 UI.td(SstApi.formatNota(v.nota_ponderada), 'text-center fw-bold') +
                 UI.td(sit, 'text-center') +
@@ -226,17 +235,28 @@ class AlojamentoPdfView extends View
                 nome: v.base_nome
             };
 
+            let metaAloj = [
+                { label: 'Mês de Competência', value: SstApi.formatCompetencia(v.competencia || String(v.data_vistoria || '').substring(0, 7)) },
+                { label: 'Data da Inspeção', value: SstApi.formatDate(v.data_vistoria) },
+                { label: 'Auditor', value: v.auditor || '—' },
+                { label: 'Nota Final', value: SstApi.formatNota(v.nota_ponderada) }
+            ];
+            if (v.empresa_alojamento || v.endereco_alojamento)
+            {
+                metaAloj.push({ label: 'Empresa (Alojamento)', value: v.empresa_alojamento || '—' });
+                metaAloj.push({ label: 'Endereço do Alojamento', value: v.endereco_alojamento || '—' });
+            }
+            else
+            {
+                metaAloj.push({ label: 'Alojamento / Local', value: v.frente_local || 'Alojamento' });
+            }
+
             let printHeader = SstApi.buildPrintHeader({
                 eyebrow: 'RELATÓRIO DE INSPEÇÃO DE ALOJAMENTO · NR-24',
                 title: 'RELATÓRIO DE ALOJAMENTO',
                 subtitle: (v.base_codigo || '') + ' — ' + (v.obra_nome || ''),
                 base: baseObj,
-                metaItems: [
-                    { label: 'Alojamento / Local', value: v.frente_local || 'Alojamento' },
-                    { label: 'Data da Inspeção', value: SstApi.formatDate(v.data_vistoria) },
-                    { label: 'Auditor', value: v.auditor || '—' },
-                    { label: 'Nota Final', value: SstApi.formatNota(v.nota_ponderada) }
-                ]
+                metaItems: metaAloj
             });
 
             let statusMap = {

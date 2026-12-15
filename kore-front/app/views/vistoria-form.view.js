@@ -13,6 +13,7 @@ class VistoriaFormView extends View
         this.vistoriaId = this.params.id ? Number(this.params.id) : null;
         this.vistoriaData = null;
         this.aprovada = false;
+        this.competenciaEditadaManual = false;
         this.bases = [];
         this.obras = [];
         this.tipos = [];
@@ -51,8 +52,9 @@ class VistoriaFormView extends View
             UI.row(
                 UI.col(4, r.nativeSelect('v-tipo-id', 'Tipo de Auditoria', [{ value: '', text: '-- Selecione o tipo --' }], true)) +
                 UI.col(2, r.nativeSelect('v-base-id', 'Base', [{ value: '', text: '-- Base --' }], true)) +
-                UI.col(3, r.nativeSelect('v-obra-id', 'Obra', [{ value: '', text: '-- Selecione a obra --' }], true)) +
-                UI.col(3, UI.input('date', 'v-data', true, 'Data da Auditoria', SstApi.todayIso()))
+                UI.col(2, r.nativeSelect('v-obra-id', 'Obra', [{ value: '', text: '-- Selecione a obra --' }], true)) +
+                UI.col(2, UI.input('date', 'v-data', true, 'Data da Auditoria', SstApi.todayIso())) +
+                UI.col(2, UI.input('month', 'v-competencia', true, 'Mês de Competência', SstApi.currentCompetencia()))
             ) +
             UI.row(
                 UI.col(4, UI.input('text', 'v-auditor', false, 'Auditor / Responsável', '')) +
@@ -154,8 +156,23 @@ class VistoriaFormView extends View
             self.atualizarCabecalhoImpressao();
         });
 
+        jQuery(document).on('input.vForm change.vForm', '#v-competencia', function()
+        {
+            self.competenciaEditadaManual = true;
+            self.atualizarCabecalhoImpressao();
+        });
+
+        jQuery(document).on('change.vForm', '#v-data', function()
+        {
+            let d = String(jQuery(this).val() || '');
+            if (!self.competenciaEditadaManual && !self.vistoriaId && d.length >= 7)
+            {
+                jQuery('#v-competencia').val(d.substring(0, 7));
+            }
+        });
+
         // Atualiza cabeçalho de impressão ao alterar campos de cabeçalho (incluindo alojamento)
-        jQuery(document).on('input.vForm change.vForm', '#v-base-id, #v-obra-id, #v-data, #v-auditor, #v-efetivo-proprio, #v-efetivo-terceiro, #v-alojamento-empresa, #v-alojamento-endereco', function()
+        jQuery(document).on('input.vForm change.vForm', '#v-base-id, #v-obra-id, #v-data, #v-competencia, #v-auditor, #v-efetivo-proprio, #v-efetivo-terceiro, #v-alojamento-empresa, #v-alojamento-endereco', function()
         {
             self.atualizarCabecalhoImpressao();
         });
@@ -467,9 +484,11 @@ class VistoriaFormView extends View
         let empAloj = (jQuery('#v-alojamento-empresa').val() || '').trim();
         let endAloj = (jQuery('#v-alojamento-endereco').val() || '').trim();
 
+        let compVal = (jQuery('#v-competencia').val() || '').trim() || String(jQuery('#v-data').val() || '').substring(0, 7);
         let metaItems = [
             { label: 'Nota Ponderada', value: SstApi.formatNota(st.nota) },
             { label: 'Data da Auditoria', value: SstApi.formatDate(jQuery('#v-data').val()) },
+            { label: 'Mês de Competência', value: SstApi.formatCompetencia(compVal) },
             { label: 'Auditor', value: jQuery('#v-auditor').val() || '—' },
             { label: 'Efetivo (Próp. / Terc.)', value: ep + ' próprio(s) · ' + et + ' terceiro(s)' }
         ];
@@ -581,6 +600,8 @@ class VistoriaFormView extends View
         jQuery('#v-base-id').val(v.base_id);
         this.popularObrasPorBase(v.base_id, v.obra_id);
         jQuery('#v-data').val(v.data_vistoria || SstApi.todayIso());
+        jQuery('#v-competencia').val(v.competencia || String(v.data_vistoria || SstApi.todayIso()).substring(0, 7));
+        this.competenciaEditadaManual = true;
         jQuery('#v-auditor').val(v.auditor || '');
         jQuery('#v-etapa').val(v.etapa_obra || '');
         jQuery('#v-turno').val(v.turno || '');
@@ -675,7 +696,7 @@ class VistoriaFormView extends View
             }
         }
 
-        jQuery('#v-base-id, #v-obra-id, #v-data, #v-auditor, #v-etapa, #v-turno, #v-efetivo-proprio, #v-efetivo-terceiro, #v-situacao, #v-alojamento-empresa, #v-alojamento-endereco, #v-obs-gerais').prop('disabled', ro);
+        jQuery('#v-base-id, #v-obra-id, #v-data, #v-competencia, #v-auditor, #v-etapa, #v-turno, #v-efetivo-proprio, #v-efetivo-terceiro, #v-situacao, #v-alojamento-empresa, #v-alojamento-endereco, #v-obs-gerais').prop('disabled', ro);
     }
 
     ehTipoAlojamento()
@@ -746,11 +767,14 @@ class VistoriaFormView extends View
     {
         let ep = Number(jQuery('#v-efetivo-proprio').val() || 0);
         let et = Number(jQuery('#v-efetivo-terceiro').val() || 0);
+        let dataVist = jQuery('#v-data').val();
+        let comp = (jQuery('#v-competencia').val() || '').trim() || String(dataVist || '').substring(0, 7);
         return {
             tipo_vistoria_id: Number(jQuery('#v-tipo-id').val()),
             base_id: Number(jQuery('#v-base-id').val()),
             obra_id: Number(jQuery('#v-obra-id').val()),
-            data_vistoria: jQuery('#v-data').val(),
+            data_vistoria: dataVist,
+            competencia: comp,
             auditor: jQuery('#v-auditor').val(),
             etapa_obra: jQuery('#v-etapa').val(),
             turno: jQuery('#v-turno').val(),

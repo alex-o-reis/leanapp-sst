@@ -165,6 +165,16 @@ class SstDemoStore
                             }
                             catch (err) {}
                         }
+                        let compFix = false;
+                        (parsed.vistorias || []).forEach(function(v)
+                        {
+                            if (!v.competencia && v.data_vistoria)
+                            {
+                                v.competencia = String(v.data_vistoria).substring(0, 7);
+                                compFix = true;
+                            }
+                        });
+                        if (compFix) SstDemoStore.saveDb(parsed);
                         return parsed;
                     }
                 }
@@ -486,28 +496,6 @@ class SstDemoStore
         {
             return db.incidentes || [];
         }
-        if (method === 'POST' && p1 === 'aprovar')
-        {
-            let v = db.vistorias.find(function(x) { return Number(x.id) === Number(p2); });
-            if (!v) throw new Error('Auditoria não encontrada.');
-            if (Number(v.aprovada) === 1) throw new Error('Esta auditoria já foi aprovada e concluída.');
-            if (v.situacao !== 'concluida')
-            {
-                throw new Error('Conclua a auditoria (Situação: Concluída) antes de aprová-la.');
-            }
-            let abertos = Object.values(v.respostas || {}).filter(function(r)
-            {
-                return r && r.plano_acao && r.plano_acao.status !== 'Concluída';
-            }).length;
-            if (abertos > 0)
-            {
-                throw new Error('Não é possível aprovar esta auditoria: ainda há ' + abertos + ' plano(s) de ação em aberto. Conclua todos os planos de ação primeiro.');
-            }
-            v.aprovada = 1;
-            v.aprovada_em = new Date().toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' });
-            SstDemoStore.saveDb(db);
-            return { message: 'Auditoria aprovada e concluída com sucesso! Edição bloqueada.', data: enrich(v) };
-        }
         if (method === 'POST')
         {
             let novo = Object.assign({ id: Date.now(), anexos: [] }, data);
@@ -532,11 +520,141 @@ class SstDemoStore
     static alojamento(db, method, p1, params)
     {
         let snaps = db.snapshots || {};
+        let alojTipos = (db.tipos_vistoria || []).filter(function(t)
+        {
+            return /alojamento/i.test(String(t.codigo || '') + ' ' + String(t.nome || ''));
+        });
+        let alojIds = alojTipos.map(function(t) { return Number(t.id); });
+        let allAloj = (db.vistorias || []).filter(function(v)
+        {
+            return alojIds.includes(Number(v.tipo_vistoria_id));
+        });
+
+        if (!allAloj.length)
+        {
+            if (p1 === 'relatorio') return snaps.alojamento_relatorio || { vistorias: [], competencias: [], inspecoes: [] };
+            return snaps.alojamento_dashboard || { kpis: {}, por_obra: [], por_grupo: [], competencias: [] };
+        }
+
+        let compDe = function(v) { return v.competencia || String(v.data_vistoria || '').substring(0, 7); };
+        let todasComps = Array.from(new Set(allAloj.map(compDe).filter(Boolean))).sort().reverse();
+
         if (p1 === 'relatorio')
         {
-            return snaps.alojamento_relatorio || { vistorias: [], competencias: [] };
+            let inspecoes = allAloj.filter(function(v)
+            {
+                if (params.base_id && Number(v.base_id) !== Number(params.base_id)) return false;
+                if (params.obra_id && Number(v.obra_id) !== Number(params.obra_id)) return false;
+                if (params.competencia && compDe(v) !== params.competencia) return false;
+                if (params.situacao === 'aprovada')
+                {
+                    if (Number(v.aprovada) !== 1) return false;
+                }
+                else if (params.situacao && v.situacao !== params.situacao) return false;
+                return true;
+            }).map(function(v)
+            {
+                let b = (db.bases || []).find(function(x) { return Number(x.id) === Number(v.base_id); }) || {};
+                let o = (db.obras || []).find(function(x) { return Number(x.id) === Number(v.obra_id); }) || {};
+                let t = (db.tipos_vistoria || []).find(function(x) { return Number(x.id) === Number(v.tipo_vistoria_id); }) || {};
+                return Object.assign({}, v, {
+                    competencia: compDe(v),
+                    base_codigo: b.codigo || '',
+                    base_nome: b.nome || '',
+                    base_logo_path: b.logo_path || b.logo_url || '',
+                    obra_nome: o.nome || '',
+                    tipo_nome: t.nome || ''
+                });
+            }).sort(function(a, b)
+            {
+                return String(b.competencia).localeCompare(String(a.competencia)) ||
+                    String(b.data_vistoria || '').localeCompare(String(a.data_vistoria || '')) ||
+                    (Number(b.id) - Number(a.id));
+            });
+
+            return {
+                tipo_alojamento_id: alojIds[0] || 0,
+                competencias: todasComps,
+                inspecoes: inspecoes
+            };
         }
-        return snaps.alojamento_dashboard || { kpis: {}, por_obra: [], por_grupo: [], competencias: [] };
+
+        let filtradas = allAloj.filter(function(v)
+        {
+            if (params.base_id && Number(v.base_id) !== Number(params.base_id)) return false;
+            if (params.obra_id && Number(v.obra_id) !== Number(params.obra_id)) return false;
+            if (params.competencia && compDe(v) !== params.competencia) return false;
+            return true;
+        }).sort(function(a, b)
+        {
+            return compDe(a).localeCompare(compDe(b)) || String(a.data_vistoria || '').localeCompare(String(b.data_vistoria || ''));
+        });
+
+        let somaNotas = 0, qtdNota = 0, totalNc = 0;
+        let avaliacoes = [];
+        let ncPorGrupo = {};
+        let detalhesNc = [];
+        let grupoFiltro = String(params.grupo || '').trim();
+
+        filtradas.forEach(function(v)
+        {
+            let o = (db.obras || []).find(function(x) { return Number(x.id) === Number(v.obra_id); }) || {};
+            let nota = (v.nota_ponderada !== null && v.nota_ponderada !== undefined) ? Number(v.nota_ponderada) : null;
+            if (nota !== null) { somaNotas += nota; qtdNota++; }
+            let nc = Number(v.itens_nao_conformes || 0) + Number(v.itens_reincidentes || 0);
+            totalNc += nc;
+            avaliacoes.push({
+                id: v.id,
+                data_vistoria: v.data_vistoria,
+                competencia: compDe(v),
+                obra_nome: o.nome || '',
+                frente_local: v.empresa_alojamento || v.frente_local || 'Alojamento',
+                nota_ponderada: nota,
+                nao_conformes: nc
+            });
+
+            Object.values(v.respostas || {}).forEach(function(r)
+            {
+                if (!r || (r.status !== 'nao_conforme' && r.status !== 'reincidente')) return;
+                let gNome = String(r.grupo_nome_snapshot || 'Sem Grupo').trim();
+                let gCod = String(r.grupo_codigo_snapshot || '').trim();
+                let label = gCod ? (gCod + ' · ' + gNome) : gNome;
+                ncPorGrupo[label] = (ncPorGrupo[label] || 0) + 1;
+                if (!grupoFiltro || grupoFiltro === label)
+                {
+                    detalhesNc.push({
+                        vistoria_id: v.id,
+                        data_vistoria: v.data_vistoria,
+                        obra_nome: o.nome || '',
+                        local: v.empresa_alojamento || v.frente_local || 'Alojamento',
+                        grupo: label,
+                        item_codigo: r.item_codigo_snapshot || '',
+                        item_descricao: r.item_descricao_snapshot || '',
+                        status: r.status,
+                        observacao: r.observacao || ''
+                    });
+                }
+            });
+        });
+
+        let gruposLista = (alojTipos[0] && Array.isArray(alojTipos[0].grupos))
+            ? alojTipos[0].grupos.map(function(g) { return { id: g.id, codigo: g.codigo, nome: g.nome }; })
+            : [];
+
+        return {
+            tipo_alojamento_id: alojIds[0] || 0,
+            kpis: {
+                total_inspecoes: filtradas.length,
+                media_nota: qtdNota > 0 ? Math.round((somaNotas / qtdNota) * 100) / 100 : null,
+                total_nao_conformes: totalNc,
+                grupos_com_nc: Object.keys(ncPorGrupo).length
+            },
+            competencias: todasComps,
+            grupos_lista: gruposLista,
+            avaliacoes: avaliacoes,
+            nc_por_grupo: ncPorGrupo,
+            detalhes_nc: detalhesNc.slice(0, 60)
+        };
     }
 
     static efetivo(db, method, p1, data, params)
@@ -563,9 +681,322 @@ class SstDemoStore
     static nrs(db, method, p1, params)
     {
         let snaps = db.snapshots || {};
-        if (p1 === 'geral')     return snaps.nrs_geral || {};
-        if (p1 === 'detalhado') return snaps.nrs_detalhado || {};
-        if (p1 === 'matriz')    return snaps.nrs_matriz || {};
+        let nrsTipos = (db.tipos_vistoria || []).filter(function(t)
+        {
+            return !/alojamento/i.test(String(t.codigo || '') + ' ' + String(t.nome || ''));
+        });
+        let nrsIds = nrsTipos.map(function(t) { return Number(t.id); });
+        let compDe = function(v) { return v.competencia || String(v.data_vistoria || '').substring(0, 7); };
+        let todasNrs = (db.vistorias || []).filter(function(v) { return nrsIds.includes(Number(v.tipo_vistoria_id)); });
+
+        if (!todasNrs.length && p1 !== 'matriz')
+        {
+            if (p1 === 'geral') return snaps.nrs_geral || {};
+            if (p1 === 'detalhado') return snaps.nrs_detalhado || {};
+        }
+
+        let refTipo = nrsTipos[0] || (db.tipos_vistoria || [])[0] || {};
+        let gruposRef = Array.isArray(refTipo.grupos) ? refTipo.grupos : [];
+
+        if (p1 === 'detalhado')
+        {
+            let ano = String(params.ano || '').trim();
+            let baseId = params.base_id ? Number(params.base_id) : 0;
+            let obraId = params.obra_id ? Number(params.obra_id) : 0;
+            let grupoAtivoId = Number(params.grupo_id || 0) || (gruposRef[0] ? Number(gruposRef[0].id) : 0);
+
+            let vists = todasNrs.filter(function(v)
+            {
+                let c = compDe(v);
+                if (ano && ano.toUpperCase() !== 'TODOS' && c.substring(0, 4) !== ano) return false;
+                if (baseId && Number(v.base_id) !== baseId) return false;
+                if (obraId && Number(v.obra_id) !== obraId) return false;
+                return true;
+            }).sort(function(a, b)
+            {
+                return compDe(a).localeCompare(compDe(b)) || String(a.data_vistoria || '').localeCompare(String(b.data_vistoria || ''));
+            });
+
+            let porMes = {};
+            vists.forEach(function(v)
+            {
+                let c = compDe(v);
+                if (!porMes[c]) porMes[c] = { competencia: c, soma: 0, qtd: 0 };
+                if (v.nota_ponderada !== null && v.nota_ponderada !== undefined)
+                {
+                    porMes[c].soma += Number(v.nota_ponderada);
+                    porMes[c].qtd++;
+                }
+            });
+            let chavesMes = Object.keys(porMes).sort();
+            let serieMensal = chavesMes.map(function(c)
+            {
+                let info = porMes[c];
+                return { competencia: c, nota_media: info.qtd > 0 ? Math.round((info.soma / info.qtd) * 100) / 100 : 0 };
+            });
+            let competencias = chavesMes.slice().reverse();
+            let mesAtivo = String(params.competencia || '').trim() || (chavesMes[chavesMes.length - 1] || '');
+
+            let gStatsMes = {};
+            let gEvol = {};
+            vists.forEach(function(v)
+            {
+                let c = compDe(v);
+                Object.values(v.respostas || {}).forEach(function(r)
+                {
+                    if (!r || !r.status) return;
+                    let gLabel = ((r.grupo_codigo_snapshot ? r.grupo_codigo_snapshot + '.' : '') + (r.grupo_nome_snapshot || 'Grupo')).trim();
+                    let peso = Number(r.peso_snapshot || 1);
+                    let obt = 0, apl = 0, isNc = false;
+                    if (r.status === 'conforme') { obt = peso; apl = peso; }
+                    else if (r.status === 'parcial') { obt = peso * 0.5; apl = peso; }
+                    else if (r.status === 'nao_conforme' || r.status === 'reincidente') { apl = peso; isNc = true; }
+
+                    if (!mesAtivo || c === mesAtivo)
+                    {
+                        if (!gStatsMes[gLabel]) gStatsMes[gLabel] = { obt: 0, apl: 0, nc: 0 };
+                        gStatsMes[gLabel].obt += obt;
+                        gStatsMes[gLabel].apl += apl;
+                        if (isNc) gStatsMes[gLabel].nc++;
+                    }
+                    if (grupoAtivoId && Number(r.grupo_id) === grupoAtivoId)
+                    {
+                        if (!gEvol[c]) gEvol[c] = { competencia: c, obt: 0, apl: 0, nc: 0 };
+                        gEvol[c].obt += obt;
+                        gEvol[c].apl += apl;
+                        if (isNc) gEvol[c].nc++;
+                    }
+                });
+            });
+
+            let notaPorGrupo = [];
+            let ocorrenciasPorGrupo = {};
+            Object.keys(gStatsMes).forEach(function(lbl)
+            {
+                let st = gStatsMes[lbl];
+                if (st.apl > 0) notaPorGrupo.push({ grupo: lbl, nota: Math.round((st.obt / st.apl) * 10000) / 100 });
+                if (st.nc > 0) ocorrenciasPorGrupo[lbl] = st.nc;
+            });
+            let evolucaoGrupo = Object.keys(gEvol).sort().map(function(c)
+            {
+                let st = gEvol[c];
+                return { competencia: c, nota: st.apl > 0 ? Math.round((st.obt / st.apl) * 10000) / 100 : 0, ocorrencias: st.nc };
+            });
+
+            let anosSet = new Set([String(new Date().getFullYear())]);
+            todasNrs.forEach(function(v) { let y = compDe(v).substring(0, 4); if (y) anosSet.add(y); });
+            let anos = Array.from(anosSet).sort().reverse();
+
+            return {
+                tipo_nrs_id: refTipo.id || 0,
+                anos: anos,
+                competencias: competencias,
+                mes_ativo: mesAtivo,
+                grupo_ativo_id: grupoAtivoId,
+                grupos: gruposRef.map(function(g) { return { id: g.id, codigo: g.codigo, nome: g.nome }; }),
+                serie_mensal: serieMensal,
+                nota_por_grupo: notaPorGrupo,
+                ocorrencias_por_grupo: ocorrenciasPorGrupo,
+                evolucao_grupo: evolucaoGrupo
+            };
+        }
+
+        if (p1 === 'geral')
+        {
+            let baseId = params.base_id ? Number(params.base_id) : 0;
+            let vists = todasNrs.filter(function(v) { return !baseId || Number(v.base_id) === baseId; });
+            let comps = Array.from(new Set(vists.map(compDe).filter(Boolean))).sort().reverse();
+            let compAtiva = String(params.competencia || '').trim() || (comps[0] || '');
+            let grupoAtivoId = Number(params.grupo_id || 0) || (gruposRef[0] ? Number(gruposRef[0].id) : 0);
+
+            let porObra = {};
+            let ncPorMes = {};
+            let vistsMes = [];
+            vists.forEach(function(v)
+            {
+                let c = compDe(v);
+                let ncV = Number(v.itens_nao_conformes || 0) + Number(v.itens_reincidentes || 0);
+                ncPorMes[c] = (ncPorMes[c] || 0) + ncV;
+                if (!compAtiva || c === compAtiva)
+                {
+                    vistsMes.push(v);
+                    let o = (db.obras || []).find(function(x) { return Number(x.id) === Number(v.obra_id); }) || {};
+                    let obNome = o.nome || 'Sem Obra';
+                    if (!porObra[obNome]) porObra[obNome] = { obra: obNome, soma_nota: 0, qtd: 0, nc: 0, resp: 0 };
+                    if (v.nota_ponderada !== null && v.nota_ponderada !== undefined)
+                    {
+                        porObra[obNome].soma_nota += Number(v.nota_ponderada);
+                        porObra[obNome].qtd++;
+                    }
+                    porObra[obNome].nc += ncV;
+                    porObra[obNome].resp += Math.max(0, Number(v.itens_respondidos || 0));
+                }
+            });
+
+            let obrasGraf = Object.values(porObra).map(function(st)
+            {
+                return {
+                    obra: st.obra,
+                    nota: st.qtd > 0 ? Math.round((st.soma_nota / st.qtd) * 100) / 100 : 0,
+                    taxa_risco: st.resp > 0 ? Math.round((st.nc / st.resp) * 1000) / 10 : 0
+                };
+            });
+
+            let gMap = {};
+            vistsMes.forEach(function(v)
+            {
+                Object.values(v.respostas || {}).forEach(function(r)
+                {
+                    if (!r) return;
+                    let lbl = ((r.grupo_codigo_snapshot ? r.grupo_codigo_snapshot + '.' : '') + (r.grupo_nome_snapshot || 'Grupo')).trim();
+                    if (!gMap[lbl]) gMap[lbl] = { obras: new Set(), obrasNc: new Set() };
+                    gMap[lbl].obras.add(v.obra_id);
+                    if (r.status === 'nao_conforme' || r.status === 'reincidente') gMap[lbl].obrasNc.add(v.obra_id);
+                });
+            });
+            let pctObrasNcGrupo = [];
+            Object.keys(gMap).forEach(function(lbl)
+            {
+                let tot = gMap[lbl].obras.size, nco = gMap[lbl].obrasNc.size;
+                if (tot > 0 && nco > 0) pctObrasNcGrupo.push({ grupo: lbl, percentual: Math.round((nco / tot) * 1000) / 10 });
+            });
+
+            let evMap = {};
+            vists.forEach(function(v)
+            {
+                let c = compDe(v);
+                Object.values(v.respostas || {}).forEach(function(r)
+                {
+                    if (!r || Number(r.grupo_id) !== grupoAtivoId) return;
+                    if (!evMap[c]) evMap[c] = { obras: new Set(), obrasNc: new Set() };
+                    evMap[c].obras.add(v.obra_id);
+                    if (r.status === 'nao_conforme' || r.status === 'reincidente') evMap[c].obrasNc.add(v.obra_id);
+                });
+            });
+            let evolucaoGrupo = Object.keys(evMap).sort().map(function(c)
+            {
+                let tot = evMap[c].obras.size, nco = evMap[c].obrasNc.size;
+                return { competencia: c, obras_inspecionadas: tot, pct_obras_nc: tot > 0 ? Math.round((nco / tot) * 1000) / 10 : 0 };
+            });
+
+            return {
+                competencias: comps,
+                competencia_ativa: compAtiva,
+                grupos: gruposRef.map(function(g) { return { id: g.id, codigo: g.codigo, nome: g.nome }; }),
+                grupo_ativo_id: grupoAtivoId,
+                obras: obrasGraf,
+                pct_obras_nc_grupo: pctObrasNcGrupo,
+                nc_mensal: Object.keys(ncPorMes).sort().map(function(c) { return { competencia: c, total_nc: ncPorMes[c] }; }),
+                evolucao_grupo: evolucaoGrupo
+            };
+        }
+
+        if (p1 === 'matriz')
+        {
+            let tipoId = Number(params.tipo_vistoria_id || 0) || Number(refTipo.id || 0);
+            let tipoObj = (db.tipos_vistoria || []).find(function(x) { return Number(x.id) === tipoId; }) || refTipo;
+            let obraId = params.obra_id ? Number(params.obra_id) : 0;
+            let compFiltro = String(params.competencia || '').trim();
+            let statusFiltro = String(params.status || '').trim();
+            let grupoIdFiltro = Number(params.grupo_id || 0);
+
+            let vistsTipo = (db.vistorias || []).filter(function(v) { return Number(v.tipo_vistoria_id) === tipoId; });
+            let todasComps = Array.from(new Set(vistsTipo.map(compDe).filter(Boolean))).sort().reverse();
+            let inspecoesRaw = vistsTipo.filter(function(v)
+            {
+                if (obraId && Number(v.obra_id) !== obraId) return false;
+                if (compFiltro && compDe(v) !== compFiltro) return false;
+                return true;
+            }).sort(function(a, b)
+            {
+                return compDe(b).localeCompare(compDe(a)) || String(b.data_vistoria || '').localeCompare(String(a.data_vistoria || '')) || (Number(b.id) - Number(a.id));
+            }).slice(0, 30);
+
+            let inspecoes = inspecoesRaw.map(function(v)
+            {
+                let o = (db.obras || []).find(function(x) { return Number(x.id) === Number(v.obra_id); }) || {};
+                let b = (db.bases || []).find(function(x) { return Number(x.id) === Number(v.base_id); }) || {};
+                return {
+                    id: v.id,
+                    data_vistoria: v.data_vistoria,
+                    competencia: compDe(v),
+                    nota_ponderada: v.nota_ponderada,
+                    auditor: v.auditor || '',
+                    situacao: v.situacao || 'em_andamento',
+                    obra_nome: o.nome || '',
+                    base_codigo: b.codigo || ''
+                };
+            });
+
+            let fotos = [];
+            inspecoesRaw.forEach(function(v)
+            {
+                let o = (db.obras || []).find(function(x) { return Number(x.id) === Number(v.obra_id); }) || {};
+                Object.values(v.respostas || {}).forEach(function(r)
+                {
+                    (r.fotos || []).forEach(function(f)
+                    {
+                        fotos.push(Object.assign({}, f, {
+                            item_codigo_snapshot: r.item_codigo_snapshot || '',
+                            item_descricao_snapshot: r.item_descricao_snapshot || '',
+                            data_vistoria: v.data_vistoria,
+                            obra_nome: o.nome || ''
+                        }));
+                    });
+                });
+            });
+
+            let fator = Number(tipoObj.peso_parcial_fator || 0.5);
+            let gruposArvore = (tipoObj.grupos || []).filter(function(g)
+            {
+                return !grupoIdFiltro || Number(g.id) === grupoIdFiltro;
+            }).map(function(g)
+            {
+                let notas = {};
+                inspecoesRaw.forEach(function(v)
+                {
+                    let obt = 0, apl = 0;
+                    (g.itens || []).forEach(function(it)
+                    {
+                        let r = v.respostas && v.respostas[it.id];
+                        if (!r) return;
+                        let p = Number(r.peso_snapshot || it.peso || 1);
+                        if (r.status === 'conforme') { obt += p; apl += p; }
+                        else if (r.status === 'parcial') { obt += p * fator; apl += p; }
+                        else if (r.status === 'nao_conforme' || r.status === 'reincidente') { apl += p; }
+                    });
+                    if (apl > 0) notas[v.id] = Math.round((obt / apl) * 1000) / 10;
+                });
+
+                let itens = (g.itens || []).map(function(it)
+                {
+                    let respsMap = {};
+                    inspecoesRaw.forEach(function(v)
+                    {
+                        let r = v.respostas && v.respostas[it.id];
+                        if (r) respsMap[v.id] = { status: r.status, observacao: r.observacao || '' };
+                    });
+                    if (statusFiltro)
+                    {
+                        let ok = Object.values(respsMap).some(function(c) { return c.status === statusFiltro; });
+                        if (!ok) return null;
+                    }
+                    return Object.assign({}, it, { respostas: respsMap });
+                }).filter(Boolean);
+
+                if (statusFiltro && !itens.length) return null;
+                return { id: g.id, codigo: g.codigo, nome: g.nome, notas: notas, itens: itens };
+            }).filter(Boolean);
+
+            return {
+                tipo_vistoria_id: tipoId,
+                competencias: todasComps,
+                inspecoes: inspecoes,
+                grupos: gruposArvore,
+                fotos: fotos
+            };
+        }
+
         return {};
     }
 
@@ -575,28 +1006,6 @@ class SstDemoStore
         {
             if (id) return db.bases.find(function(b) { return Number(b.id) === Number(id); });
             return db.bases.filter(function(b) { return params.ativo === undefined || params.ativo === '' || Number(b.ativo) === Number(params.ativo); });
-        }
-        if (method === 'POST' && p1 === 'aprovar')
-        {
-            let v = db.vistorias.find(function(x) { return Number(x.id) === Number(p2); });
-            if (!v) throw new Error('Auditoria não encontrada.');
-            if (Number(v.aprovada) === 1) throw new Error('Esta auditoria já foi aprovada e concluída.');
-            if (v.situacao !== 'concluida')
-            {
-                throw new Error('Conclua a auditoria (Situação: Concluída) antes de aprová-la.');
-            }
-            let abertos = Object.values(v.respostas || {}).filter(function(r)
-            {
-                return r && r.plano_acao && r.plano_acao.status !== 'Concluída';
-            }).length;
-            if (abertos > 0)
-            {
-                throw new Error('Não é possível aprovar esta auditoria: ainda há ' + abertos + ' plano(s) de ação em aberto. Conclua todos os planos de ação primeiro.');
-            }
-            v.aprovada = 1;
-            v.aprovada_em = new Date().toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' });
-            SstDemoStore.saveDb(db);
-            return { message: 'Auditoria aprovada e concluída com sucesso! Edição bloqueada.', data: enrich(v) };
         }
         if (method === 'POST')
         {
@@ -637,28 +1046,6 @@ class SstDemoStore
                 if (params.ativo !== undefined && params.ativo !== '' && Number(o.ativo) !== Number(params.ativo)) return false;
                 return true;
             }).map(enrich);
-        }
-        if (method === 'POST' && p1 === 'aprovar')
-        {
-            let v = db.vistorias.find(function(x) { return Number(x.id) === Number(p2); });
-            if (!v) throw new Error('Auditoria não encontrada.');
-            if (Number(v.aprovada) === 1) throw new Error('Esta auditoria já foi aprovada e concluída.');
-            if (v.situacao !== 'concluida')
-            {
-                throw new Error('Conclua a auditoria (Situação: Concluída) antes de aprová-la.');
-            }
-            let abertos = Object.values(v.respostas || {}).filter(function(r)
-            {
-                return r && r.plano_acao && r.plano_acao.status !== 'Concluída';
-            }).length;
-            if (abertos > 0)
-            {
-                throw new Error('Não é possível aprovar esta auditoria: ainda há ' + abertos + ' plano(s) de ação em aberto. Conclua todos os planos de ação primeiro.');
-            }
-            v.aprovada = 1;
-            v.aprovada_em = new Date().toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' });
-            SstDemoStore.saveDb(db);
-            return { message: 'Auditoria aprovada e concluída com sucesso! Edição bloqueada.', data: enrich(v) };
         }
         if (method === 'POST')
         {
@@ -785,28 +1172,6 @@ class SstDemoStore
             SstDemoStore.saveDb(db);
             return { message: 'Revisão ' + String(proxRev).padStart(2, '0') + ' criada!', data: rev };
         }
-        if (method === 'POST' && p1 === 'aprovar')
-        {
-            let v = db.vistorias.find(function(x) { return Number(x.id) === Number(p2); });
-            if (!v) throw new Error('Auditoria não encontrada.');
-            if (Number(v.aprovada) === 1) throw new Error('Esta auditoria já foi aprovada e concluída.');
-            if (v.situacao !== 'concluida')
-            {
-                throw new Error('Conclua a auditoria (Situação: Concluída) antes de aprová-la.');
-            }
-            let abertos = Object.values(v.respostas || {}).filter(function(r)
-            {
-                return r && r.plano_acao && r.plano_acao.status !== 'Concluída';
-            }).length;
-            if (abertos > 0)
-            {
-                throw new Error('Não é possível aprovar esta auditoria: ainda há ' + abertos + ' plano(s) de ação em aberto. Conclua todos os planos de ação primeiro.');
-            }
-            v.aprovada = 1;
-            v.aprovada_em = new Date().toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' });
-            SstDemoStore.saveDb(db);
-            return { message: 'Auditoria aprovada e concluída com sucesso! Edição bloqueada.', data: enrich(v) };
-        }
         if (method === 'POST')
         {
             let novo = {
@@ -923,6 +1288,7 @@ class SstDemoStore
                 }
             });
             return Object.assign({}, v, {
+                competencia: v.competencia || String(v.data_vistoria || '').substring(0, 7),
                 aprovada: Number(v.aprovada) === 1 ? 1 : 0,
                 aprovada_em: v.aprovada_em || null,
                 total_planos_acao: totalPa,
@@ -1005,6 +1371,8 @@ class SstDemoStore
                     if (Number(v.aprovada) !== 1) return false;
                 }
                 else if (params.situacao && v.situacao !== params.situacao) return false;
+                let vComp = v.competencia || String(v.data_vistoria || '').substring(0, 7);
+                if (params.competencia && vComp !== params.competencia) return false;
                 if (params.data_inicio && v.data_vistoria < params.data_inicio) return false;
                 if (params.data_fim && v.data_vistoria > params.data_fim) return false;
                 return true;
@@ -1133,13 +1501,17 @@ class SstDemoStore
             let ep = Number(data.efetivo_proprio || 0);
             let et = Number(data.efetivo_terceiro || 0);
             let totalTrab = (data.efetivo_proprio !== undefined || data.efetivo_terceiro !== undefined) ? (ep + et) : (data.qtd_trabalhadores || null);
+            let compInf = String(data.competencia || '').trim();
+            let compVal = /^\d{4}-(0[1-9]|1[0-2])$/.test(compInf)
+                ? compInf
+                : String(data.data_vistoria || '').substring(0, 7);
             let nova = {
                 id: db.seq.vistorias++,
                 tipo_vistoria_id: Number(data.tipo_vistoria_id),
                 base_id: Number(data.base_id),
                 obra_id: Number(data.obra_id),
                 data_vistoria: data.data_vistoria,
-                competencia: String(data.data_vistoria || '').substring(0, 7),
+                competencia: compVal,
                 auditor: data.auditor || '',
                 etapa_obra: data.etapa_obra || '',
                 turno: data.turno || '',
@@ -1170,11 +1542,16 @@ class SstDemoStore
                 let ep = data.efetivo_proprio !== undefined ? Number(data.efetivo_proprio || 0) : Number(v.efetivo_proprio || 0);
                 let et = data.efetivo_terceiro !== undefined ? Number(data.efetivo_terceiro || 0) : Number(v.efetivo_terceiro || 0);
                 let totalTrab = (data.efetivo_proprio !== undefined || data.efetivo_terceiro !== undefined) ? (ep + et) : (data.qtd_trabalhadores ?? v.qtd_trabalhadores);
+                let novaDataV = data.data_vistoria || v.data_vistoria;
+                let compInf = String(data.competencia || '').trim();
+                let compVal = /^\d{4}-(0[1-9]|1[0-2])$/.test(compInf)
+                    ? compInf
+                    : (v.competencia || String(novaDataV || '').substring(0, 7));
                 Object.assign(v, {
                     base_id: Number(data.base_id || v.base_id),
                     obra_id: Number(data.obra_id || v.obra_id),
-                    data_vistoria: data.data_vistoria || v.data_vistoria,
-                    competencia: String(data.data_vistoria || v.data_vistoria).substring(0, 7),
+                    data_vistoria: novaDataV,
+                    competencia: compVal,
                     auditor: data.auditor ?? v.auditor,
                     etapa_obra: data.etapa_obra ?? v.etapa_obra,
                     turno: data.turno ?? v.turno,
@@ -1605,6 +1982,7 @@ class SstDemoStore
                 let pa = Object.assign({}, r.plano_acao, {
                     vistoria_id: v.id,
                     data_vistoria: v.data_vistoria,
+                    vistoria_competencia: v.competencia || String(v.data_vistoria || '').substring(0, 7),
                     auditor: v.auditor || '',
                     vistoria_nota: v.nota_ponderada !== undefined ? v.nota_ponderada : null,
                     vistoria_situacao: v.situacao || 'em_andamento',
@@ -1635,6 +2013,7 @@ class SstDemoStore
                 }
                 if (params.base_id && Number(pa.base_id) !== Number(params.base_id)) return;
                 if (params.obra_id && Number(pa.obra_id) !== Number(params.obra_id)) return;
+                if (params.competencia && pa.vistoria_competencia !== params.competencia) return;
                 if (params.status && pa.status !== params.status) return;
                 if (params.atrasados === '1' && (pa.status === 'Concluída' || !pa.prazo || pa.prazo >= hoje)) return;
                 lista.push(pa);
@@ -1646,9 +2025,10 @@ class SstDemoStore
 
     static dashboard(db, params)
     {
+        let compDe = function(v) { return v.competencia || String(v.data_vistoria || '').substring(0, 7); };
         let vistorias = db.vistorias.filter(function(v)
         {
-            if (params.competencia && v.competencia !== params.competencia) return false;
+            if (params.competencia && compDe(v) !== params.competencia) return false;
             if (params.base_id && Number(v.base_id) !== Number(params.base_id)) return false;
             if (params.tipo_vistoria_id && Number(v.tipo_vistoria_id) !== Number(params.tipo_vistoria_id)) return false;
             return true;
@@ -1748,7 +2128,7 @@ class SstDemoStore
         });
 
         let planosAbertos = 0;
-        db.vistorias.forEach(function(v)
+        vistorias.forEach(function(v)
         {
             Object.values(v.respostas || {}).forEach(function(r)
             {
@@ -1757,7 +2137,7 @@ class SstDemoStore
         });
 
         let sortDesc = function(arr) { return arr.sort(function(a, b) { return b.total_reprovados - a.total_reprovados; }); };
-        let comps = Array.from(new Set(db.vistorias.map(function(v) { return v.competencia; }).filter(Boolean))).sort().reverse();
+        let comps = Array.from(new Set(db.vistorias.map(compDe).filter(Boolean))).sort().reverse();
 
         return {
             kpis: {

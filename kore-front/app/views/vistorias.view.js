@@ -31,6 +31,7 @@ class VistoriasView extends View
                 { value: 'concluida', text: 'Concluídas' },
                 { value: 'aprovada', text: 'Aprovadas e Concluídas' }
             ], false, 'form-select-sm w-auto') +
+            r.nativeSelect('vf-competencia', '', [{ value: '', text: 'Competências' }], false, 'form-select-sm w-auto') +
             UI.input('date', 'vf-data-inicio', false, '', '', false, 'form-control-sm w-auto') +
             UI.input('date', 'vf-data-fim', false, '', '', false, 'form-control-sm w-auto') +
             UI.button('btn-vf-filtrar', UI.icon('bi-search'), 'btn-outline-primary btn-sm', { title: 'Aplicar filtros' }) +
@@ -52,6 +53,7 @@ class VistoriasView extends View
                 UI.table(
                     UI.thead(UI.tr(
                         UI.th('Data') +
+                        UI.th('Competência') +
                         UI.th('Tipo de Auditoria') +
                         UI.th('Base / Obra') +
                         UI.th('Auditor') +
@@ -85,7 +87,7 @@ class VistoriasView extends View
             self.carregarVistorias();
         });
 
-        jQuery(document).on('change.vistoriasView', '#vf-tipo, #vf-obra, #vf-situacao', function()
+        jQuery(document).on('change.vistoriasView', '#vf-tipo, #vf-obra, #vf-situacao, #vf-competencia', function()
         {
             self.carregarVistorias();
         });
@@ -97,7 +99,7 @@ class VistoriasView extends View
 
         jQuery(document).on('click.vistoriasView', '#btn-vf-limpar', function()
         {
-            jQuery('#vf-tipo, #vf-base, #vf-obra, #vf-situacao, #vf-data-inicio, #vf-data-fim').val('');
+            jQuery('#vf-tipo, #vf-base, #vf-obra, #vf-situacao, #vf-competencia, #vf-data-inicio, #vf-data-fim').val('');
             self.popularSelectObras('');
             self.carregarVistorias();
         });
@@ -200,10 +202,34 @@ class VistoriasView extends View
         });
 
         this.popularSelectObras('');
-        await this.carregarVistorias();
+        await this.carregarVistorias(true);
     }
 
-    async carregarVistorias()
+    atualizarFiltroCompetencias(lista)
+    {
+        let atual = jQuery('#vf-competencia').val() || '';
+        let setComps = {};
+        (lista || []).forEach(function(v)
+        {
+            let c = v.competencia || String(v.data_vistoria || '').substring(0, 7);
+            if (c)
+            {
+                setComps[c] = true;
+            }
+        });
+        let comps = Object.keys(setComps).sort().reverse();
+        let $c = jQuery('#vf-competencia').empty().append(jQuery('<option>', { value: '', text: 'Competências' }));
+        comps.forEach(function(c)
+        {
+            $c.append(jQuery('<option>', { value: c, text: SstApi.formatCompetencia(c) }));
+        });
+        if (atual && setComps[atual])
+        {
+            $c.val(atual);
+        }
+    }
+
+    async carregarVistorias(atualizarComps = false)
     {
         let r = UI.getRenderer();
         let params = {
@@ -211,11 +237,16 @@ class VistoriasView extends View
             base_id: jQuery('#vf-base').val() || '',
             obra_id: jQuery('#vf-obra').val() || '',
             situacao: jQuery('#vf-situacao').val() || '',
+            competencia: jQuery('#vf-competencia').val() || '',
             data_inicio: jQuery('#vf-data-inicio').val() || '',
             data_fim: jQuery('#vf-data-fim').val() || ''
         };
 
         let lista = await SstApi.get('vistorias', params) || [];
+        if (atualizarComps)
+        {
+            this.atualizarFiltroCompetencias(lista);
+        }
 
         if (this.dtVistorias)
         {
@@ -303,8 +334,10 @@ class VistoriasView extends View
                 );
             }
 
+            let comp = v.competencia || String(v.data_vistoria || '').substring(0, 7);
             return UI.tr(
-                UI.td(SstApi.formatDate(v.data_vistoria)) +
+                UI.td(SstApi.formatDate(v.data_vistoria), '', { 'data-order': v.data_vistoria || '' }) +
+                UI.td(r.statusBadge(SstApi.formatCompetencia(comp), 'info'), '', { 'data-order': comp || '' }) +
                 UI.td(UI.strong(SstApi.esc(v.tipo_nome || '—'))) +
                 UI.td(r.statusBadge(SstApi.esc(v.base_codigo || '—'), 'navy', 'me-1') + SstApi.esc(v.obra_nome || '—')) +
                 UI.td(SstApi.esc(v.auditor || '—')) +

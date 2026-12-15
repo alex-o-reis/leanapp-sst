@@ -22,7 +22,7 @@ class Dashboard extends Controller
 
         if ($competencia !== '')
         {
-            $where[] = 'v.competencia = ?';
+            $where[] = "COALESCE(NULLIF(v.competencia, ''), substr(v.data_vistoria, 1, 7)) = ?";
             $params[] = $competencia;
         }
         if ($baseId !== null && $baseId !== '')
@@ -140,7 +140,7 @@ class Dashboard extends Controller
             ];
         }
 
-        // Planos de ação abertos (respeitando filtro de base quando informado)
+        // Planos de ação abertos (respeitando filtro de base, competência e tipo quando informados)
         $paSql = "SELECT COUNT(*) AS total FROM planos_acao pa INNER JOIN vistorias v ON v.id = pa.vistoria_id WHERE pa.status != 'Concluída'";
         $paParams = [];
         if ($baseId !== null && $baseId !== '')
@@ -148,10 +148,24 @@ class Dashboard extends Controller
             $paSql .= ' AND v.base_id = ?';
             $paParams[] = (int) $baseId;
         }
+        if ($competencia !== '')
+        {
+            $paSql .= " AND COALESCE(NULLIF(v.competencia, ''), substr(v.data_vistoria, 1, 7)) = ?";
+            $paParams[] = $competencia;
+        }
+        if ($tipoId !== null && $tipoId !== '')
+        {
+            $paSql .= ' AND v.tipo_vistoria_id = ?';
+            $paParams[] = (int) $tipoId;
+        }
         $planosAbertos = (int) (Model::query($paSql, $paParams)->fetch(PDO::FETCH_ASSOC)['total'] ?? 0);
 
         // Competências disponíveis para o filtro
-        $compRows = Model::query("SELECT DISTINCT competencia FROM vistorias ORDER BY competencia DESC")->fetchAll(PDO::FETCH_ASSOC);
+        $compRows = Model::query(
+            "SELECT DISTINCT COALESCE(NULLIF(competencia, ''), substr(data_vistoria, 1, 7)) AS competencia
+             FROM vistorias
+             ORDER BY competencia DESC"
+        )->fetchAll(PDO::FETCH_ASSOC);
         $competencias = array_values(array_filter(array_map(function ($r)
         {
             return $r['competencia'];
@@ -163,7 +177,7 @@ class Dashboard extends Controller
         $repParams = [];
         if ($competencia !== '')
         {
-            $repWhere[] = 'v.competencia = ?';
+            $repWhere[] = "COALESCE(NULLIF(v.competencia, ''), substr(v.data_vistoria, 1, 7)) = ?";
             $repParams[] = $competencia;
         }
         if ($baseId !== null && $baseId !== '')

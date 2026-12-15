@@ -18,8 +18,9 @@ class Nrs extends Controller
     public function get_detalhado()
     {
         date_default_timezone_set('America/Sao_Paulo');
-        $tipo = $this->resolverTipoNrs();
-        $tipoId = $tipo ? (int) $tipo['id'] : 0;
+        $tipoIds = $this->resolverTiposNrsIds();
+        $tipoId = $tipoIds[0] ?? 0;
+        $compExpr = "COALESCE(NULLIF(v.competencia, ''), substr(v.data_vistoria, 1, 7))";
 
         $ano = trim((string) ($this->request->get('ano') ?? ''));
         $baseId = $this->request->get('base_id');
@@ -28,14 +29,15 @@ class Nrs extends Controller
 
         $where = [];
         $params = [];
-        if ($tipoId > 0)
+        if (!empty($tipoIds))
         {
-            $where[] = 'v.tipo_vistoria_id = ?';
-            $params[] = $tipoId;
+            $phTipos = implode(',', array_fill(0, count($tipoIds), '?'));
+            $where[] = "v.tipo_vistoria_id IN ({$phTipos})";
+            $params = array_merge($params, $tipoIds);
         }
         if ($ano !== '' && strtoupper($ano) !== 'TODOS')
         {
-            $where[] = 'substr(v.data_vistoria, 1, 4) = ?';
+            $where[] = "substr({$compExpr}, 1, 4) = ?";
             $params[] = $ano;
         }
         if ($baseId !== null && $baseId !== '')
@@ -49,7 +51,7 @@ class Nrs extends Controller
             $params[] = (int) $obraId;
         }
 
-        $sql = "SELECT v.*, b.codigo AS base_codigo, o.nome AS obra_nome
+        $sql = "SELECT v.*, {$compExpr} AS competencia, b.codigo AS base_codigo, o.nome AS obra_nome
                 FROM vistorias v
                 LEFT JOIN bases b ON b.id = v.base_id
                 LEFT JOIN obras o ON o.id = v.obra_id";
@@ -57,9 +59,9 @@ class Nrs extends Controller
         {
             $sql .= ' WHERE ' . implode(' AND ', $where);
         }
-        $sql .= ' ORDER BY v.data_vistoria ASC, v.id ASC';
+        $sql .= ' ORDER BY competencia ASC, v.data_vistoria ASC, v.id ASC';
 
-        $vistorias = $tipoId > 0 ? Model::query($sql, $params)->fetchAll(PDO::FETCH_ASSOC) : [];
+        $vistorias = !empty($tipoIds) ? Model::query($sql, $params)->fetchAll(PDO::FETCH_ASSOC) : [];
 
         // 1. Série mensal: NOTA DE SEGURANÇA
         $porMes = [];
@@ -82,6 +84,7 @@ class Nrs extends Controller
             $ultimoMes = $comp;
         }
 
+        ksort($porMes);
         $serieMensal = [];
         foreach ($porMes as $comp => $info)
         {
@@ -89,8 +92,10 @@ class Nrs extends Controller
                 'competencia' => $comp,
                 'nota_media' => $info['qtd'] > 0 ? round($info['soma'] / $info['qtd'], 2) : 0
             ];
+            $ultimoMes = $comp;
         }
 
+        $competenciasDisp = array_values(array_reverse(array_keys($porMes)));
         $mesAtivo = trim((string) ($this->request->get('competencia') ?? '')) ?: $ultimoMes;
 
         // Grupos do checklist oficial
@@ -112,7 +117,7 @@ class Nrs extends Controller
         {
             $ph = implode(',', array_fill(0, count($vistoriaIds), '?'));
             $respostas = Model::query(
-                "SELECT vr.*, v.competencia
+                "SELECT vr.*, {$compExpr} AS competencia
                  FROM vistoria_respostas vr
                  INNER JOIN vistorias v ON v.id = vr.vistoria_id
                  WHERE vr.vistoria_id IN ({$ph})",
@@ -206,15 +211,22 @@ class Nrs extends Controller
 
         arsort($ocorrenciasPorGrupo);
 
-        $anosRows = $tipoId > 0
-            ? Model::query("SELECT DISTINCT substr(data_vistoria, 1, 4) AS ano FROM vistorias WHERE tipo_vistoria_id = ? ORDER BY ano DESC", [$tipoId])->fetchAll(PDO::FETCH_COLUMN)
-            : [];
-        $anos = array_values(array_unique(array_merge([date('Y')], $anosRows ?: [])));
+        $anosRows = [];
+        if (!empty($tipoIds))
+        {
+            $phTipos = implode(',', array_fill(0, count($tipoIds), '?'));
+            $anosRows = Model::query(
+                "SELECT DISTINCT substr({$compExpr}, 1, 4) AS ano FROM vistorias v WHERE v.tipo_vistoria_id IN ({$phTipos}) ORDER BY ano DESC",
+                $tipoIds
+            )->fetchAll(PDO::FETCH_COLUMN);
+        }
+        $anos = array_values(array_unique(array_filter(array_merge([date('Y')], $anosRows ?: []))));
         rsort($anos);
 
         return $this->json([
             'tipo_nrs_id' => $tipoId,
             'anos' => $anos,
+            'competencias' => $competenciasDisp,
             'mes_ativo' => $mesAtivo,
             'grupo_ativo_id' => $grupoAtivoId,
             'grupos' => $grupos,
@@ -230,8 +242,9 @@ class Nrs extends Controller
      */
     public function get_geral()
     {
-        $tipo = $this->resolverTipoNrs();
-        $tipoId = $tipo ? (int) $tipo['id'] : 0;
+        $tipoIds = $this->resolverTiposNrsIds();
+        $tipoId = $tipoIds[0] ?? 0;
+        $compExpr = "COALESCE(NULLIF(v.competencia, ''), substr(v.data_vistoria, 1, 7))";
 
         $baseId = $this->request->get('base_id');
         $competencia = trim((string) ($this->request->get('competencia') ?? ''));
@@ -239,10 +252,11 @@ class Nrs extends Controller
 
         $whereBase = [];
         $paramsBase = [];
-        if ($tipoId > 0)
+        if (!empty($tipoIds))
         {
-            $whereBase[] = 'v.tipo_vistoria_id = ?';
-            $paramsBase[] = $tipoId;
+            $phTipos = implode(',', array_fill(0, count($tipoIds), '?'));
+            $whereBase[] = "v.tipo_vistoria_id IN ({$phTipos})";
+            $paramsBase = array_merge($paramsBase, $tipoIds);
         }
         if ($baseId !== null && $baseId !== '')
         {
@@ -250,14 +264,14 @@ class Nrs extends Controller
             $paramsBase[] = (int) $baseId;
         }
 
-        $sqlAll = "SELECT v.*, o.nome AS obra_nome, b.codigo AS base_codigo
+        $sqlAll = "SELECT v.*, {$compExpr} AS competencia, o.nome AS obra_nome, b.codigo AS base_codigo
                    FROM vistorias v
                    LEFT JOIN obras o ON o.id = v.obra_id
                    LEFT JOIN bases b ON b.id = v.base_id" .
                    (!empty($whereBase) ? ' WHERE ' . implode(' AND ', $whereBase) : '') .
-                   ' ORDER BY v.data_vistoria ASC, v.id ASC';
+                   ' ORDER BY competencia ASC, v.data_vistoria ASC, v.id ASC';
 
-        $todasVistorias = $tipoId > 0 ? Model::query($sqlAll, $paramsBase)->fetchAll(PDO::FETCH_ASSOC) : [];
+        $todasVistorias = !empty($tipoIds) ? Model::query($sqlAll, $paramsBase)->fetchAll(PDO::FETCH_ASSOC) : [];
 
         $comps = [];
         foreach ($todasVistorias as $v)
@@ -370,7 +384,7 @@ class Nrs extends Controller
         {
             $phAll = implode(',', array_fill(0, count($vistIdsTodas), '?'));
             $rowsEv = Model::query(
-                "SELECT v.competencia, v.obra_id, vr.status
+                "SELECT {$compExpr} AS competencia, v.obra_id, vr.status
                  FROM vistoria_respostas vr
                  INNER JOIN vistorias v ON v.id = vr.vistoria_id
                  WHERE vr.vistoria_id IN ({$phAll}) AND vr.grupo_id = ?",
@@ -434,9 +448,10 @@ class Nrs extends Controller
         $tipoId = (int) ($this->request->get('tipo_vistoria_id') ?? 0);
         if ($tipoId <= 0)
         {
-            $tipo = $this->resolverTipoNrs();
-            $tipoId = $tipo ? (int) $tipo['id'] : 0;
+            $tipoIds = $this->resolverTiposNrsIds();
+            $tipoId = $tipoIds[0] ?? 0;
         }
+        $compExpr = "COALESCE(NULLIF(v.competencia, ''), substr(v.data_vistoria, 1, 7))";
 
         $obraId = $this->request->get('obra_id');
         $competencia = trim((string) ($this->request->get('competencia') ?? ''));
@@ -458,18 +473,18 @@ class Nrs extends Controller
         }
         if ($competencia !== '')
         {
-            $where[] = 'v.competencia = ?';
+            $where[] = "{$compExpr} = ?";
             $params[] = $competencia;
         }
 
         $inspecoes = Model::query(
-            "SELECT v.id, v.data_vistoria, v.competencia, v.nota_ponderada, v.auditor, v.situacao,
+            "SELECT v.id, v.data_vistoria, {$compExpr} AS competencia, v.nota_ponderada, v.auditor, v.situacao,
                     o.nome AS obra_nome, b.codigo AS base_codigo
              FROM vistorias v
              LEFT JOIN obras o ON o.id = v.obra_id
              LEFT JOIN bases b ON b.id = v.base_id
              WHERE " . implode(' AND ', $where) . "
-             ORDER BY v.data_vistoria DESC, v.id DESC
+             ORDER BY competencia DESC, v.data_vistoria DESC, v.id DESC
              LIMIT 30",
             $params
         )->fetchAll(PDO::FETCH_ASSOC);
@@ -605,7 +620,7 @@ class Nrs extends Controller
         }
 
         $todasComps = Model::query(
-            "SELECT DISTINCT competencia FROM vistorias WHERE tipo_vistoria_id = ? AND competencia != '' ORDER BY competencia DESC",
+            "SELECT DISTINCT {$compExpr} AS comp FROM vistorias v WHERE v.tipo_vistoria_id = ? AND {$compExpr} != '' ORDER BY comp DESC",
             [$tipoId]
         )->fetchAll(PDO::FETCH_COLUMN);
 
@@ -618,16 +633,19 @@ class Nrs extends Controller
         ]);
     }
 
-    private function resolverTipoNrs(): ?array
+    private function resolverTiposNrsIds(): array
     {
-        $row = Model::query(
-            "SELECT id, codigo, nome FROM tipos_vistoria WHERE codigo = 'avaliacao_criterio' OR nome LIKE '%critério%' ORDER BY id ASC LIMIT 1"
-        )->fetch(PDO::FETCH_ASSOC);
+        $rows = Model::query(
+            "SELECT id FROM tipos_vistoria
+             WHERE LOWER(COALESCE(codigo, '')) NOT LIKE '%alojamento%'
+               AND LOWER(COALESCE(nome, '')) NOT LIKE '%alojamento%'
+             ORDER BY CASE WHEN codigo = 'auditoria_padrao' THEN 0 WHEN codigo = 'avaliacao_criterio' THEN 1 ELSE 2 END, id ASC"
+        )->fetchAll(PDO::FETCH_COLUMN);
 
-        if (!$row)
+        if (empty($rows))
         {
-            $row = Model::query("SELECT id, codigo, nome FROM tipos_vistoria ORDER BY id ASC LIMIT 1")->fetch(PDO::FETCH_ASSOC);
+            $rows = Model::query("SELECT id FROM tipos_vistoria ORDER BY id ASC")->fetchAll(PDO::FETCH_COLUMN);
         }
-        return $row ?: null;
+        return array_values(array_filter(array_map('intval', $rows ?: [])));
     }
 }

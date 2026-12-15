@@ -21,7 +21,9 @@ class Planosacao extends Controller
         if ($id)
         {
             $row = Model::query(
-                "SELECT pa.*, v.data_vistoria, v.base_id, v.obra_id, v.auditor,
+                "SELECT pa.*, v.data_vistoria,
+                        COALESCE(NULLIF(v.competencia, ''), substr(v.data_vistoria, 1, 7)) AS vistoria_competencia,
+                        v.base_id, v.obra_id, v.auditor,
                         v.nota_ponderada AS vistoria_nota, v.situacao AS vistoria_situacao,
                         COALESCE(v.aprovada, 0) AS vistoria_aprovada,
                         v.qtd_trabalhadores, v.efetivo_proprio, v.efetivo_terceiro,
@@ -101,8 +103,16 @@ class Planosacao extends Controller
             $params[] = $hoje;
         }
 
+        $competencia = trim((string) ($this->request->get('competencia') ?? ''));
+        if ($competencia !== '')
+        {
+            $where[] = "COALESCE(NULLIF(v.competencia, ''), substr(v.data_vistoria, 1, 7)) = ?";
+            $params[] = $competencia;
+        }
+
         $sql = "SELECT pa.*,
                     v.data_vistoria,
+                    COALESCE(NULLIF(v.competencia, ''), substr(v.data_vistoria, 1, 7)) AS vistoria_competencia,
                     v.base_id,
                     v.obra_id,
                     v.auditor,

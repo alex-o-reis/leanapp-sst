@@ -202,6 +202,31 @@ class SstApi
     }
 
     /**
+     * Formata uma competência (YYYY-MM) para exibição brasileira (MM/YYYY).
+     */
+    static formatCompetencia(comp)
+    {
+        if (!comp)
+        {
+            return '—';
+        }
+        let m = String(comp).trim().match(/^(\d{4})-(\d{2})$/);
+        if (!m)
+        {
+            return String(comp);
+        }
+        return m[2] + '/' + m[1];
+    }
+
+    /**
+     * Retorna o mês de competência atual (YYYY-MM) no fuso America/Sao_Paulo.
+     */
+    static currentCompetencia()
+    {
+        return SstApi.todayIso().substring(0, 7);
+    }
+
+    /**
      * Retorna a data atual no fuso America/Sao_Paulo no formato YYYY-MM-DD.
      */
     static todayIso()

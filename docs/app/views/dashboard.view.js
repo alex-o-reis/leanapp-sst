@@ -148,7 +148,7 @@ class DashboardView extends View
             $comp.append(jQuery('<option>', { value: '', text: 'Competências' }));
             data.competencias.forEach(function(c)
             {
-                $comp.append(jQuery('<option>', { value: c, text: c }));
+                $comp.append(jQuery('<option>', { value: c, text: SstApi.formatCompetencia(c) }));
             });
         }
 

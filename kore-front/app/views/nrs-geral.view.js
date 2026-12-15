@@ -178,7 +178,7 @@ class NrsGeralView extends View
         let btns = comps.map(function(c)
         {
             let ativo = c === self.compAtiva;
-            return UI.button('', c, (ativo ? 'btn-primary' : 'btn-outline-secondary') + ' btn-sm btn-nrs-ger-comp', { 'data-comp': c });
+            return UI.button('', SstApi.formatCompetencia(c), (ativo ? 'btn-primary' : 'btn-outline-secondary') + ' btn-sm btn-nrs-ger-comp', { 'data-comp': c });
         }).join('');
         jQuery('#nrs-ger-comps').html(UI.span('small fw-semibold text-muted me-1', 'Competência:') + btns);
     }
@@ -391,7 +391,7 @@ class NrsGeralView extends View
             base: baseObj,
             baseCodigo: baseObj ? baseObj.codigo : 'LEANAPP',
             metaItems: [
-                { label: 'Competência', value: data.competencia_ativa || '—' },
+                { label: 'Competência', value: SstApi.formatCompetencia(data.competencia_ativa) },
                 { label: 'Obras no Período', value: String((data.obras || []).length) }
             ]
         });

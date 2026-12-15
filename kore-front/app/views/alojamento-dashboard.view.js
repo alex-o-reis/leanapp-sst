@@ -174,7 +174,7 @@ class AlojamentoDashboardView extends View
                 $comp.append(jQuery('<option>', { value: '', text: 'Competências' }));
                 (data.competencias || []).forEach(function(c)
                 {
-                    $comp.append(jQuery('<option>', { value: c, text: c }));
+                    $comp.append(jQuery('<option>', { value: c, text: SstApi.formatCompetencia(c) }));
                 });
 
                 let $grp = jQuery('#aloj-f-grupo').empty();
@@ -406,6 +406,7 @@ class AlojamentoDashboardView extends View
             base: baseObj,
             baseCodigo: baseObj ? baseObj.codigo : 'LEANAPP',
             metaItems: [
+                { label: 'Competência', value: jQuery('#aloj-f-comp').val() ? SstApi.formatCompetencia(jQuery('#aloj-f-comp').val()) : 'Todas' },
                 { label: 'Inspeções', value: String((data.kpis && data.kpis.total_inspecoes) || 0) },
                 { label: 'Média Geral', value: SstApi.formatNota(data.kpis && data.kpis.media_nota) },
                 { label: 'Não Conformidades', value: String((data.kpis && data.kpis.total_nao_conformes) || 0) }

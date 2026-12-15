@@ -143,10 +143,20 @@ class NrsInspecoesView extends View
             this.obrasTodas = obras || [];
 
             let $tipo = jQuery('#nrs-m-tipo').empty();
+            let selPadraoId = '';
+            let isOrientativa = String(this.cfg.hash || '').includes('orientativa');
             this.tipos.forEach(function(t)
             {
                 $tipo.append(jQuery('<option>', { value: t.id, text: t.nome }));
+                if (!selPadraoId && isOrientativa && /orientativ/i.test(String(t.nome || '')))
+                {
+                    selPadraoId = String(t.id);
+                }
             });
+            if (selPadraoId)
+            {
+                $tipo.val(selPadraoId);
+            }
 
             let $obra = jQuery('#nrs-m-obra').empty().append(jQuery('<option>', { value: '', text: 'Obras / Contratos' }));
             this.obrasTodas.forEach(function(o)
@@ -177,11 +187,17 @@ class NrsInspecoesView extends View
 
             if (atualizarCombos)
             {
+                let compSel = jQuery('#nrs-m-comp').val() || '';
+                let comps = data.competencias || [];
                 let $c = jQuery('#nrs-m-comp').empty().append(jQuery('<option>', { value: '', text: 'Competências' }));
-                (data.competencias || []).forEach(function(c)
+                comps.forEach(function(c)
                 {
-                    $c.append(jQuery('<option>', { value: c, text: c }));
+                    $c.append(jQuery('<option>', { value: c, text: SstApi.formatCompetencia(c) }));
                 });
+                if (compSel && comps.includes(compSel))
+                {
+                    $c.val(compSel);
+                }
 
                 let $g = jQuery('#nrs-m-grupo').empty().append(jQuery('<option>', { value: '', text: 'Grupo NR (Todos)' }));
                 (data.grupos || []).forEach(function(g)
@@ -242,7 +258,7 @@ class NrsInspecoesView extends View
         let headCols = inspecoes.map(function(ins)
         {
             return UI.th(
-                UI.div('small fw-bold', ins.competencia || '') +
+                UI.div('small fw-bold', ins.competencia ? SstApi.formatCompetencia(ins.competencia) : '') +
                 UI.div('small text-muted', SstApi.formatDate(ins.data_vistoria)) +
                 UI.div('small text-primary', SstApi.esc(ins.obra_nome || '')),
                 'text-center text-nowrap'
@@ -351,7 +367,7 @@ class NrsInspecoesView extends View
             baseCodigo: baseObj ? baseObj.codigo : 'LEANAPP',
             metaItems: [
                 { label: 'Checklist', value: jQuery('#nrs-m-tipo option:selected').text() || '—' },
-                { label: 'Competência', value: jQuery('#nrs-m-comp').val() || 'Todas' },
+                { label: 'Competência', value: jQuery('#nrs-m-comp').val() ? SstApi.formatCompetencia(jQuery('#nrs-m-comp').val()) : 'Todas' },
                 { label: 'Inspeções', value: String((this.dadosMatriz && this.dadosMatriz.inspecoes) ? this.dadosMatriz.inspecoes.length : 0) }
             ]
         });

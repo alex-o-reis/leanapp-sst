@@ -36,6 +36,7 @@ class NrsDetalhadoView extends View
                 UI.div('d-flex align-items-center flex-wrap gap-1', '', { id: 'nrs-det-anos' }) +
                 UI.div(
                     'd-flex align-items-center flex-wrap gap-2',
+                    r.nativeSelect('nrs-det-comp', '', [{ value: '', text: 'Competência (Último mês)' }], false, 'form-select-sm w-auto') +
                     r.nativeSelect('nrs-det-base', '', [{ value: '', text: 'Bases' }], false, 'form-select-sm w-auto') +
                     r.nativeSelect('nrs-det-obra', '', [{ value: '', text: 'Obras / Contratos' }], false, 'form-select-sm w-auto')
                 )
@@ -88,7 +89,7 @@ class NrsDetalhadoView extends View
     {
         let self = this;
 
-        jQuery(document).off('change.nrsDet').on('change.nrsDet', '#nrs-det-base, #nrs-det-obra, #nrs-det-grupo', function()
+        jQuery(document).off('change.nrsDet').on('change.nrsDet', '#nrs-det-comp, #nrs-det-base, #nrs-det-obra, #nrs-det-grupo', function()
         {
             if (this.id === 'nrs-det-base')
             {
@@ -100,7 +101,8 @@ class NrsDetalhadoView extends View
         jQuery(document).off('click.nrsDet').on('click.nrsDet', '.btn-nrs-det-ano', function()
         {
             self.anoSelecionado = jQuery(this).attr('data-ano') || 'TODOS';
-            self.carregarDashboard(false);
+            jQuery('#nrs-det-comp').val('');
+            self.carregarDashboard(true);
         });
 
         jQuery(document).on('click.nrsDet', '#btn-nrs-det-print', function()
@@ -153,12 +155,27 @@ class NrsDetalhadoView extends View
         {
             let data = await SstApi.get('nrs/detalhado', {
                 ano: this.anoSelecionado,
+                competencia: jQuery('#nrs-det-comp').val() || '',
                 base_id: jQuery('#nrs-det-base').val() || '',
                 obra_id: jQuery('#nrs-det-obra').val() || '',
                 grupo_id: jQuery('#nrs-det-grupo').val() || ''
             });
 
             this.renderAnos(data.anos || ['2026']);
+
+            let compsLista = Array.isArray(data.competencias) && data.competencias.length
+                ? data.competencias
+                : (data.serie_mensal || []).map(function(s) { return s.competencia; }).filter(Boolean).reverse();
+            let compSelAtual = jQuery('#nrs-det-comp').val() || '';
+            let $comp = jQuery('#nrs-det-comp').empty().append(jQuery('<option>', { value: '', text: 'Competência (Último mês)' }));
+            compsLista.forEach(function(c)
+            {
+                $comp.append(jQuery('<option>', { value: c, text: SstApi.formatCompetencia(c) }));
+            });
+            if (compSelAtual && compsLista.includes(compSelAtual))
+            {
+                $comp.val(compSelAtual);
+            }
 
             if (atualizarCombos && Array.isArray(data.grupos))
             {
@@ -378,7 +395,7 @@ class NrsDetalhadoView extends View
             baseCodigo: baseObj ? baseObj.codigo : 'LEANAPP',
             metaItems: [
                 { label: 'Ano', value: String(this.anoSelecionado) },
-                { label: 'Último Mês', value: data.mes_ativo || '—' },
+                { label: 'Competência Ativa', value: SstApi.formatCompetencia(data.mes_ativo) },
                 { label: 'Grupo Foco', value: jQuery('#nrs-det-grupo option:selected').text() || '—' }
             ]
         });

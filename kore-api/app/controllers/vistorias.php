@@ -72,6 +72,13 @@ class Vistorias extends Controller
             $params[] = $dataFim;
         }
 
+        $competencia = trim((string) ($this->request->get('competencia') ?? ''));
+        if ($competencia !== '')
+        {
+            $where[] = "COALESCE(NULLIF(v.competencia, ''), substr(v.data_vistoria, 1, 7)) = ?";
+            $params[] = $competencia;
+        }
+
         $busca = trim((string) $this->request->get('busca'));
         if ($busca !== '')
         {
@@ -84,6 +91,7 @@ class Vistorias extends Controller
         }
 
         $sql = "SELECT v.*,
+                    COALESCE(NULLIF(v.competencia, ''), substr(v.data_vistoria, 1, 7)) AS competencia,
                     t.nome AS tipo_nome,
                     t.codigo AS tipo_codigo,
                     b.codigo AS base_codigo,
@@ -127,7 +135,10 @@ class Vistorias extends Controller
             return $this->error('Informe Tipo de Vistoria, Base, Obra e Data da vistoria.', 422);
         }
 
-        $competencia = substr($dataVistoria, 0, 7);
+        $compRaw = trim((string) ($data['competencia'] ?? ''));
+        $competencia = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $compRaw)
+            ? $compRaw
+            : substr($dataVistoria, 0, 7);
         $situacaoRaw = $data['situacao'] ?? 'em_andamento';
         $situacao = in_array($situacaoRaw, ['em_andamento', 'concluida'], true)
             ? $situacaoRaw
@@ -205,7 +216,10 @@ class Vistorias extends Controller
         $baseId = isset($data['base_id']) ? (int) $data['base_id'] : (int) $existing['base_id'];
         $obraId = isset($data['obra_id']) ? (int) $data['obra_id'] : (int) $existing['obra_id'];
         $dataVistoria = trim((string) ($data['data_vistoria'] ?? $existing['data_vistoria']));
-        $competencia = substr($dataVistoria, 0, 7);
+        $compRaw = trim((string) ($data['competencia'] ?? ($existing['competencia'] ?? '')));
+        $competencia = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $compRaw)
+            ? $compRaw
+            : substr($dataVistoria, 0, 7);
         $situacao = in_array(($data['situacao'] ?? $existing['situacao']), ['em_andamento', 'concluida'], true)
             ? ($data['situacao'] ?? $existing['situacao'])
             : $existing['situacao'];
@@ -700,6 +714,7 @@ class Vistorias extends Controller
     {
         $vistoria = Model::query(
             "SELECT v.*,
+                    COALESCE(NULLIF(v.competencia, ''), substr(v.data_vistoria, 1, 7)) AS competencia,
                     t.nome AS tipo_nome,
                     t.codigo AS tipo_codigo,
                     t.permite_nr28,

@@ -38,6 +38,7 @@ class PlanosAcaoView extends View
         let toolbarLeft =
             r.nativeSelect('pa-filtro-base', '', [{ value: '', text: 'Bases' }], false, 'form-select-sm w-auto') +
             r.nativeSelect('pa-filtro-obra', '', [{ value: '', text: 'Obras' }], false, 'form-select-sm w-auto') +
+            r.nativeSelect('pa-filtro-comp', '', [{ value: '', text: 'Competências' }], false, 'form-select-sm w-auto') +
             r.nativeSelect('pa-filtro-status', '', [
                 { value: '', text: 'Status' },
                 { value: 'Aberta', text: 'Aberta' },
@@ -359,7 +360,7 @@ class PlanosAcaoView extends View
 
         jQuery(document).on(
             'change.paView',
-            '#pa-filtro-base, #pa-filtro-obra, #pa-filtro-status, #pa-filtro-atrasados',
+            '#pa-filtro-base, #pa-filtro-obra, #pa-filtro-comp, #pa-filtro-status, #pa-filtro-atrasados',
             function()
             {
                 self.carregarPlanos();
@@ -1039,19 +1040,48 @@ class PlanosAcaoView extends View
                 .catch(function() {});
         }
 
-        await this.carregarPlanos();
+        await this.carregarPlanos(true);
     }
 
-    async carregarPlanos()
+    atualizarFiltroCompetencias(lista)
+    {
+        let atual = jQuery('#pa-filtro-comp').val() || '';
+        let setComps = {};
+        (lista || []).forEach(function(p)
+        {
+            let c = p.vistoria_competencia || String(p.data_vistoria || '').substring(0, 7);
+            if (c)
+            {
+                setComps[c] = true;
+            }
+        });
+        let comps = Object.keys(setComps).sort().reverse();
+        let $c = jQuery('#pa-filtro-comp').empty().append(jQuery('<option>', { value: '', text: 'Competências' }));
+        comps.forEach(function(c)
+        {
+            $c.append(jQuery('<option>', { value: c, text: SstApi.formatCompetencia(c) }));
+        });
+        if (atual && setComps[atual])
+        {
+            $c.val(atual);
+        }
+    }
+
+    async carregarPlanos(atualizarComps = false)
     {
         let params = {
             base_id: jQuery('#pa-filtro-base').val() || '',
             obra_id: jQuery('#pa-filtro-obra').val() || '',
+            competencia: jQuery('#pa-filtro-comp').val() || '',
             status: jQuery('#pa-filtro-status').val() || '',
             atrasados: jQuery('#pa-filtro-atrasados').val() || ''
         };
 
         this.planos = await SstApi.get('planosacao', params) || [];
+        if (atualizarComps)
+        {
+            this.atualizarFiltroCompetencias(this.planos);
+        }
         this.renderTabelaPlanos();
     }
 
@@ -1069,6 +1099,7 @@ class PlanosAcaoView extends View
                 mapa[vid] = {
                     vistoria_id: vid,
                     data_vistoria: p.data_vistoria || '',
+                    vistoria_competencia: p.vistoria_competencia || String(p.data_vistoria || '').substring(0, 7),
                     tipo_nome: p.tipo_nome || 'Auditoria SST',
                     base_id: p.base_id || null,
                     base_codigo: p.base_codigo || '',
@@ -1240,7 +1271,12 @@ class PlanosAcaoView extends View
                     UI.td(
                         UI.strong('Auditoria #' + v.vistoria_id + ' · ' + SstApi.esc(v.tipo_nome)) +
                         UI.br() +
-                        UI.small(SstApi.formatDate(v.data_vistoria) + (v.auditor ? ' · Auditor: ' + SstApi.esc(v.auditor) : ''), 'text-muted')
+                        UI.small(
+                            SstApi.formatDate(v.data_vistoria) +
+                            (v.vistoria_competencia ? (' · Comp.: ' + SstApi.formatCompetencia(v.vistoria_competencia)) : '') +
+                            (v.auditor ? ' · Auditor: ' + SstApi.esc(v.auditor) : ''),
+                            'text-muted'
+                        )
                     ) +
                     UI.td(UI.strong(SstApi.esc(v.obra_nome)) + UI.br() + UI.small(SstApi.esc(v.base_codigo), 'text-muted')) +
                     UI.td(notaBadge + sitBadge) +
@@ -1278,6 +1314,7 @@ class PlanosAcaoView extends View
                     UI.span('ms-2 text-muted small',
                         SstApi.esc((vSel.base_codigo ? vSel.base_codigo + ' · ' : '') + vSel.obra_nome) +
                         ' · ' + SstApi.formatDate(vSel.data_vistoria) +
+                        (vSel.vistoria_competencia ? (' · Comp.: ' + SstApi.formatCompetencia(vSel.vistoria_competencia)) : '') +
                         (vSel.auditor ? (' · Auditor: ' + SstApi.esc(vSel.auditor)) : '')
                     )
                 );
