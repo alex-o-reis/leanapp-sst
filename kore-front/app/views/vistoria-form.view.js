@@ -257,10 +257,10 @@ class VistoriaFormView extends View
             self.atualizarItemNoDom(itemId);
         });
 
-        // Salvar cabeçalho / vistoria
+        // Salvar cabeçalho / vistoria e retornar à lista de auditorias
         jQuery(document).on('click.vForm', '#btn-salvar-vistoria', async function()
         {
-            await self.salvarCabecalho(false);
+            await self.salvarCabecalho(true);
         });
 
         jQuery(document).on('click.vForm', '#btn-salvar-concluir', async function()

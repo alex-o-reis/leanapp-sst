@@ -119,8 +119,13 @@ class SstDemoStore
                     let parsed = JSON.parse(raw);
                     if (parsed && Array.isArray(parsed.tipos_vistoria) && parsed.tipos_vistoria.length >= 2 && Array.isArray(parsed.efetivo_lista) && parsed.efetivo_lista.length > 0)
                     {
-                        let padraoTipo = parsed.tipos_vistoria.find(function(x) { return x.codigo === 'auditoria_padrao'; });
-                        if (padraoTipo && Array.isArray(padraoTipo.grupos) && padraoTipo.grupos.length && !padraoTipo.grupos[0].peso_grupo)
+                        let precisaPesos = parsed.tipos_vistoria.some(function(tp)
+                        {
+                            return tp.codigo !== 'alojamento_padrao' &&
+                                Array.isArray(tp.grupos) &&
+                                tp.grupos.some(function(gr) { return !gr.peso_grupo; });
+                        });
+                        if (precisaPesos)
                         {
                             try
                             {
@@ -131,15 +136,20 @@ class SstDemoStore
                                 {
                                     if (sc && sc.title && Number(sc.peso_grupo) > 0) mapaPesos[normNome(sc.title)] = Number(sc.peso_grupo);
                                 });
+                                let mudouAlgo = false;
                                 parsed.tipos_vistoria.forEach(function(tp)
                                 {
                                     if (tp.codigo === 'alojamento_padrao') return;
                                     (tp.grupos || []).forEach(function(gr)
                                     {
-                                        if (!gr.peso_grupo && mapaPesos[normNome(gr.nome)]) gr.peso_grupo = mapaPesos[normNome(gr.nome)];
+                                        if (!gr.peso_grupo && mapaPesos[normNome(gr.nome)])
+                                        {
+                                            gr.peso_grupo = mapaPesos[normNome(gr.nome)];
+                                            mudouAlgo = true;
+                                        }
                                     });
                                 });
-                                SstDemoStore.saveDb(parsed);
+                                if (mudouAlgo) SstDemoStore.saveDb(parsed);
                             }
                             catch (err) {}
                         }
