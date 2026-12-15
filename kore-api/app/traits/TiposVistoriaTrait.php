@@ -17,4 +17,8 @@ trait TiposVistoriaTrait
     public $CREATED_AT;
     public $UPDATED_AT;
     public $EH_PADRAO = 0;
+    public $APROVADO = 0;
+    public $APROVADO_EM;
+    public $ORIGEM_TIPO_ID;
+    public $VERSAO_REVISAO = 0;
 }

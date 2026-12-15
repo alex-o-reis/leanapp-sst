@@ -588,6 +588,89 @@ class TiposVistoriaView extends View
             jQuery('#tipo-lista-container').removeClass('d-none');
             self.carregarTipos();
         });
+
+        jQuery(document).on('click.tiposView', '.btn-aprovar-tipo', function()
+        {
+            let id = Number(jQuery(this).data('id'));
+            let nome = String(jQuery(this).data('nome') || '');
+            self.aprovarModelo(id, nome, false);
+        });
+
+        jQuery(document).on('click.tiposView', '#btn-aprovar-no-editor', async function()
+        {
+            if (!self.editandoTipo || !self.editandoTipo.id)
+            {
+                return;
+            }
+            self.sincronizarEstadoDoDom();
+            await SstApi.put('tiposvistoria/' + self.editandoTipo.id, self.editandoTipo);
+            self.aprovarModelo(Number(self.editandoTipo.id), self.editandoTipo.nome || '', true);
+        });
+
+        jQuery(document).on('click.tiposView', '.btn-revisar-tipo', function()
+        {
+            let id = Number(jQuery(this).data('id'));
+            let nome = String(jQuery(this).data('nome') || '');
+            self.revisarModelo(id, nome);
+        });
+
+        jQuery(document).on('click.tiposView', '#btn-revisar-no-editor', function()
+        {
+            if (self.editandoTipo && self.editandoTipo.id)
+            {
+                self.revisarModelo(Number(self.editandoTipo.id), self.editandoTipo.nome || '');
+            }
+        });
+
+        jQuery(document).on('click.tiposView', '#btn-duplicar-no-editor', function()
+        {
+            if (!self.editandoTipo || !self.editandoTipo.id)
+            {
+                return;
+            }
+            jQuery('#dup-origem-id').val(self.editandoTipo.id);
+            jQuery('#dup-tipo-nome').val((self.editandoTipo.nome || 'Auditoria') + ' — Minha Cópia');
+            UI.showModal('modal-duplicar-tipo');
+        });
+    }
+
+    aprovarModelo(id, nome, voltarParaLista = false)
+    {
+        let self = this;
+        SstApi.confirm(
+            'Aprovar Auditoria',
+            'Deseja aprovar "' + nome + '"? Após aprovada, ela não poderá mais ser editada nem excluída diretamente — somente revisada.',
+            async function()
+            {
+                await SstApi.post('tiposvistoria/aprovar/' + id, {});
+                SstApi.toast('Auditoria aprovada! Agora somente revisões poderão ser criadas.');
+                if (voltarParaLista)
+                {
+                    jQuery('#tipo-editor-container').addClass('d-none').empty();
+                    jQuery('#tipo-lista-container').removeClass('d-none');
+                }
+                self.carregarTipos();
+            }
+        );
+    }
+
+    revisarModelo(id, nome)
+    {
+        let self = this;
+        SstApi.confirm(
+            'Criar Revisão de Auditoria',
+            'Gerar uma nova revisão editável a partir de "' + nome + '"?',
+            async function()
+            {
+                let res = await SstApi.post('tiposvistoria/revisar/' + id, {});
+                SstApi.toast('Revisão criada! Edite, aprove ou exclua quando desejar.');
+                await self.carregarTipos();
+                if (res && res.data)
+                {
+                    self.abrirEditor(res.data);
+                }
+            }
+        );
     }
 
     async carregarTipos()
@@ -604,25 +687,51 @@ class TiposVistoriaView extends View
         let rowsHtml = this.tipos.map(function(t)
         {
             let ehPadrao = Number(t.eh_padrao) === 1;
-            let badgePadrao = ehPadrao ? r.statusBadge('Padrão', 'primary', 'ms-2') : '';
+            let ehAprovado = Number(t.aprovado) === 1;
+            let revNum = Number(t.versao_revisao || 0);
+            let podeEditar = !ehPadrao && !ehAprovado;
+            let podeExcluir = !ehPadrao && (!ehAprovado || revNum > 0);
+
+            let badgesNome =
+                (ehPadrao ? r.statusBadge('Padrão', 'primary', 'ms-2') : '') +
+                (revNum > 0 ? r.statusBadge('Rev. ' + String(revNum).padStart(2, '0'), 'info', 'ms-1') : '');
+
             let recursos =
                 (Number(t.permite_plano_acao) === 1 ? r.statusBadge('Plano de Ação', 'info', 'me-1') : '') +
                 (Number(t.permite_nr28) === 1 ? r.statusBadge('NR-28', 'warning') : '');
 
-            let status = Number(t.ativo) === 1
-                ? r.statusBadge('Ativo', 'success')
-                : r.statusBadge('Inativo', 'secondary');
+            let status = Number(t.ativo) !== 1
+                ? r.statusBadge('Inativo', 'secondary')
+                : (ehPadrao
+                    ? r.statusBadge('Padrão Fixo', 'primary')
+                    : (ehAprovado
+                        ? r.statusBadge('Aprovada', 'success')
+                        : r.statusBadge('Em Edição', 'warning')));
+
+            let btnEditarOuVer = podeEditar
+                ? UI.button('', UI.icon('bi-pencil'), 'btn-outline-primary btn-sm btn-editar-tipo', { 'data-id': t.id, title: 'Editar grupos e itens' })
+                : UI.button('', UI.icon('bi-eye'), 'btn-outline-secondary btn-sm btn-editar-tipo', { 'data-id': t.id, title: 'Visualizar checklist (somente leitura)' });
+
+            let btnAprovar = podeEditar
+                ? UI.button('', UI.icon('bi-check-circle', 'me-1') + 'Aprovar', 'btn-outline-success btn-sm btn-aprovar-tipo', { 'data-id': t.id, 'data-nome': t.nome, title: 'Aprovar auditoria (bloqueia edição e exclusão direta)' })
+                : '';
+
+            let btnRevisar = (!ehPadrao && ehAprovado)
+                ? UI.button('', UI.icon('bi-arrow-repeat', 'me-1') + 'Revisar', 'btn-outline-warning btn-sm btn-revisar-tipo', { 'data-id': t.id, 'data-nome': t.nome, title: 'Criar nova revisão editável desta auditoria' })
+                : '';
 
             let btnDuplicar = ehPadrao
                 ? UI.button('', UI.icon('bi-copy', 'me-1') + 'Duplicar', 'btn-outline-primary btn-sm btn-duplicar-tipo', { 'data-id': t.id, 'data-nome': t.nome, title: 'Duplicar modelo padrão para criar sua auditoria' })
                 : UI.button('', UI.icon('bi-copy'), 'btn-outline-secondary btn-sm btn-duplicar-tipo', { 'data-id': t.id, 'data-nome': t.nome, title: 'Duplicar modelo' });
 
-            let btnExcluir = ehPadrao
-                ? ''
-                : UI.button('', UI.icon('bi-trash'), 'btn-outline-danger btn-sm btn-excluir-tipo', { 'data-id': t.id, 'data-nome': t.nome, title: 'Excluir' });
+            let btnExcluir = podeExcluir
+                ? UI.button('', UI.icon('bi-trash'), 'btn-outline-danger btn-sm btn-excluir-tipo', { 'data-id': t.id, 'data-nome': t.nome, title: revNum > 0 ? 'Excluir revisão' : 'Excluir rascunho' })
+                : '';
 
             let acoes = r.tableActions(
-                UI.button('', UI.icon('bi-pencil'), 'btn-outline-primary btn-sm btn-editar-tipo', { 'data-id': t.id, title: 'Editar grupos e itens' }) +
+                btnEditarOuVer +
+                btnAprovar +
+                btnRevisar +
                 btnDuplicar +
                 UI.button('', UI.icon('bi-file-earmark-excel'), 'btn-outline-success btn-sm btn-exportar-excel', { 'data-id': t.id, title: 'Exportar Excel (.xlsx)' }) +
                 UI.button('', UI.icon('bi-filetype-json'), 'btn-outline-secondary btn-sm btn-exportar-tipo', { 'data-id': t.id, title: 'Exportar JSON' }) +
@@ -630,7 +739,7 @@ class TiposVistoriaView extends View
             );
 
             return UI.tr(
-                UI.td(UI.strong(SstApi.esc(t.nome)) + badgePadrao + UI.br() + UI.small(SstApi.esc(t.descricao || ''), 'text-muted')) +
+                UI.td(UI.strong(SstApi.esc(t.nome)) + badgesNome + UI.br() + UI.small(SstApi.esc(t.descricao || ''), 'text-muted')) +
                 UI.td(r.statusBadge(String(t.total_grupos || 0), 'navy')) +
                 UI.td(r.statusBadge(String(t.total_itens || 0), 'primary')) +
                 UI.td(recursos || '—') +
@@ -655,16 +764,43 @@ class TiposVistoriaView extends View
         this.editandoTipo = JSON.parse(JSON.stringify(tipo));
         jQuery('#tipo-lista-container').addClass('d-none');
 
-        let avisoPadrao = Number(tipo.eh_padrao) === 1
-            ? UI.div('alert alert-info py-2 px-3 small mb-3',
-                UI.icon('bi-shield-check', 'me-1') +
-                'Este é um Modelo Padrão de referência. Para criar uma vistoria personalizada mantendo este padrão intacto, utilize o botão Duplicar na tela anterior.'
-            )
-            : '';
+        let ehPadrao = Number(tipo.eh_padrao) === 1;
+        let ehAprovado = Number(tipo.aprovado) === 1;
+        this.somenteLeituraEditor = ehPadrao || ehAprovado;
+
+        let avisoLeitura = '';
+        if (ehPadrao)
+        {
+            avisoLeitura = UI.div('alert alert-info py-2 px-3 small mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2',
+                UI.span('', UI.icon('bi-lock-fill', 'me-1') + 'Auditoria Padrão (somente leitura) — não pode ser editada nem excluída. Duplique para criar sua própria vistoria.') +
+                UI.button('btn-duplicar-no-editor', UI.icon('bi-copy', 'me-1') + 'Duplicar Modelo', 'btn-primary btn-sm')
+            );
+        }
+        else if (ehAprovado)
+        {
+            avisoLeitura = UI.div('alert alert-success py-2 px-3 small mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2',
+                UI.span('', UI.icon('bi-shield-check', 'me-1') + 'Auditoria Aprovada (somente leitura) — bloqueada para edição direta. Crie uma Revisão para fazer ajustes.') +
+                UI.button('btn-revisar-no-editor', UI.icon('bi-arrow-repeat', 'me-1') + 'Criar Revisão', 'btn-warning btn-sm')
+            );
+        }
+
+        let tituloCard = ehPadrao
+            ? 'Visualizar Auditoria Padrão'
+            : (ehAprovado ? 'Visualizar Auditoria Aprovada' : (tipo.id ? 'Editar Tipo de Auditoria' : 'Novo Tipo de Auditoria'));
+
+        let acoesTopo = UI.button('btn-voltar-lista-tipos', UI.icon('bi-arrow-left', 'me-1') + 'Voltar', 'btn-outline-secondary btn-sm');
+        if (!this.somenteLeituraEditor)
+        {
+            acoesTopo += UI.button('btn-salvar-tipo-completo', UI.icon('bi-check-lg', 'me-1') + 'Salvar Alterações', 'btn-primary btn-sm');
+            if (tipo.id)
+            {
+                acoesTopo += UI.button('btn-aprovar-no-editor', UI.icon('bi-check-circle', 'me-1') + 'Aprovar Auditoria', 'btn-success btn-sm');
+            }
+        }
 
         let dadosGerais = r.card(
-            UI.icon('bi-sliders', 'me-2') + (tipo.id ? 'Editar Tipo de Auditoria' : 'Novo Tipo de Auditoria'),
-            avisoPadrao +
+            UI.icon('bi-sliders', 'me-2') + tituloCard,
+            avisoLeitura +
             UI.hidden('ed-tipo-codigo', tipo.codigo || '') +
             UI.row(
                 UI.col(8, UI.input('text', 'ed-tipo-nome', true, 'Nome do Tipo de Auditoria', tipo.nome || '')) +
@@ -681,8 +817,7 @@ class TiposVistoriaView extends View
             ),
             '',
             'mb-4',
-            UI.button('btn-voltar-lista-tipos', UI.icon('bi-arrow-left', 'me-1') + 'Voltar', 'btn-outline-secondary btn-sm') +
-            UI.button('btn-salvar-tipo-completo', UI.icon('bi-check-lg', 'me-1') + 'Salvar Tipo de Auditoria', 'btn-primary btn-sm')
+            acoesTopo
         );
 
         let moveBar = UI.div(
@@ -706,25 +841,34 @@ class TiposVistoriaView extends View
             { id: 'ed-move-bar' }
         );
 
+        let footerGrupos = this.somenteLeituraEditor
+            ? ''
+            : UI.button('btn-add-grupo', UI.icon('bi-plus-circle', 'me-1') + 'Adicionar Grupo / Seção', 'btn-outline-primary btn-sm');
+
         let gruposCard = r.card(
             UI.icon('bi-list-nested', 'me-2') + 'Grupos e Itens do Checklist',
             moveBar + UI.div('', '', { id: 'ed-grupos-list' }),
-            UI.button('btn-add-grupo', UI.icon('bi-plus-circle', 'me-1') + 'Adicionar Grupo / Seção', 'btn-outline-primary btn-sm'),
+            footerGrupos,
             'mb-4'
         );
 
         jQuery('#tipo-editor-container').removeClass('d-none').html(dadosGerais + gruposCard);
         this.renderGruposEditor();
+        if (this.somenteLeituraEditor)
+        {
+            jQuery('#tipo-editor-container input, #tipo-editor-container select, #tipo-editor-container textarea').prop('disabled', true);
+        }
     }
 
     renderGruposEditor()
     {
         let r = UI.getRenderer();
         let grupos = this.editandoTipo.grupos || [];
+        let ro = !!this.somenteLeituraEditor;
 
         if (!grupos.length)
         {
-            jQuery('#ed-grupos-list').html(r.emptyState('bi-folder-plus', 'Nenhum grupo cadastrado', 'Clique em "Adicionar Grupo / Seção" abaixo.'));
+            jQuery('#ed-grupos-list').html(r.emptyState('bi-folder-plus', 'Nenhum grupo cadastrado', ro ? '' : 'Clique em "Adicionar Grupo / Seção" abaixo.'));
             return;
         }
 
@@ -736,12 +880,18 @@ class TiposVistoriaView extends View
             let itensHtml = (g.itens || []).map(function(it, iIdx)
             {
                 let seqCod = gCod + '-' + String(iIdx + 1).padStart(2, '0');
-                return UI.row(
-                    UI.col(2, UI.div('d-flex align-items-center gap-1',
+                let controlesEsq = ro
+                    ? UI.element('input', {
+                        type: 'text',
+                        value: seqCod,
+                        readonly: 'readonly',
+                        class: 'form-control form-control-sm ed-item-codigo font-monospace fw-semibold'
+                    })
+                    : (
                         UI.element('input', {
                             type: 'checkbox',
                             class: 'form-check-input mt-0 ed-item-check',
-                            title: 'Selecionar item para mover em lote entre grupos'
+                            title: 'Selecionar item para mover ou excluir em lote'
                         }) +
                         UI.element('span', {
                             class: 'ed-drag-handle text-muted px-1',
@@ -756,17 +906,22 @@ class TiposVistoriaView extends View
                             class: 'form-control form-control-sm ed-item-codigo font-monospace fw-semibold',
                             title: 'Clique para selecionar ou arraste pela alça · Código sequencial travado'
                         })
-                    )) +
+                    );
+
+                let acoesItem = ro ? '' : UI.div('d-flex gap-1',
+                    UI.button('', UI.icon('bi-arrow-left-right'), 'btn-outline-primary btn-sm flex-fill btn-mover-item', { title: 'Mover item para outro grupo' }) +
+                    UI.button('', UI.icon('bi-x-lg'), 'btn-outline-danger btn-sm flex-fill btn-rem-item', { 'data-gidx': gIdx, 'data-iidx': iIdx, title: 'Remover item' })
+                );
+
+                return UI.row(
+                    UI.col(2, UI.div('d-flex align-items-center gap-1', controlesEsq)) +
                     UI.col(6, UI.input('text', '', false, '', it.descricao || '', false, 'form-control-sm ed-item-desc', null, null, null, null)) +
                     UI.col(2, r.nativeSelect('', '', [
                         { value: '1', text: 'Peso 1', selected: Number(it.peso) !== 2 },
                         { value: '2', text: 'Peso 2', selected: Number(it.peso) === 2 }
                     ], false, 'form-select-sm ed-item-peso')) +
                     UI.col(1, UI.input('text', '', false, '', it.norma_referencia || '', false, 'form-control-sm ed-item-norma')) +
-                    UI.col(1, UI.div('d-flex gap-1',
-                        UI.button('', UI.icon('bi-arrow-left-right'), 'btn-outline-primary btn-sm flex-fill btn-mover-item', { title: 'Mover item para outro grupo' }) +
-                        UI.button('', UI.icon('bi-x-lg'), 'btn-outline-danger btn-sm flex-fill btn-rem-item', { 'data-gidx': gIdx, 'data-iidx': iIdx, title: 'Remover item' })
-                    )),
+                    UI.col(1, acoesItem),
                     'g-2 align-items-center mb-2 ed-item-row',
                     { 'data-item-id': it.id || '' }
                 );
@@ -775,24 +930,27 @@ class TiposVistoriaView extends View
             let headerCols = UI.row(
                 UI.col(2, UI.input('text', '', false, '', gCod, false, 'form-control-sm fw-bold ed-grupo-codigo')) +
                 UI.col(8, UI.input('text', '', false, '', g.nome || '', false, 'form-control-sm fw-bold ed-grupo-nome')) +
-                UI.col(2,
+                UI.col(2, ro ? '' : (
                     UI.button('', UI.icon('bi-plus-lg', 'me-1') + 'Item', 'btn-outline-primary btn-sm me-1 btn-add-item', { 'data-gidx': gIdx }) +
-                    UI.button('', UI.icon('bi-trash'), 'btn-outline-danger btn-sm btn-rem-grupo', { 'data-gidx': gIdx, title: 'Remover grupo' }),
-                    'text-end'
-                ),
+                    UI.button('', UI.icon('bi-trash'), 'btn-outline-danger btn-sm btn-rem-grupo', { 'data-gidx': gIdx, title: 'Remover grupo' })
+                ), 'text-end'),
                 'g-2 align-items-center w-100'
             );
 
-            let cabItens = UI.row(
-                UI.col(2, UI.div('d-flex align-items-center gap-2',
+            let cabCol1 = ro
+                ? UI.small('Ordem / Código', 'text-muted fw-semibold')
+                : UI.div('d-flex align-items-center gap-2',
                     UI.element('input', {
                         type: 'checkbox',
                         class: 'form-check-input mt-0 ed-grupo-check-all',
                         title: 'Marcar ou desmarcar todos os itens deste grupo'
                     }) +
                     UI.small('Marcar todos / Código', 'text-muted fw-semibold')
-                )) +
-                UI.col(6, UI.small('Descrição do Critério (arraste pela alça para organizar)', 'text-muted fw-semibold')) +
+                );
+
+            let cabItens = UI.row(
+                UI.col(2, cabCol1) +
+                UI.col(6, UI.small(ro ? 'Descrição do Critério' : 'Descrição do Critério (arraste pela alça para organizar)', 'text-muted fw-semibold')) +
                 UI.col(2, UI.small('Peso', 'text-muted fw-semibold')) +
                 UI.col(1, UI.small('Norma', 'text-muted fw-semibold')) +
                 UI.col(1, ''),
@@ -810,6 +968,10 @@ class TiposVistoriaView extends View
         jQuery('#ed-grupos-list').html(html);
         this.reordenarCodigosSequenciais();
         this.atualizarBarraMovimentacao();
+        if (ro)
+        {
+            jQuery('#ed-grupos-list input, #ed-grupos-list select').prop('disabled', true);
+        }
     }
 
     popularOpcoesGrupos(selector, excluirIdx = null)

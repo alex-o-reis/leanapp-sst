@@ -105,6 +105,14 @@ class Tiposvistoria extends Controller
         {
             return $this->error('Tipo de vistoria não encontrado.', 404);
         }
+        if ((int) ($existing['eh_padrao'] ?? 0) === 1)
+        {
+            return $this->error('Auditorias padrão não podem ser editadas. Duplique para criar sua própria vistoria.', 409);
+        }
+        if ((int) ($existing['aprovado'] ?? 0) === 1)
+        {
+            return $this->error('Auditoria já aprovada não pode ser editada. Crie uma Revisão para alterá-la.', 409);
+        }
 
         $data = $this->request->input();
         $nome = trim((string) ($data['nome'] ?? $existing['nome']));
@@ -144,7 +152,7 @@ class Tiposvistoria extends Controller
         }
 
         $tipoId = (int) $id;
-        $existing = Model::query("SELECT id, eh_padrao FROM tipos_vistoria WHERE id = ? LIMIT 1", [$tipoId])->fetch(PDO::FETCH_ASSOC);
+        $existing = Model::query("SELECT id, eh_padrao, aprovado, versao_revisao FROM tipos_vistoria WHERE id = ? LIMIT 1", [$tipoId])->fetch(PDO::FETCH_ASSOC);
         if (!$existing)
         {
             return $this->error('Tipo de vistoria não encontrado.', 404);
@@ -152,6 +160,10 @@ class Tiposvistoria extends Controller
         if ((int) ($existing['eh_padrao'] ?? 0) === 1)
         {
             return $this->error('Modelos padrão não podem ser excluídos. Duplique este modelo para criar sua própria vistoria.', 409);
+        }
+        if ((int) ($existing['aprovado'] ?? 0) === 1 && (int) ($existing['versao_revisao'] ?? 0) === 0)
+        {
+            return $this->error('Auditorias já aprovadas não podem ser excluídas. Você pode criar uma Revisão a partir dela.', 409);
         }
 
         $vinc = Model::query("SELECT COUNT(*) AS total FROM vistorias WHERE tipo_vistoria_id = ?", [$tipoId])->fetch(PDO::FETCH_ASSOC);
@@ -193,15 +205,16 @@ class Tiposvistoria extends Controller
         $novoCodigo = $this->garantirCodigoUnico($this->gerarSlug($novoNome));
 
         Model::query(
-            "INSERT INTO tipos_vistoria (codigo, nome, descricao, permite_nr28, permite_plano_acao, peso_parcial_fator, eh_padrao, ativo)
-             VALUES (?, ?, ?, ?, ?, ?, 0, 1)",
+            "INSERT INTO tipos_vistoria (codigo, nome, descricao, permite_nr28, permite_plano_acao, peso_parcial_fator, eh_padrao, aprovado, origem_tipo_id, versao_revisao, ativo)
+             VALUES (?, ?, ?, ?, ?, ?, 0, 0, ?, 0, 1)",
             [
                 $novoCodigo,
                 $novoNome,
                 $origem['descricao'],
                 (int) $origem['permite_nr28'],
                 (int) $origem['permite_plano_acao'],
-                (float) $origem['peso_parcial_fator']
+                (float) $origem['peso_parcial_fator'],
+                (int) $origem['id']
             ]
         );
 
@@ -210,6 +223,98 @@ class Tiposvistoria extends Controller
 
         return $this->json([
             'message' => 'Tipo de vistoria duplicado com sucesso!',
+            'data' => $this->carregarTipoCompleto($novoId)
+        ], 201);
+    }
+
+    /**
+     * POST /tiposvistoria/aprovar/{id}
+     * Aprova uma auditoria duplicada/revisão, travando edições e exclusão direta.
+     */
+    public function post_aprovar($id = null)
+    {
+        date_default_timezone_set('America/Sao_Paulo');
+        if (!$id)
+        {
+            return $this->error('ID não informado.', 400);
+        }
+        $tipoId = (int) $id;
+        $row = Model::query("SELECT * FROM tipos_vistoria WHERE id = ? LIMIT 1", [$tipoId])->fetch(PDO::FETCH_ASSOC);
+        if (!$row)
+        {
+            return $this->error('Auditoria não encontrada.', 404);
+        }
+        if ((int) ($row['eh_padrao'] ?? 0) === 1)
+        {
+            return $this->error('Modelos padrão já são referência fixa e não necessitam aprovação.', 409);
+        }
+        if ((int) ($row['aprovado'] ?? 0) === 1)
+        {
+            return $this->json(['message' => 'Auditoria já está aprovada.', 'data' => $this->carregarTipoCompleto($tipoId)]);
+        }
+
+        $agora = date('Y-m-d H:i:s');
+        Model::query(
+            "UPDATE tipos_vistoria SET aprovado = 1, aprovado_em = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+            [$agora, $tipoId]
+        );
+
+        return $this->json([
+            'message' => 'Auditoria aprovada com sucesso! Agora ela está bloqueada para edição direta.',
+            'data' => $this->carregarTipoCompleto($tipoId)
+        ]);
+    }
+
+    /**
+     * POST /tiposvistoria/revisar/{id}
+     * Cria uma nova revisão editável e excluível a partir de uma auditoria aprovada.
+     */
+    public function post_revisar($id = null)
+    {
+        if (!$id)
+        {
+            return $this->error('ID não informado.', 400);
+        }
+        $origem = $this->carregarTipoCompleto((int) $id);
+        if (!$origem)
+        {
+            return $this->error('Auditoria de origem não encontrada.', 404);
+        }
+        if ((int) ($origem['eh_padrao'] ?? 0) === 1)
+        {
+            return $this->error('Modelos padrão devem ser duplicados e não revisados.', 409);
+        }
+
+        $maxRow = Model::query(
+            "SELECT MAX(COALESCE(versao_revisao, 0)) AS max_rev FROM tipos_vistoria WHERE origem_tipo_id = ? OR id = ?",
+            [(int) $origem['id'], (int) $origem['id']]
+        )->fetch(PDO::FETCH_ASSOC);
+        $proxRev = max((int) ($origem['versao_revisao'] ?? 0), (int) ($maxRow['max_rev'] ?? 0)) + 1;
+
+        $nomeBase = preg_replace('/\s*·\s*Rev\.\s*\d+$/i', '', (string) $origem['nome']);
+        $novoNome = trim($nomeBase) . ' · Rev. ' . sprintf('%02d', $proxRev);
+        $novoCodigo = $this->garantirCodigoUnico($this->gerarSlug($novoNome));
+
+        Model::query(
+            "INSERT INTO tipos_vistoria (codigo, nome, descricao, permite_nr28, permite_plano_acao, peso_parcial_fator, eh_padrao, aprovado, origem_tipo_id, versao_revisao, ativo)
+             VALUES (?, ?, ?, ?, ?, ?, 0, 0, ?, ?, 1)",
+            [
+                $novoCodigo,
+                $novoNome,
+                $origem['descricao'],
+                (int) $origem['permite_nr28'],
+                (int) $origem['permite_plano_acao'],
+                (float) $origem['peso_parcial_fator'],
+                (int) $origem['id'],
+                $proxRev
+            ]
+        );
+
+        $novoId = (int) Model::query("SELECT id FROM tipos_vistoria WHERE codigo = ? LIMIT 1", [$novoCodigo])->fetch(PDO::FETCH_ASSOC)['id'];
+        $this->salvarEstruturaGrupos($novoId, $origem['grupos']);
+
+        return $this->json([
+            'message' => 'Revisão ' . sprintf('%02d', $proxRev) . ' criada! Você já pode editá-la, aprová-la ou excluí-la.',
             'data' => $this->carregarTipoCompleto($novoId)
         ], 201);
     }

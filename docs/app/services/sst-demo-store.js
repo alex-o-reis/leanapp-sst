@@ -5,7 +5,7 @@
  */
 class SstDemoStore
 {
-    static STORAGE_KEY = 'leanapp_sst_demo_db_v7';
+    static STORAGE_KEY = 'leanapp_sst_demo_db_v8';
     static _initPromise = null;
     static _snapshots = null;
     static UFIR_REAIS = 1.0641;
@@ -186,6 +186,8 @@ class SstDemoStore
                         permite_plano_acao: 1,
                         peso_parcial_fator: 0.5,
                         eh_padrao: 1,
+                        aprovado: 0,
+                        versao_revisao: 0,
                         ativo: 1,
                         grupos: mapSections(secCrit)
                     },
@@ -198,6 +200,8 @@ class SstDemoStore
                         permite_plano_acao: 1,
                         peso_parcial_fator: 0.5,
                         eh_padrao: 1,
+                        aprovado: 0,
+                        versao_revisao: 0,
                         ativo: 1,
                         grupos: mapSections(secAloj)
                     }
@@ -612,6 +616,10 @@ class SstDemoStore
             clone.nome = nomeInf || (orig.nome + ' (Cópia)');
             clone.codigo = (orig.codigo || 'tipo') + '_copia_' + clone.id;
             clone.eh_padrao = 0;
+            clone.aprovado = 0;
+            clone.aprovado_em = null;
+            clone.origem_tipo_id = Number(orig.id);
+            clone.versao_revisao = 0;
             (clone.grupos || []).forEach(function(g)
             {
                 g.id = db.seq.grupos++;
@@ -620,6 +628,49 @@ class SstDemoStore
             db.tipos_vistoria.push(clone);
             SstDemoStore.saveDb(db);
             return { message: 'Duplicado!', data: clone };
+        }
+        if (method === 'POST' && p1 === 'aprovar')
+        {
+            let alvo = db.tipos_vistoria.find(function(x) { return Number(x.id) === Number(p2); });
+            if (!alvo) throw new Error('Auditoria não encontrada.');
+            if (Number(alvo.eh_padrao) === 1) throw new Error('Modelos padrão não necessitam aprovação.');
+            alvo.aprovado = 1;
+            alvo.aprovado_em = new Date().toISOString();
+            SstDemoStore.saveDb(db);
+            return { message: 'Auditoria aprovada com sucesso! Agora ela está bloqueada para edição direta.', data: alvo };
+        }
+        if (method === 'POST' && p1 === 'revisar')
+        {
+            let orig = db.tipos_vistoria.find(function(x) { return Number(x.id) === Number(p2); });
+            if (!orig) throw new Error('Auditoria não encontrada.');
+            if (Number(orig.eh_padrao) === 1) throw new Error('Modelos padrão devem ser duplicados e não revisados.');
+            let maxRev = Number(orig.versao_revisao || 0);
+            db.tipos_vistoria.forEach(function(x)
+            {
+                if (Number(x.origem_tipo_id) === Number(orig.id) && Number(x.versao_revisao || 0) > maxRev)
+                {
+                    maxRev = Number(x.versao_revisao || 0);
+                }
+            });
+            let proxRev = maxRev + 1;
+            let nomeBase = String(orig.nome || '').replace(/\s*·\s*Rev\.\s*\d+$/i, '').trim();
+            let rev = JSON.parse(JSON.stringify(orig));
+            rev.id = db.seq.tipos++;
+            rev.nome = nomeBase + ' · Rev. ' + String(proxRev).padStart(2, '0');
+            rev.codigo = (orig.codigo || 'tipo') + '_rev_' + rev.id;
+            rev.eh_padrao = 0;
+            rev.aprovado = 0;
+            rev.aprovado_em = null;
+            rev.origem_tipo_id = Number(orig.id);
+            rev.versao_revisao = proxRev;
+            (rev.grupos || []).forEach(function(g)
+            {
+                g.id = db.seq.grupos++;
+                (g.itens || []).forEach(function(it) { it.id = db.seq.itens++; it.grupo_id = g.id; });
+            });
+            db.tipos_vistoria.push(rev);
+            SstDemoStore.saveDb(db);
+            return { message: 'Revisão ' + String(proxRev).padStart(2, '0') + ' criada!', data: rev };
         }
         if (method === 'POST')
         {
@@ -632,6 +683,8 @@ class SstDemoStore
                 permite_plano_acao: Number(data.permite_plano_acao ?? 1),
                 peso_parcial_fator: Number(data.peso_parcial_fator ?? 0.5),
                 eh_padrao: 0,
+                aprovado: 0,
+                versao_revisao: 0,
                 ativo: Number(data.ativo ?? 1),
                 grupos: (data.grupos || []).map(function(g, gi)
                 {
@@ -658,6 +711,14 @@ class SstDemoStore
             let t = db.tipos_vistoria.find(function(x) { return Number(x.id) === Number(p1); });
             if (t)
             {
+                if (Number(t.eh_padrao) === 1)
+                {
+                    throw new Error('Auditorias padrão não podem ser editadas. Duplique para criar sua própria vistoria.');
+                }
+                if (Number(t.aprovado) === 1)
+                {
+                    throw new Error('Auditoria já aprovada não pode ser editada. Crie uma Revisão para alterá-la.');
+                }
                 t.nome = data.nome || t.nome;
                 t.descricao = data.descricao ?? t.descricao;
                 t.permite_nr28 = Number(data.permite_nr28 ?? t.permite_nr28);
@@ -692,6 +753,10 @@ class SstDemoStore
             if (alvo && Number(alvo.eh_padrao) === 1)
             {
                 throw new Error('Modelos padrão não podem ser excluídos. Duplique para criar sua própria vistoria.');
+            }
+            if (alvo && Number(alvo.aprovado) === 1 && Number(alvo.versao_revisao || 0) === 0)
+            {
+                throw new Error('Auditorias já aprovadas não podem ser excluídas. Você pode criar uma Revisão a partir dela.');
             }
             db.tipos_vistoria = db.tipos_vistoria.filter(function(x) { return Number(x.id) !== Number(p1); });
             SstDemoStore.saveDb(db);
