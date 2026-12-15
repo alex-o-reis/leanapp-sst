@@ -166,6 +166,17 @@ class SstDemoStore
                             catch (err) {}
                         }
                         let compFix = false;
+                        let mapaIt = {};
+                        (parsed.tipos_vistoria || []).forEach(function(tp)
+                        {
+                            (tp.grupos || []).forEach(function(gr)
+                            {
+                                (gr.itens || []).forEach(function(it)
+                                {
+                                    mapaIt[Number(it.id)] = gr;
+                                });
+                            });
+                        });
                         (parsed.vistorias || []).forEach(function(v)
                         {
                             if (!v.competencia && v.data_vistoria)
@@ -173,6 +184,18 @@ class SstDemoStore
                                 v.competencia = String(v.data_vistoria).substring(0, 7);
                                 compFix = true;
                             }
+                            Object.values(v.respostas || {}).forEach(function(r)
+                            {
+                                if (r && (!r.grupo_id || !r.grupo_nome_snapshot) && mapaIt[Number(r.item_id)])
+                                {
+                                    let gr = mapaIt[Number(r.item_id)];
+                                    r.grupo_id = gr.id;
+                                    r.grupo_codigo_snapshot = gr.codigo || '';
+                                    r.grupo_nome_snapshot = gr.nome || '';
+                                    if (!r.grupo_peso_snapshot && gr.peso_grupo) r.grupo_peso_snapshot = Number(gr.peso_grupo);
+                                    compFix = true;
+                                }
+                            });
                         });
                         if (compFix) SstDemoStore.saveDb(parsed);
                         return parsed;
@@ -334,7 +357,8 @@ class SstDemoStore
             ];
 
             db.vistorias[0].respostas[it0.id] = {
-                id: 1, item_id: it0.id, item_codigo_snapshot: it0.codigo,
+                id: 1, grupo_id: g0.id, grupo_codigo_snapshot: g0.codigo, grupo_nome_snapshot: g0.nome, grupo_peso_snapshot: g0.peso_grupo || null,
+                item_id: it0.id, item_codigo_snapshot: it0.codigo,
                 item_descricao_snapshot: 'ASO - ATESTADO DE SAÚDE OCUPACIONAL',
                 peso_snapshot: Number(it0.peso || 1), status: 'nao_conforme',
                 observacao: 'Identificado colaborador sem ASO atualizado em frente de serviço.',
@@ -352,7 +376,8 @@ class SstDemoStore
                 nr28: { norma: 'NR-07', tipo_sm: 'M', grau_i: 'I2', total_empregados: 46, reincidencia_confirmada: 0 }
             };
             db.vistorias[0].respostas[it1.id] = {
-                id: 2, item_id: it1.id, item_codigo_snapshot: it1.codigo,
+                id: 2, grupo_id: g0.id, grupo_codigo_snapshot: g0.codigo, grupo_nome_snapshot: g0.nome, grupo_peso_snapshot: g0.peso_grupo || null,
+                item_id: it1.id, item_codigo_snapshot: it1.codigo,
                 item_descricao_snapshot: it1.descricao || 'Treinamento admissional NR-18 e ordem de serviço.',
                 peso_snapshot: Number(it1.peso || 1), status: 'nao_conforme',
                 observacao: 'Falta evidência de integração assinada de dois terceiros.',
@@ -370,22 +395,26 @@ class SstDemoStore
                 nr28: { norma: 'NR-18', tipo_sm: 'S', grau_i: 'I2', total_empregados: 46, reincidencia_confirmada: 0 }
             };
             db.vistorias[0].respostas[it2.id] = {
-                id: 3, item_id: it2.id, item_codigo_snapshot: it2.codigo,
+                id: 3, grupo_id: g0.id, grupo_codigo_snapshot: g0.codigo, grupo_nome_snapshot: g0.nome, grupo_peso_snapshot: g0.peso_grupo || null,
+                item_id: it2.id, item_codigo_snapshot: it2.codigo,
                 item_descricao_snapshot: it2.descricao || 'Sinalização e isolamento da área.',
                 peso_snapshot: Number(it2.peso || 1), status: 'conforme', observacao: '', fotos: []
             };
             db.vistorias[0].respostas[it3.id] = {
-                id: 4, item_id: it3.id, item_codigo_snapshot: it3.codigo,
+                id: 4, grupo_id: g1.id, grupo_codigo_snapshot: g1.codigo, grupo_nome_snapshot: g1.nome, grupo_peso_snapshot: g1.peso_grupo || null,
+                item_id: it3.id, item_codigo_snapshot: it3.codigo,
                 item_descricao_snapshot: it3.descricao || 'Condições de guarda-corpo.',
                 peso_snapshot: Number(it3.peso || 1), status: 'conforme', observacao: '', fotos: []
             };
             db.vistorias[1].respostas[it0.id] = {
-                id: 5, item_id: it0.id, item_codigo_snapshot: it0.codigo,
+                id: 5, grupo_id: g0.id, grupo_codigo_snapshot: g0.codigo, grupo_nome_snapshot: g0.nome, grupo_peso_snapshot: g0.peso_grupo || null,
+                item_id: it0.id, item_codigo_snapshot: it0.codigo,
                 item_descricao_snapshot: it0.descricao || 'Documentação de obra regularizada.',
                 peso_snapshot: Number(it0.peso || 1), status: 'conforme', observacao: '', fotos: []
             };
             db.vistorias[1].respostas[it1.id] = {
-                id: 6, item_id: it1.id, item_codigo_snapshot: it1.codigo,
+                id: 6, grupo_id: g0.id, grupo_codigo_snapshot: g0.codigo, grupo_nome_snapshot: g0.nome, grupo_peso_snapshot: g0.peso_grupo || null,
+                item_id: it1.id, item_codigo_snapshot: it1.codigo,
                 item_descricao_snapshot: it1.descricao || 'EPIs em bom estado de conservação.',
                 peso_snapshot: Number(it1.peso || 1), status: 'conforme', observacao: '', fotos: []
             };
@@ -680,23 +709,50 @@ class SstDemoStore
 
     static nrs(db, method, p1, params)
     {
-        let snaps = db.snapshots || {};
         let nrsTipos = (db.tipos_vistoria || []).filter(function(t)
         {
             return !/alojamento/i.test(String(t.codigo || '') + ' ' + String(t.nome || ''));
         });
         let nrsIds = nrsTipos.map(function(t) { return Number(t.id); });
         let compDe = function(v) { return v.competencia || String(v.data_vistoria || '').substring(0, 7); };
-        let todasNrs = (db.vistorias || []).filter(function(v) { return nrsIds.includes(Number(v.tipo_vistoria_id)); });
 
-        if (!todasNrs.length && p1 !== 'matriz')
+        let tipoRaw = String((params && params.tipo_vistoria_id) || '').trim();
+        let modoTodos = (tipoRaw === 'all' || tipoRaw === '');
+        let tipoParamNum = (!modoTodos && Number(tipoRaw) > 0) ? Number(tipoRaw) : 0;
+
+        let resolverRefTipo = function()
         {
-            if (p1 === 'geral') return snaps.nrs_geral || {};
-            if (p1 === 'detalhado') return snaps.nrs_detalhado || {};
-        }
+            if (tipoParamNum > 0)
+            {
+                return nrsTipos.find(function(t) { return Number(t.id) === tipoParamNum; }) || nrsTipos[0] || {};
+            }
+            let contagem = {};
+            (db.vistorias || []).forEach(function(v)
+            {
+                let tid = Number(v.tipo_vistoria_id || 0);
+                if (nrsIds.includes(tid)) contagem[tid] = (contagem[tid] || 0) + 1;
+            });
+            let comDados = nrsTipos.filter(function(t) { return (contagem[Number(t.id)] || 0) > 0; });
+            if (comDados.length) return comDados[0];
+            return nrsTipos[0] || (db.tipos_vistoria || [])[0] || {};
+        };
 
-        let refTipo = nrsTipos[0] || (db.tipos_vistoria || [])[0] || {};
+        let refTipo = resolverRefTipo();
         let gruposRef = Array.isArray(refTipo.grupos) ? refTipo.grupos : [];
+
+        let idsAlvo = tipoParamNum > 0 ? [tipoParamNum] : nrsIds;
+        let todasNrs = (db.vistorias || []).filter(function(v) { return idsAlvo.includes(Number(v.tipo_vistoria_id)); });
+
+        let norm = function(s) { return String(s || '').trim().toLowerCase(); };
+        let respDoGrupo = function(r, grupoAtivoId, grupoSel)
+        {
+            if (!r || !grupoAtivoId) return false;
+            if (Number(r.grupo_id) === Number(grupoAtivoId)) return true;
+            if (!grupoSel) return false;
+            let codS = norm(grupoSel.codigo);
+            let nomS = norm(grupoSel.nome);
+            return (nomS && nomS === norm(r.grupo_nome_snapshot)) || (codS && codS === norm(r.grupo_codigo_snapshot));
+        };
 
         if (p1 === 'detalhado')
         {
@@ -704,6 +760,12 @@ class SstDemoStore
             let baseId = params.base_id ? Number(params.base_id) : 0;
             let obraId = params.obra_id ? Number(params.obra_id) : 0;
             let grupoAtivoId = Number(params.grupo_id || 0) || (gruposRef[0] ? Number(gruposRef[0].id) : 0);
+            let grupoSel = gruposRef.find(function(g) { return Number(g.id) === grupoAtivoId; }) || null;
+            if (!grupoSel && gruposRef.length)
+            {
+                grupoSel = gruposRef[0];
+                grupoAtivoId = Number(grupoSel.id);
+            }
 
             let vists = todasNrs.filter(function(v)
             {
@@ -759,7 +821,7 @@ class SstDemoStore
                         gStatsMes[gLabel].apl += apl;
                         if (isNc) gStatsMes[gLabel].nc++;
                     }
-                    if (grupoAtivoId && Number(r.grupo_id) === grupoAtivoId)
+                    if (respDoGrupo(r, grupoAtivoId, grupoSel))
                     {
                         if (!gEvol[c]) gEvol[c] = { competencia: c, obt: 0, apl: 0, nc: 0 };
                         gEvol[c].obt += obt;
@@ -808,6 +870,12 @@ class SstDemoStore
             let comps = Array.from(new Set(vists.map(compDe).filter(Boolean))).sort().reverse();
             let compAtiva = String(params.competencia || '').trim() || (comps[0] || '');
             let grupoAtivoId = Number(params.grupo_id || 0) || (gruposRef[0] ? Number(gruposRef[0].id) : 0);
+            let grupoSel = gruposRef.find(function(g) { return Number(g.id) === grupoAtivoId; }) || null;
+            if (!grupoSel && gruposRef.length)
+            {
+                grupoSel = gruposRef[0];
+                grupoAtivoId = Number(grupoSel.id);
+            }
 
             let porObra = {};
             let ncPorMes = {};
@@ -867,7 +935,7 @@ class SstDemoStore
                 let c = compDe(v);
                 Object.values(v.respostas || {}).forEach(function(r)
                 {
-                    if (!r || Number(r.grupo_id) !== grupoAtivoId) return;
+                    if (!respDoGrupo(r, grupoAtivoId, grupoSel)) return;
                     if (!evMap[c]) evMap[c] = { obras: new Set(), obrasNc: new Set() };
                     evMap[c].obras.add(v.obra_id);
                     if (r.status === 'nao_conforme' || r.status === 'reincidente') evMap[c].obrasNc.add(v.obra_id);
@@ -893,14 +961,20 @@ class SstDemoStore
 
         if (p1 === 'matriz')
         {
-            let tipoId = Number(params.tipo_vistoria_id || 0) || Number(refTipo.id || 0);
+            let modoAll = (tipoRaw === 'all');
+            let tipoId = (!modoAll && tipoParamNum > 0) ? tipoParamNum : Number(refTipo.id || 0);
             let tipoObj = (db.tipos_vistoria || []).find(function(x) { return Number(x.id) === tipoId; }) || refTipo;
             let obraId = params.obra_id ? Number(params.obra_id) : 0;
             let compFiltro = String(params.competencia || '').trim();
             let statusFiltro = String(params.status || '').trim();
             let grupoIdFiltro = Number(params.grupo_id || 0);
 
-            let vistsTipo = (db.vistorias || []).filter(function(v) { return Number(v.tipo_vistoria_id) === tipoId; });
+            let vistsTipo = (db.vistorias || []).filter(function(v)
+            {
+                return modoAll
+                    ? nrsIds.includes(Number(v.tipo_vistoria_id))
+                    : Number(v.tipo_vistoria_id) === tipoId;
+            });
             let todasComps = Array.from(new Set(vistsTipo.map(compDe).filter(Boolean))).sort().reverse();
             let inspecoesRaw = vistsTipo.filter(function(v)
             {
@@ -916,8 +990,11 @@ class SstDemoStore
             {
                 let o = (db.obras || []).find(function(x) { return Number(x.id) === Number(v.obra_id); }) || {};
                 let b = (db.bases || []).find(function(x) { return Number(x.id) === Number(v.base_id); }) || {};
+                let t = (db.tipos_vistoria || []).find(function(x) { return Number(x.id) === Number(v.tipo_vistoria_id); }) || {};
                 return {
                     id: v.id,
+                    tipo_vistoria_id: v.tipo_vistoria_id,
+                    tipo_nome: t.nome || '',
                     data_vistoria: v.data_vistoria,
                     competencia: compDe(v),
                     nota_ponderada: v.nota_ponderada,
@@ -929,11 +1006,29 @@ class SstDemoStore
             });
 
             let fotos = [];
+            let respsCodMap = {};
+            let grupoNotasKey = {};
             inspecoesRaw.forEach(function(v)
             {
                 let o = (db.obras || []).find(function(x) { return Number(x.id) === Number(v.obra_id); }) || {};
                 Object.values(v.respostas || {}).forEach(function(r)
                 {
+                    if (!r) return;
+                    let cell = { status: r.status, observacao: r.observacao || '' };
+                    let ik = norm(r.item_codigo_snapshot) + '|' + norm(r.item_descricao_snapshot);
+                    if (ik !== '|')
+                    {
+                        if (!respsCodMap[ik]) respsCodMap[ik] = {};
+                        respsCodMap[ik][v.id] = cell;
+                    }
+                    let gk = norm(r.grupo_codigo_snapshot) + '|' + norm(r.grupo_nome_snapshot);
+                    if (!grupoNotasKey[gk]) grupoNotasKey[gk] = {};
+                    if (!grupoNotasKey[gk][v.id]) grupoNotasKey[gk][v.id] = { obt: 0, apl: 0 };
+                    let p = Number(r.peso_snapshot || 1);
+                    if (r.status === 'conforme') { grupoNotasKey[gk][v.id].obt += p; grupoNotasKey[gk][v.id].apl += p; }
+                    else if (r.status === 'parcial') { grupoNotasKey[gk][v.id].obt += p * 0.5; grupoNotasKey[gk][v.id].apl += p; }
+                    else if (r.status === 'nao_conforme' || r.status === 'reincidente') { grupoNotasKey[gk][v.id].apl += p; }
+
                     (r.fotos || []).forEach(function(f)
                     {
                         fotos.push(Object.assign({}, f, {
@@ -953,6 +1048,7 @@ class SstDemoStore
             }).map(function(g)
             {
                 let notas = {};
+                let gk = norm(g.codigo) + '|' + norm(g.nome);
                 inspecoesRaw.forEach(function(v)
                 {
                     let obt = 0, apl = 0;
@@ -965,16 +1061,26 @@ class SstDemoStore
                         else if (r.status === 'parcial') { obt += p * fator; apl += p; }
                         else if (r.status === 'nao_conforme' || r.status === 'reincidente') { apl += p; }
                     });
-                    if (apl > 0) notas[v.id] = Math.round((obt / apl) * 1000) / 10;
+                    if (apl > 0)
+                    {
+                        notas[v.id] = Math.round((obt / apl) * 1000) / 10;
+                    }
+                    else if (modoAll && grupoNotasKey[gk] && grupoNotasKey[gk][v.id] && grupoNotasKey[gk][v.id].apl > 0)
+                    {
+                        let acc = grupoNotasKey[gk][v.id];
+                        notas[v.id] = Math.round((acc.obt / acc.apl) * 1000) / 10;
+                    }
                 });
 
                 let itens = (g.itens || []).map(function(it)
                 {
                     let respsMap = {};
+                    let ik = norm(it.codigo) + '|' + norm(it.descricao);
                     inspecoesRaw.forEach(function(v)
                     {
                         let r = v.respostas && v.respostas[it.id];
                         if (r) respsMap[v.id] = { status: r.status, observacao: r.observacao || '' };
+                        else if (modoAll && respsCodMap[ik] && respsCodMap[ik][v.id]) respsMap[v.id] = respsCodMap[ik][v.id];
                     });
                     if (statusFiltro)
                     {
@@ -989,7 +1095,7 @@ class SstDemoStore
             }).filter(Boolean);
 
             return {
-                tipo_vistoria_id: tipoId,
+                tipo_vistoria_id: modoAll ? 'all' : tipoId,
                 competencias: todasComps,
                 inspecoes: inspecoes,
                 grupos: gruposArvore,
@@ -1091,7 +1197,8 @@ class SstDemoStore
         let resumoTipo = function(t)
         {
             let totalItens = (t.grupos || []).reduce(function(acc, g) { return acc + (g.itens || []).length; }, 0);
-            return Object.assign({}, t, { total_grupos: (t.grupos || []).length, total_itens: totalItens });
+            let totalVist = (db.vistorias || []).filter(function(v) { return Number(v.tipo_vistoria_id) === Number(t.id); }).length;
+            return Object.assign({}, t, { total_grupos: (t.grupos || []).length, total_itens: totalItens, total_vistorias: totalVist });
         };
 
         if (method === 'GET' && p1 === 'exportar')

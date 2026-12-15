@@ -10,6 +10,7 @@ const KoreConfig = {
         { url: '', controller: 'DashboardController' },
         { url: 'dashboard', controller: 'DashboardController' },
         { url: 'vistorias', controller: 'VistoriasController' },
+        { url: 'validacao-auditorias', controller: 'ValidacaoAuditoriasController' },
         { url: 'vistoria-form', controller: 'VistoriaFormController' },
         { url: 'vistoria-form/:id', controller: 'VistoriaFormController' },
         { url: 'tipos-vistoria', controller: 'TiposVistoriaController' },
@@ -85,6 +86,7 @@ const KoreConfig = {
                 { title: 'Inspeções de segurança', url: '#/nrs-inspecoes', icon: 'bi-table' },
                 { title: 'Inspeção orientativa', url: '#/nrs-orientativa', icon: 'bi-clipboard-data' },
                 { title: 'Auditorias', url: '#/vistorias', icon: 'bi-clipboard2-check' },
+                { title: 'Validação de Auditorias', url: '#/validacao-auditorias', icon: 'bi-shield-check' },
                 { title: 'Tipos de Auditoria', url: '#/tipos-vistoria', icon: 'bi-ui-checks-grid' },
                 { title: 'Planos de Ação', url: '#/planos-acao', icon: 'bi-exclamation-triangle' }
             ]

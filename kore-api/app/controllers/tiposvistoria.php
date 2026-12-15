@@ -29,7 +29,8 @@ class Tiposvistoria extends Controller
                     (SELECT COUNT(*) FROM tipos_vistoria_grupos g WHERE g.tipo_vistoria_id = t.id AND g.ativo = 1) AS total_grupos,
                     (SELECT COUNT(*) FROM tipos_vistoria_itens i
                      INNER JOIN tipos_vistoria_grupos g ON g.id = i.grupo_id
-                     WHERE g.tipo_vistoria_id = t.id AND g.ativo = 1 AND i.ativo = 1) AS total_itens
+                     WHERE g.tipo_vistoria_id = t.id AND g.ativo = 1 AND i.ativo = 1) AS total_itens,
+                    (SELECT COUNT(*) FROM vistorias v WHERE v.tipo_vistoria_id = t.id) AS total_vistorias
                 FROM tipos_vistoria t";
 
         $ativo = $this->request->get('ativo');

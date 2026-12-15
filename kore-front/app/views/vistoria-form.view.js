@@ -11,6 +11,8 @@ class VistoriaFormView extends View
         super();
         this.params = params || {};
         this.vistoriaId = this.params.id ? Number(this.params.id) : null;
+        this.fromValidacao = window.location.hash.includes('validacao=1');
+        this.returnHash = this.fromValidacao ? '#/validacao-auditorias' : '#/vistorias';
         this.vistoriaData = null;
         this.aprovada = false;
         this.competenciaEditadaManual = false;
@@ -29,10 +31,10 @@ class VistoriaFormView extends View
     renderShell()
     {
         let r = UI.getRenderer();
-        SstApi.setPageTitle(this.vistoriaId ? 'Auditoria #' + this.vistoriaId : 'Nova Auditoria', '#/vistorias');
+        SstApi.setPageTitle(this.vistoriaId ? 'Auditoria #' + this.vistoriaId : 'Nova Auditoria', this.returnHash);
 
         let headerActions =
-            UI.href(UI.icon('bi-arrow-left', 'me-1') + 'Voltar', '#/vistorias', '_self', 'btn btn-outline-secondary btn-sm') +
+            UI.href(UI.icon('bi-arrow-left', 'me-1') + 'Voltar', this.returnHash, '_self', 'btn btn-outline-secondary btn-sm') +
             UI.button('btn-imprimir-vistoria', UI.icon('bi-printer', 'me-1') + 'Imprimir / PDF', 'btn-outline-primary btn-sm') +
             UI.button('btn-aprovar-vistoria-form', UI.icon('bi-check-circle', 'me-1') + 'Aprovar Auditoria', 'btn-outline-success btn-sm d-none') +
             UI.button('btn-excluir-vistoria-form', UI.icon('bi-trash', 'me-1') + 'Excluir Auditoria', 'btn-outline-danger btn-sm d-none') +
@@ -399,7 +401,7 @@ class VistoriaFormView extends View
 
         jQuery(document).on('click.vForm', '#btn-excluir-vistoria-form', function()
         {
-            if (!self.vistoriaId)
+            if (!self.vistoriaId || !self.fromValidacao)
             {
                 return;
             }
@@ -407,7 +409,7 @@ class VistoriaFormView extends View
             {
                 await SstApi.del('vistorias/' + self.vistoriaId);
                 SstApi.toast('Auditoria excluída com sucesso.');
-                window.location.hash = '#/vistorias';
+                window.location.hash = self.returnHash;
             };
 
             if (self.ehSomenteLeitura())
@@ -651,7 +653,7 @@ class VistoriaFormView extends View
                 'Todos os planos de ação foram concluídos e a auditoria foi aprovada. A edição está bloqueada; apenas visualização, impressão ou exclusão (com 2 avisos) são permitidas.'
             );
             jQuery('.leanapp-page-header h1, .leanapp-page-header h2, .leanapp-page-header .h3').first().text('Auditoria #' + this.vistoriaId + ' · Aprovada (Somente Leitura)');
-            SstApi.setPageTitle('Auditoria #' + this.vistoriaId + ' (Somente Leitura)', '#/vistorias');
+            SstApi.setPageTitle('Auditoria #' + this.vistoriaId + ' (Somente Leitura)', this.returnHash);
         }
         else
         {
@@ -659,7 +661,7 @@ class VistoriaFormView extends View
         }
 
         jQuery('#btn-salvar-vistoria, #btn-salvar-concluir').toggleClass('d-none', ro);
-        jQuery('#btn-excluir-vistoria-form').toggleClass('d-none', !ro);
+        jQuery('#btn-excluir-vistoria-form').toggleClass('d-none', !(ro && this.fromValidacao));
 
         let $btnAprovar = jQuery('#btn-aprovar-vistoria-form');
         if (!this.vistoriaId || ro)
@@ -758,7 +760,7 @@ class VistoriaFormView extends View
         let res = await SstApi.post('vistorias', this.coletarCabecalho());
         this.vistoriaId = Number(res.data.id);
         jQuery('#v-tipo-id').prop('disabled', true);
-        SstApi.setPageTitle('Auditoria #' + this.vistoriaId, '#/vistorias');
+        SstApi.setPageTitle('Auditoria #' + this.vistoriaId, this.returnHash);
         this.atualizarEstadoWorkflowForm();
         return true;
     }
@@ -812,7 +814,7 @@ class VistoriaFormView extends View
         SstApi.toast('Auditoria salva com sucesso!');
         if (redirecionar)
         {
-            window.location.hash = '#/vistorias';
+            window.location.hash = this.returnHash;
         }
     }
 

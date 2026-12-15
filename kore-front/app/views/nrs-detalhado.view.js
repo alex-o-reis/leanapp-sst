@@ -36,6 +36,7 @@ class NrsDetalhadoView extends View
                 UI.div('d-flex align-items-center flex-wrap gap-1', '', { id: 'nrs-det-anos' }) +
                 UI.div(
                     'd-flex align-items-center flex-wrap gap-2',
+                    r.nativeSelect('nrs-det-tipo', '', [{ value: '', text: 'Todos os Checklists (NR)' }], false, 'form-select-sm w-auto') +
                     r.nativeSelect('nrs-det-comp', '', [{ value: '', text: 'Competência (Último mês)' }], false, 'form-select-sm w-auto') +
                     r.nativeSelect('nrs-det-base', '', [{ value: '', text: 'Bases' }], false, 'form-select-sm w-auto') +
                     r.nativeSelect('nrs-det-obra', '', [{ value: '', text: 'Obras / Contratos' }], false, 'form-select-sm w-auto')
@@ -89,13 +90,18 @@ class NrsDetalhadoView extends View
     {
         let self = this;
 
-        jQuery(document).off('change.nrsDet').on('change.nrsDet', '#nrs-det-comp, #nrs-det-base, #nrs-det-obra, #nrs-det-grupo', function()
+        jQuery(document).off('change.nrsDet').on('change.nrsDet', '#nrs-det-tipo, #nrs-det-comp, #nrs-det-base, #nrs-det-obra, #nrs-det-grupo', function()
         {
             if (this.id === 'nrs-det-base')
             {
                 self.filtrarComboObras(jQuery(this).val());
             }
-            self.carregarDashboard(false);
+            if (this.id === 'nrs-det-tipo')
+            {
+                jQuery('#nrs-det-comp').val('');
+                jQuery('#nrs-det-grupo').val('');
+            }
+            self.carregarDashboard(this.id === 'nrs-det-tipo');
         });
 
         jQuery(document).off('click.nrsDet').on('click.nrsDet', '.btn-nrs-det-ano', function()
@@ -115,12 +121,22 @@ class NrsDetalhadoView extends View
     {
         try
         {
-            let [bases, obras] = await Promise.all([
+            let [bases, obras, tipos] = await Promise.all([
                 SstApi.get('bases', { ativo: 1 }),
-                SstApi.get('obras', { ativo: 1 })
+                SstApi.get('obras', { ativo: 1 }),
+                SstApi.get('tiposvistoria', { ativo: 1 })
             ]);
             this.basesTodas = bases || [];
             this.obrasTodas = obras || [];
+
+            let $tipo = jQuery('#nrs-det-tipo').empty().append(jQuery('<option>', { value: '', text: 'Todos os Checklists (NR)' }));
+            (tipos || []).forEach(function(t)
+            {
+                if (!/alojamento/i.test(String(t.codigo || '') + ' ' + String(t.nome || '')))
+                {
+                    $tipo.append(jQuery('<option>', { value: t.id, text: t.nome }));
+                }
+            });
 
             let $base = jQuery('#nrs-det-base').empty().append(jQuery('<option>', { value: '', text: 'Bases' }));
             this.basesTodas.forEach(function(b)
@@ -154,6 +170,7 @@ class NrsDetalhadoView extends View
         try
         {
             let data = await SstApi.get('nrs/detalhado', {
+                tipo_vistoria_id: jQuery('#nrs-det-tipo').val() || '',
                 ano: this.anoSelecionado,
                 competencia: jQuery('#nrs-det-comp').val() || '',
                 base_id: jQuery('#nrs-det-base').val() || '',
@@ -237,7 +254,7 @@ class NrsDetalhadoView extends View
         this.charts.c1 = new Chart(document.getElementById('nrs-det-c1'), {
             type: 'bar',
             data: {
-                labels: serie.map(function(s) { return s.competencia; }),
+                labels: serie.map(function(s) { return SstApi.formatCompetencia(s.competencia); }),
                 datasets: [{
                     label: 'Nota (%)',
                     data: serie.map(function(s) { return s.nota_media; }),
@@ -339,7 +356,7 @@ class NrsDetalhadoView extends View
 
         this.charts.c4 = new Chart(document.getElementById('nrs-det-c4'), {
             data: {
-                labels: evol.map(function(e) { return e.competencia; }),
+                labels: evol.map(function(e) { return SstApi.formatCompetencia(e.competencia); }),
                 datasets: [
                     {
                         type: 'bar',

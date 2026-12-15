@@ -4,10 +4,15 @@
  */
 class VistoriasView extends View
 {
-    constructor(params)
+    constructor(params, config = null)
     {
         super();
         this.params = params || {};
+        this.cfg = config || {
+            title: 'Auditorias',
+            hash: '#/vistorias',
+            permitirExclusao: false
+        };
         this.dtVistorias = null;
         this.obrasTodas = [];
         this.renderShell();
@@ -17,9 +22,9 @@ class VistoriasView extends View
     renderShell()
     {
         let r = UI.getRenderer();
-        SstApi.setPageTitle('Auditorias', '#/vistorias');
+        SstApi.setPageTitle(this.cfg.title, this.cfg.hash);
 
-        let header = r.pageHeader('Auditorias', '');
+        let header = r.pageHeader(this.cfg.title, '');
 
         let toolbarLeft =
             r.nativeSelect('vf-tipo', '', [{ value: '', text: 'Tipos de Auditoria' }], false, 'form-select-sm w-auto') +
@@ -37,9 +42,10 @@ class VistoriasView extends View
             UI.button('btn-vf-filtrar', UI.icon('bi-search'), 'btn-outline-primary btn-sm', { title: 'Aplicar filtros' }) +
             UI.button('btn-vf-limpar', UI.icon('bi-x-lg'), 'btn-outline-secondary btn-sm', { title: 'Limpar filtros' });
 
+        let qNovo = this.cfg.permitirExclusao ? '?validacao=1' : '';
         let toolbarRight = UI.href(
             UI.icon('bi-plus-lg'),
-            '#/vistoria-form',
+            '#/vistoria-form' + qNovo,
             '_self',
             'btn btn-primary btn-sm',
             {},
@@ -136,6 +142,11 @@ class VistoriasView extends View
 
         jQuery(document).on('click.vistoriasView', '.btn-excluir-vistoria', function()
         {
+            if (!self.cfg || !self.cfg.permitirExclusao)
+            {
+                SstApi.toast('Exclusão permitida somente na tela Validação de Auditorias.', 'warning');
+                return;
+            }
             let $btn = jQuery(this);
             let id = Number($btn.data('id'));
             let nome = String($btn.data('nome') || ('Auditoria #' + id));
@@ -254,6 +265,10 @@ class VistoriasView extends View
             this.dtVistorias = null;
         }
 
+        let self = this;
+        let podeExcluir = Boolean(this.cfg && this.cfg.permitirExclusao);
+        let qValidacao = podeExcluir ? '?validacao=1' : '';
+
         let rowsHtml = lista.map(function(v)
         {
             let aprovada = Number(v.aprovada) === 1;
@@ -290,15 +305,18 @@ class VistoriasView extends View
             let acoes = '';
             if (aprovada)
             {
-                acoes = r.tableActions(
-                    UI.href(UI.icon('bi-eye'), '#/vistoria-form/' + v.id, '_self', 'btn btn-outline-secondary btn-sm', {}, { title: 'Visualizar (somente leitura)' }) +
-                    UI.href(UI.icon('bi-printer'), '#/vistoria-form/' + v.id + '?print=1', '_self', 'btn btn-outline-secondary btn-sm', {}, { title: 'Imprimir / PDF' }) +
-                    UI.button('', UI.icon('bi-trash'), 'btn-outline-danger btn-sm btn-excluir-vistoria', {
+                let btnExcluir = podeExcluir
+                    ? UI.button('', UI.icon('bi-trash'), 'btn-outline-danger btn-sm btn-excluir-vistoria', {
                         'data-id': v.id,
                         'data-aprovada': '1',
                         'data-nome': nomeRef,
                         title: 'Excluir auditoria aprovada (2 avisos)'
                     })
+                    : '';
+                acoes = r.tableActions(
+                    UI.href(UI.icon('bi-eye'), '#/vistoria-form/' + v.id + qValidacao, '_self', 'btn btn-outline-secondary btn-sm', {}, { title: 'Visualizar (somente leitura)' }) +
+                    UI.href(UI.icon('bi-printer'), '#/vistoria-form/' + v.id + '?print=1', '_self', 'btn btn-outline-secondary btn-sm', {}, { title: 'Imprimir / PDF' }) +
+                    btnExcluir
                 );
             }
             else
@@ -321,16 +339,20 @@ class VistoriasView extends View
                             : ('Conclua os ' + abertos + ' plano(s) de ação em aberto para liberar aprovação')
                     });
 
-                acoes = r.tableActions(
-                    UI.href(UI.icon('bi-pencil-square'), '#/vistoria-form/' + v.id, '_self', 'btn btn-outline-primary btn-sm', {}, { title: 'Abrir / Continuar' }) +
-                    btnAprovar +
-                    UI.href(UI.icon('bi-printer'), '#/vistoria-form/' + v.id + '?print=1', '_self', 'btn btn-outline-secondary btn-sm', {}, { title: 'Imprimir / PDF' }) +
-                    UI.button('', UI.icon('bi-trash'), 'btn-outline-danger btn-sm btn-excluir-vistoria', {
+                let btnExcluir = podeExcluir
+                    ? UI.button('', UI.icon('bi-trash'), 'btn-outline-danger btn-sm btn-excluir-vistoria', {
                         'data-id': v.id,
                         'data-aprovada': '0',
                         'data-nome': nomeRef,
                         title: 'Excluir auditoria'
                     })
+                    : '';
+
+                acoes = r.tableActions(
+                    UI.href(UI.icon('bi-pencil-square'), '#/vistoria-form/' + v.id + qValidacao, '_self', 'btn btn-outline-primary btn-sm', {}, { title: 'Abrir / Continuar' }) +
+                    btnAprovar +
+                    UI.href(UI.icon('bi-printer'), '#/vistoria-form/' + v.id + '?print=1', '_self', 'btn btn-outline-secondary btn-sm', {}, { title: 'Imprimir / PDF' }) +
+                    btnExcluir
                 );
             }
 

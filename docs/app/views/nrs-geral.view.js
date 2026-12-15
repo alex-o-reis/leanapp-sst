@@ -34,7 +34,11 @@ class NrsGeralView extends View
             UI.div(
                 'card-body py-2 px-3 d-flex align-items-center justify-content-between flex-wrap gap-2',
                 UI.div('d-flex align-items-center flex-wrap gap-1', '', { id: 'nrs-ger-comps' }) +
-                r.nativeSelect('nrs-ger-base', '', [{ value: '', text: 'Bases' }], false, 'form-select-sm w-auto')
+                UI.div(
+                    'd-flex align-items-center flex-wrap gap-2',
+                    r.nativeSelect('nrs-ger-tipo', '', [{ value: '', text: 'Todos os Checklists (NR)' }], false, 'form-select-sm w-auto') +
+                    r.nativeSelect('nrs-ger-base', '', [{ value: '', text: 'Bases' }], false, 'form-select-sm w-auto')
+                )
             )
         );
 
@@ -91,9 +95,15 @@ class NrsGeralView extends View
     {
         let self = this;
 
-        jQuery(document).off('change.nrsGer').on('change.nrsGer', '#nrs-ger-base, #nrs-ger-grupo', function()
+        jQuery(document).off('change.nrsGer').on('change.nrsGer', '#nrs-ger-tipo, #nrs-ger-base, #nrs-ger-grupo', function()
         {
-            self.carregarDashboard(false);
+            let atualizarGrupos = (this.id === 'nrs-ger-tipo');
+            if (atualizarGrupos)
+            {
+                self.compAtiva = '';
+                jQuery('#nrs-ger-grupo').val('');
+            }
+            self.carregarDashboard(atualizarGrupos);
         });
 
         jQuery(document).off('click.nrsGer').on('click.nrsGer', '.btn-nrs-ger-comp', function()
@@ -112,12 +122,24 @@ class NrsGeralView extends View
     {
         try
         {
-            let bases = await SstApi.get('bases', { ativo: 1 });
+            let [bases, tipos] = await Promise.all([
+                SstApi.get('bases', { ativo: 1 }),
+                SstApi.get('tiposvistoria', { ativo: 1 })
+            ]);
             this.basesTodas = bases || [];
             let $base = jQuery('#nrs-ger-base').empty().append(jQuery('<option>', { value: '', text: 'Bases' }));
             this.basesTodas.forEach(function(b)
             {
                 $base.append(jQuery('<option>', { value: b.id, text: b.codigo }));
+            });
+
+            let $tipo = jQuery('#nrs-ger-tipo').empty().append(jQuery('<option>', { value: '', text: 'Todos os Checklists (NR)' }));
+            (tipos || []).forEach(function(t)
+            {
+                if (!/alojamento/i.test(String(t.codigo || '') + ' ' + String(t.nome || '')))
+                {
+                    $tipo.append(jQuery('<option>', { value: t.id, text: t.nome }));
+                }
             });
 
             await this.carregarDashboard(true);
@@ -133,6 +155,7 @@ class NrsGeralView extends View
         try
         {
             let data = await SstApi.get('nrs/geral', {
+                tipo_vistoria_id: jQuery('#nrs-ger-tipo').val() || '',
                 base_id: jQuery('#nrs-ger-base').val() || '',
                 competencia: this.compAtiva || '',
                 grupo_id: jQuery('#nrs-ger-grupo').val() || ''
@@ -309,7 +332,7 @@ class NrsGeralView extends View
         this.charts.c4 = new Chart(document.getElementById('nrs-ger-c4'), {
             type: 'bar',
             data: {
-                labels: lista.map(function(x) { return x.competencia; }),
+                labels: lista.map(function(x) { return SstApi.formatCompetencia(x.competencia); }),
                 datasets: [{
                     label: 'Total Não Conformidades',
                     data: lista.map(function(x) { return x.total_nc; }),
@@ -342,7 +365,7 @@ class NrsGeralView extends View
 
         this.charts.c5 = new Chart(document.getElementById('nrs-ger-c5'), {
             data: {
-                labels: evol.map(function(e) { return e.competencia; }),
+                labels: evol.map(function(e) { return SstApi.formatCompetencia(e.competencia); }),
                 datasets: [
                     {
                         type: 'bar',

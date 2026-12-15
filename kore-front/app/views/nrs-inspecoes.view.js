@@ -143,20 +143,52 @@ class NrsInspecoesView extends View
             this.obrasTodas = obras || [];
 
             let $tipo = jQuery('#nrs-m-tipo').empty();
-            let selPadraoId = '';
             let isOrientativa = String(this.cfg.hash || '').includes('orientativa');
-            this.tipos.forEach(function(t)
+            let tiposCampo = this.tipos.filter(function(t)
             {
-                $tipo.append(jQuery('<option>', { value: t.id, text: t.nome }));
-                if (!selPadraoId && isOrientativa && /orientativ/i.test(String(t.nome || '')))
-                {
-                    selPadraoId = String(t.id);
-                }
+                return !/alojamento/i.test(String(t.codigo || '') + ' ' + String(t.nome || ''));
             });
-            if (selPadraoId)
+            $tipo.append(jQuery('<option>', { value: 'all', text: "Todos os Checklists (NR's)" }));
+            tiposCampo.forEach(function(t)
             {
-                $tipo.val(selPadraoId);
+                let qtd = Number(t.total_vistorias || 0);
+                let label = t.nome + (qtd > 0 ? (' (' + qtd + ')') : '');
+                $tipo.append(jQuery('<option>', { value: t.id, text: label }));
+            });
+
+            let selPadraoId = 'all';
+            if (isOrientativa)
+            {
+                let oriComVist = tiposCampo.find(function(t)
+                {
+                    return /orientativ/i.test(String(t.nome || '')) && Number(t.total_vistorias || 0) > 0;
+                });
+                let oriQualquer = tiposCampo.find(function(t)
+                {
+                    return /orientativ/i.test(String(t.nome || ''));
+                });
+                if (oriComVist) selPadraoId = String(oriComVist.id);
+                else if (oriQualquer) selPadraoId = String(oriQualquer.id);
             }
+            else
+            {
+                let segComVist = tiposCampo.find(function(t)
+                {
+                    return !/orientativ/i.test(String(t.nome || '')) && /seguran/i.test(String(t.nome || '')) && Number(t.total_vistorias || 0) > 0;
+                });
+                let naoOriComVist = tiposCampo.find(function(t)
+                {
+                    return !/orientativ/i.test(String(t.nome || '')) && Number(t.total_vistorias || 0) > 0;
+                });
+                let segQualquer = tiposCampo.find(function(t)
+                {
+                    return /seguran/i.test(String(t.nome || ''));
+                });
+                if (segComVist) selPadraoId = String(segComVist.id);
+                else if (naoOriComVist) selPadraoId = String(naoOriComVist.id);
+                else if (segQualquer) selPadraoId = String(segQualquer.id);
+            }
+            $tipo.val(selPadraoId);
 
             let $obra = jQuery('#nrs-m-obra').empty().append(jQuery('<option>', { value: '', text: 'Obras / Contratos' }));
             this.obrasTodas.forEach(function(o)
@@ -255,12 +287,14 @@ class NrsInspecoesView extends View
         }
 
         let inspecoes = d.inspecoes;
+        let emModoTodos = String(jQuery('#nrs-m-tipo').val() || '') === 'all';
         let headCols = inspecoes.map(function(ins)
         {
             return UI.th(
                 UI.div('small fw-bold', ins.competencia ? SstApi.formatCompetencia(ins.competencia) : '') +
                 UI.div('small text-muted', SstApi.formatDate(ins.data_vistoria)) +
-                UI.div('small text-primary', SstApi.esc(ins.obra_nome || '')),
+                UI.div('small text-primary', SstApi.esc(ins.obra_nome || '')) +
+                (emModoTodos && ins.tipo_nome ? UI.div('small text-muted fw-normal', SstApi.esc(ins.tipo_nome)) : ''),
                 'text-center text-nowrap'
             );
         }).join('');
