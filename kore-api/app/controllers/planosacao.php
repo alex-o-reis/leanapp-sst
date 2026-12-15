@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../../kore/Controller.php';
 require_once __DIR__ . '/../../kore/Model.php';
 require_once __DIR__ . '/../helpers/Nr28Helper.php';
+require_once __DIR__ . '/../helpers/SstLembretesHelper.php';
 
 /**
  * Controller REST da Central de Planos de Ação.
@@ -451,5 +452,210 @@ class Planosacao extends Controller
         {
             return 0;
         }
+    }
+
+    /**
+     * GET /planosacao/lembretes
+     * Retorna regras cadastradas, planos elegíveis hoje, histórico de envios e status SMTP.
+     */
+    public function get_lembretes()
+    {
+        $regras = SstLembretesHelper::listarRegras();
+        $elegiveis = SstLembretesHelper::listarPendenciasElegiveis($regras);
+        $logs = SstLembretesHelper::listarLogs(60);
+        $smtp = SstMailer::obterConfigSmtp(true);
+
+        return $this->json([
+            'regras' => $regras,
+            'elegiveis' => $elegiveis,
+            'logs' => $logs,
+            'smtp' => $smtp
+        ]);
+    }
+
+    /**
+     * POST /planosacao/lembrete
+     * Cadastra uma ou mais regras de e-mail (aceita múltiplos e-mails separados por vírgula ou ponto-e-vírgula).
+     */
+    public function post_lembrete()
+    {
+        $data = $this->request->input();
+        $rawEmails = (string) ($data['email'] ?? '');
+        $partes = preg_split('/[,;\s]+/', trim($rawEmails), -1, PREG_SPLIT_NO_EMPTY);
+        $emails = [];
+        foreach ($partes as $p)
+        {
+            $p = strtolower(trim($p));
+            if (filter_var($p, FILTER_VALIDATE_EMAIL))
+            {
+                $emails[] = $p;
+            }
+        }
+        $emails = array_values(array_unique($emails));
+
+        if (empty($emails))
+        {
+            return $this->error('Informe pelo menos um e-mail válido.', 422);
+        }
+
+        $nome = trim((string) ($data['nome_destinatario'] ?? ''));
+        $obraId = !empty($data['obra_id']) ? (int) $data['obra_id'] : null;
+        $dias = max(0, min(365, (int) ($data['dias_antecedencia'] ?? 5)));
+        $incAtrasados = isset($data['incluir_atrasados']) ? (!empty($data['incluir_atrasados']) ? 1 : 0) : 1;
+        $ativo = isset($data['ativo']) ? (!empty($data['ativo']) ? 1 : 0) : 1;
+
+        foreach ($emails as $email)
+        {
+            Model::query(
+                "INSERT INTO planos_acao_lembretes_regras
+                    (nome_destinatario, email, obra_id, dias_antecedencia, incluir_atrasados, ativo)
+                 VALUES (?, ?, ?, ?, ?, ?)",
+                [$nome !== '' ? $nome : null, $email, $obraId, $dias, $incAtrasados, $ativo]
+            );
+        }
+
+        $regras = SstLembretesHelper::listarRegras();
+        $elegiveis = SstLembretesHelper::listarPendenciasElegiveis($regras);
+
+        return $this->json([
+            'message' => count($emails) . ' regra(s) de lembrete cadastrada(s) com sucesso!',
+            'regras' => $regras,
+            'elegiveis' => $elegiveis
+        ], 201);
+    }
+
+    /**
+     * PUT /planosacao/lembrete/{id}
+     * Atualiza status (ativo/pausado) ou parâmetros de uma regra de lembrete.
+     */
+    public function put_lembrete($id = null)
+    {
+        if (!$id)
+        {
+            return $this->error('ID da regra não informado.', 400);
+        }
+
+        $regraId = (int) $id;
+        $existing = Model::query("SELECT * FROM planos_acao_lembretes_regras WHERE id = ? LIMIT 1", [$regraId])->fetch(PDO::FETCH_ASSOC);
+        if (!$existing)
+        {
+            return $this->error('Regra não encontrada.', 404);
+        }
+
+        $data = $this->request->input();
+        $email = array_key_exists('email', $data) ? strtolower(trim((string) $data['email'])) : (string) $existing['email'];
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL))
+        {
+            return $this->error('E-mail inválido.', 422);
+        }
+
+        $nome = array_key_exists('nome_destinatario', $data) ? trim((string) $data['nome_destinatario']) : (string) ($existing['nome_destinatario'] ?? '');
+        $obraId = array_key_exists('obra_id', $data) ? (!empty($data['obra_id']) ? (int) $data['obra_id'] : null) : ($existing['obra_id'] ? (int) $existing['obra_id'] : null);
+        $dias = array_key_exists('dias_antecedencia', $data) ? max(0, min(365, (int) $data['dias_antecedencia'])) : (int) $existing['dias_antecedencia'];
+        $incAtrasados = array_key_exists('incluir_atrasados', $data) ? (!empty($data['incluir_atrasados']) ? 1 : 0) : (int) $existing['incluir_atrasados'];
+        $ativo = array_key_exists('ativo', $data) ? (!empty($data['ativo']) ? 1 : 0) : (int) $existing['ativo'];
+
+        Model::query(
+            "UPDATE planos_acao_lembretes_regras
+             SET nome_destinatario = ?, email = ?, obra_id = ?, dias_antecedencia = ?, incluir_atrasados = ?, ativo = ?, updated_at = CURRENT_TIMESTAMP
+             WHERE id = ?",
+            [$nome !== '' ? $nome : null, $email, $obraId, $dias, $incAtrasados, $ativo, $regraId]
+        );
+
+        return $this->json([
+            'message' => 'Regra atualizada com sucesso!',
+            'regras' => SstLembretesHelper::listarRegras()
+        ]);
+    }
+
+    /**
+     * DELETE /planosacao/lembrete/{id}
+     * Remove uma regra de envio de lembrete.
+     */
+    public function delete_lembrete($id = null)
+    {
+        if (!$id)
+        {
+            return $this->error('ID da regra não informado.', 400);
+        }
+        Model::query("DELETE FROM planos_acao_lembretes_regras WHERE id = ?", [(int) $id]);
+        return $this->json([
+            'message' => 'Regra removida com sucesso.',
+            'regras' => SstLembretesHelper::listarRegras()
+        ]);
+    }
+
+    /**
+     * POST /planosacao/processarlembretes
+     * Executa o motor automático (ou envio de teste direcionado a uma regra).
+     */
+    public function post_processarlembretes()
+    {
+        $data = $this->request->input();
+        $forcarTeste = !empty($data['forcar_teste']);
+        $regraId = !empty($data['regra_id']) ? (int) $data['regra_id'] : null;
+
+        $res = SstLembretesHelper::processar($forcarTeste, $regraId);
+        $res['logs'] = SstLembretesHelper::listarLogs(60);
+        $res['elegiveis'] = SstLembretesHelper::listarPendenciasElegiveis();
+
+        return $this->json($res);
+    }
+
+    /**
+     * GET /planosacao/smtpconfig
+     */
+    public function get_smtpconfig()
+    {
+        return $this->json(SstMailer::obterConfigSmtp(true));
+    }
+
+    /**
+     * POST /planosacao/smtpconfig
+     * Salva parâmetros SMTP locais (preserva senha anterior se campo vier vazio).
+     */
+    public function post_smtpconfig()
+    {
+        $data = $this->request->input();
+        $atual = Model::query("SELECT * FROM sst_config_smtp WHERE id = 1 LIMIT 1")->fetch(PDO::FETCH_ASSOC);
+
+        $ativo = !empty($data['ativo']) ? 1 : 0;
+        $host = trim((string) ($data['smtp_host'] ?? ''));
+        $port = max(1, (int) ($data['smtp_port'] ?? 587));
+        $seg  = strtolower(trim((string) ($data['smtp_seguranca'] ?? 'tls')));
+        if (!in_array($seg, ['tls', 'ssl', 'none'], true))
+        {
+            $seg = 'tls';
+        }
+        $user = trim((string) ($data['smtp_usuario'] ?? ''));
+        $passInput = (string) ($data['smtp_senha'] ?? '');
+        $pass = ($passInput !== '') ? $passInput : ($atual['smtp_senha'] ?? '');
+        $fromEmail = trim((string) ($data['remetente_email'] ?? $user));
+        $fromName  = trim((string) ($data['remetente_nome'] ?? 'LeanApp SST')) ?: 'LeanApp SST';
+
+        if ($atual)
+        {
+            Model::query(
+                "UPDATE sst_config_smtp
+                 SET ativo = ?, smtp_host = ?, smtp_port = ?, smtp_seguranca = ?, smtp_usuario = ?, smtp_senha = ?,
+                     remetente_email = ?, remetente_nome = ?, updated_at = CURRENT_TIMESTAMP
+                 WHERE id = 1",
+                [$ativo, $host, $port, $seg, $user, $pass, $fromEmail, $fromName]
+            );
+        }
+        else
+        {
+            Model::query(
+                "INSERT INTO sst_config_smtp
+                    (id, ativo, smtp_host, smtp_port, smtp_seguranca, smtp_usuario, smtp_senha, remetente_email, remetente_nome)
+                 VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)",
+                [$ativo, $host, $port, $seg, $user, $pass, $fromEmail, $fromName]
+            );
+        }
+
+        return $this->json([
+            'message' => 'Configuração SMTP salva com sucesso!',
+            'smtp' => SstMailer::obterConfigSmtp(true)
+        ]);
     }
 }

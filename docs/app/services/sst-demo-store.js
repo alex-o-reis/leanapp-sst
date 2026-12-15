@@ -952,8 +952,263 @@ class SstDemoStore
         }
     }
 
+    static ensureLembretes(db)
+    {
+        if (!db.seq) db.seq = {};
+        if (!db.seq.lembretes) db.seq.lembretes = 1;
+        if (!db.seq.lembretesLogs) db.seq.lembretesLogs = 1;
+        if (!Array.isArray(db.lembretes_regras)) db.lembretes_regras = [];
+        if (!Array.isArray(db.lembretes_logs)) db.lembretes_logs = [];
+        if (!db.smtp_config)
+        {
+            db.smtp_config = {
+                ativo: 0,
+                smtp_host: '',
+                smtp_port: 587,
+                smtp_seguranca: 'tls',
+                smtp_usuario: '',
+                has_senha: false,
+                remetente_email: '',
+                remetente_nome: 'LeanApp SST',
+                configurado: false
+            };
+        }
+    }
+
+    static listarElegiveisLembretes(db, regraFiltroId = null)
+    {
+        SstDemoStore.ensureLembretes(db);
+        let hoje = SstApi.todayIso();
+        let toUtcDay = function(iso)
+        {
+            let pts = String(iso || '').substring(0, 10).split('-').map(Number);
+            if (pts.length !== 3 || !pts[0]) return null;
+            return Math.floor(Date.UTC(pts[0], pts[1] - 1, pts[2]) / 86400000);
+        };
+        let hojeDia = toUtcDay(hoje);
+        let planos = SstDemoStore.planos(db, 'GET', null, null, {}, {}).filter(function(p)
+        {
+            return p.status !== 'Concluída' && p.prazo && toUtcDay(p.prazo) !== null;
+        });
+
+        let elegiveis = [];
+        db.lembretes_regras.forEach(function(regra)
+        {
+            if (Number(regra.ativo) !== 1) return;
+            if (regraFiltroId !== null && Number(regra.id) !== Number(regraFiltroId)) return;
+            let diasAnt = Math.max(0, Number(regra.dias_antecedencia || 0));
+            let incAtrasados = Number(regra.incluir_atrasados ?? 1) === 1;
+            let regraObraId = regra.obra_id ? Number(regra.obra_id) : null;
+
+            planos.forEach(function(p)
+            {
+                if (regraObraId !== null && Number(p.obra_id) !== regraObraId) return;
+                let prazoDia = toUtcDay(p.prazo);
+                let diasRestantes = prazoDia - hojeDia;
+                let dentro = (diasRestantes >= 0 && diasRestantes <= diasAnt) || (incAtrasados && diasRestantes < 0);
+                if (!dentro) return;
+
+                let jaEnv = db.lembretes_logs.some(function(l)
+                {
+                    return Number(l.regra_id) === Number(regra.id) &&
+                        Number(l.plano_acao_id) === Number(p.id) &&
+                        l.data_referencia === hoje &&
+                        l.modo_envio !== 'erro';
+                });
+                elegiveis.push({
+                    regra: Object.assign({}, regra),
+                    plano: p,
+                    dias_restantes: diasRestantes,
+                    data_referencia: hoje,
+                    ja_enviado_hoje: jaEnv
+                });
+            });
+        });
+
+        return elegiveis;
+    }
+
     static planos(db, method, p1, p2, data, params)
     {
+        SstDemoStore.ensureLembretes(db);
+
+        if (method === 'GET' && p1 === 'lembretes')
+        {
+            let regras = db.lembretes_regras.map(function(r)
+            {
+                let ob = r.obra_id ? db.obras.find(function(x) { return Number(x.id) === Number(r.obra_id); }) : null;
+                let bs = ob ? db.bases.find(function(x) { return Number(x.id) === Number(ob.base_id); }) : null;
+                return Object.assign({}, r, {
+                    obra_nome: ob ? ob.nome : null,
+                    base_codigo: bs ? bs.codigo : null
+                });
+            });
+            return {
+                regras: regras,
+                elegiveis: SstDemoStore.listarElegiveisLembretes(db),
+                logs: db.lembretes_logs.slice(0, 60),
+                smtp: Object.assign({}, db.smtp_config)
+            };
+        }
+
+        if (method === 'POST' && p1 === 'lembrete')
+        {
+            let raw = String((data && data.email) || '');
+            let parts = raw.split(/[,;\s]+/).map(function(s) { return s.trim().toLowerCase(); }).filter(Boolean);
+            let validos = Array.from(new Set(parts.filter(function(s) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s); })));
+            if (!validos.length) throw new Error('Informe pelo menos um e-mail válido.');
+
+            let dias = Math.max(0, Math.min(365, Number(data.dias_antecedencia ?? 5)));
+            let incAtrasados = (data.incluir_atrasados === undefined || data.incluir_atrasados) ? 1 : 0;
+            let obraId = data.obra_id ? Number(data.obra_id) : null;
+            let nomeDest = (data.nome_destinatario || '').trim() || null;
+
+            validos.forEach(function(em)
+            {
+                db.lembretes_regras.unshift({
+                    id: db.seq.lembretes++,
+                    nome_destinatario: nomeDest,
+                    email: em,
+                    obra_id: obraId,
+                    dias_antecedencia: dias,
+                    incluir_atrasados: incAtrasados,
+                    ativo: 1,
+                    created_at: new Date().toISOString()
+                });
+            });
+            SstDemoStore.saveDb(db);
+            return {
+                message: validos.length + ' regra(s) de lembrete cadastrada(s) com sucesso!',
+                regras: SstDemoStore.planos(db, 'GET', 'lembretes', null, {}, {}).regras,
+                elegiveis: SstDemoStore.listarElegiveisLembretes(db)
+            };
+        }
+
+        if (method === 'PUT' && p1 === 'lembrete')
+        {
+            let alvo = db.lembretes_regras.find(function(x) { return Number(x.id) === Number(p2); });
+            if (!alvo) throw new Error('Regra não encontrada.');
+            if (data.email !== undefined) alvo.email = String(data.email).trim().toLowerCase();
+            if (data.nome_destinatario !== undefined) alvo.nome_destinatario = (data.nome_destinatario || '').trim() || null;
+            if (data.obra_id !== undefined) alvo.obra_id = data.obra_id ? Number(data.obra_id) : null;
+            if (data.dias_antecedencia !== undefined) alvo.dias_antecedencia = Math.max(0, Math.min(365, Number(data.dias_antecedencia)));
+            if (data.incluir_atrasados !== undefined) alvo.incluir_atrasados = data.incluir_atrasados ? 1 : 0;
+            if (data.ativo !== undefined) alvo.ativo = data.ativo ? 1 : 0;
+            SstDemoStore.saveDb(db);
+            return { message: 'Regra atualizada com sucesso!', regras: SstDemoStore.planos(db, 'GET', 'lembretes', null, {}, {}).regras };
+        }
+
+        if (method === 'DELETE' && p1 === 'lembrete')
+        {
+            db.lembretes_regras = db.lembretes_regras.filter(function(x) { return Number(x.id) !== Number(p2); });
+            SstDemoStore.saveDb(db);
+            return { message: 'Regra removida com sucesso.', regras: SstDemoStore.planos(db, 'GET', 'lembretes', null, {}, {}).regras };
+        }
+
+        if (method === 'POST' && p1 === 'processarlembretes')
+        {
+            let hoje = SstApi.todayIso();
+            let forcar = Boolean(data && data.forcar_teste);
+            let regraId = (data && data.regra_id) ? Number(data.regra_id) : null;
+            let elegiveis = SstDemoStore.listarElegiveisLembretes(db, regraId);
+            let simulados = 0, pulados = 0;
+
+            let registrarLog = function(regra, plano, diasRest)
+            {
+                let prazoBr = SstApi.formatDate(plano.prazo);
+                let urgTxt = diasRest < 0
+                    ? ('ATRASADO há ' + Math.abs(diasRest) + ' dia(s)')
+                    : (diasRest === 0 ? ('VENCE HOJE (' + prazoBr + ')') : ('Vence em ' + diasRest + ' dia(s) (' + prazoBr + ')'));
+                let assuntoEmail = (forcar ? '[TESTE] ' : '') + '[LeanApp SST] Lembrete de Prazo (' + urgTxt + ') — ' + (plano.assunto || 'Plano de Ação');
+                let corpoResumo = 'Obra: ' + (plano.base_codigo ? plano.base_codigo + ' · ' : '') + (plano.obra_nome || 'Obra') +
+                    '\nAssunto: ' + (plano.assunto || '—') +
+                    '\nResponsável: ' + (plano.responsavel || '—') +
+                    '\nPrazo: ' + prazoBr + ' (' + urgTxt + ')' +
+                    '\nAção: ' + (plano.acao_corretiva || '—') +
+                    '\nRegra: avisar a partir de ' + regra.dias_antecedencia + ' dia(s) antes do prazo.';
+                db.lembretes_logs.unshift({
+                    id: db.seq.lembretesLogs++,
+                    regra_id: regra.id,
+                    plano_acao_id: plano.id || 0,
+                    plano_assunto: plano.assunto || '',
+                    plano_prazo: plano.prazo || '',
+                    obra_nome: plano.obra_nome || '',
+                    base_codigo: plano.base_codigo || '',
+                    email_destino: regra.email,
+                    data_referencia: hoje,
+                    dias_restantes: diasRest,
+                    assunto_email: assuntoEmail,
+                    corpo_resumo: corpoResumo,
+                    modo_envio: 'simulado',
+                    erro_detalhe: null,
+                    created_at: new Date().toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' })
+                });
+                simulados++;
+            };
+
+            elegiveis.forEach(function(item)
+            {
+                if (!forcar && item.ja_enviado_hoje)
+                {
+                    pulados++;
+                    return;
+                }
+                registrarLog(item.regra, item.plano, item.dias_restantes);
+            });
+
+            if (forcar && simulados === 0 && regraId !== null)
+            {
+                let regAlvo = db.lembretes_regras.find(function(x) { return Number(x.id) === regraId; });
+                if (regAlvo)
+                {
+                    let aberto = SstDemoStore.planos(db, 'GET', null, null, {}, {}).find(function(x) { return x.status !== 'Concluída'; }) || {
+                        id: 0,
+                        assunto: 'Exemplo de Plano de Ação SST (Teste)',
+                        acao_corretiva: 'Regularizar pendência e anexar evidência.',
+                        responsavel: 'Equipe SST',
+                        obra_nome: 'Obra Exemplo',
+                        base_codigo: 'SST',
+                        prazo: hoje
+                    };
+                    registrarLog(regAlvo, aberto, Number(regAlvo.dias_antecedencia || 0));
+                }
+            }
+
+            SstDemoStore.saveDb(db);
+            return {
+                data_referencia: hoje,
+                total_elegiveis: elegiveis.length,
+                enviados_smtp: 0,
+                simulados: simulados,
+                pulados_duplicidade: pulados,
+                erros: 0,
+                logs: db.lembretes_logs.slice(0, 60),
+                elegiveis: SstDemoStore.listarElegiveisLembretes(db)
+            };
+        }
+
+        if (method === 'GET' && p1 === 'smtpconfig')
+        {
+            return Object.assign({}, db.smtp_config);
+        }
+
+        if (method === 'POST' && p1 === 'smtpconfig')
+        {
+            db.smtp_config = Object.assign({}, db.smtp_config, {
+                ativo: data.ativo ? 1 : 0,
+                smtp_host: data.smtp_host || '',
+                smtp_port: Number(data.smtp_port || 587),
+                smtp_seguranca: data.smtp_seguranca || 'tls',
+                smtp_usuario: data.smtp_usuario || '',
+                has_senha: Boolean(data.smtp_senha) || Boolean(db.smtp_config.has_senha),
+                remetente_email: data.remetente_email || data.smtp_usuario || '',
+                remetente_nome: data.remetente_nome || 'LeanApp SST',
+                configurado: Boolean(data.ativo && data.smtp_host && (data.remetente_email || data.smtp_usuario))
+            });
+            SstDemoStore.saveDb(db);
+            return { message: 'Configuração salva no modo demo (envio real requer servidor PHP local).', smtp: db.smtp_config };
+        }
+
         if (method === 'POST' && p1 === 'evidencia')
         {
             let planoId = Number(p2);

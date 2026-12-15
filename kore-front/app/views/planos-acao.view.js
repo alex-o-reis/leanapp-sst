@@ -8,7 +8,9 @@ class PlanosAcaoView extends View
         super();
         this.params = params || {};
         this.planos = [];
+        this.obras = [];
         this.evidenciasModal = [];
+        this.lembretesState = { regras: [], elegiveis: [], logs: [], smtp: {} };
         this.dtPlanos = null;
         this.renderShell();
         this.carregarFiltrosEPlanos();
@@ -19,7 +21,14 @@ class PlanosAcaoView extends View
         let r = UI.getRenderer();
         SstApi.setPageTitle('Planos de Ação', '#/planos-acao');
 
-        let header = r.pageHeader('Central de Planos de Ação', '');
+        let btnLembretes = UI.button(
+            'btn-abrir-lembretes-pa',
+            UI.icon('bi-bell-fill', 'me-1') +
+            'Automação de Lembretes' +
+            UI.span('badge bg-warning text-dark ms-2 d-none', '0', { id: 'pa-lembretes-badge' }),
+            'btn-outline-primary btn-sm'
+        );
+        let header = r.pageHeader('Central de Planos de Ação', '', btnLembretes);
 
         let toolbarLeft =
             r.nativeSelect('pa-filtro-base', '', [{ value: '', text: 'Bases' }], false, 'form-select-sm w-auto') +
@@ -142,9 +151,141 @@ class PlanosAcaoView extends View
             UI.button('btn-multa-abrir-edicao', UI.icon('bi-sliders', 'me-1') + 'Ajustar Enquadramento', 'btn-primary')
         );
 
-        jQuery('.conteudo-interno').html(header + resumoMultas + tabelaCard + modalEditar + modalCalculoMulta);
+        let navLembretes = UI.element(
+            'ul',
+            { class: 'nav nav-tabs mb-3', id: 'lemb-tabs' },
+            UI.element('li', { class: 'nav-item' },
+                UI.button('tab-btn-lemb-regras', UI.icon('bi-envelope-plus', 'me-1') + 'E-mails e Regras', 'nav-link active', { type: 'button', 'data-lemb-tab': 'regras' })
+            ) +
+            UI.element('li', { class: 'nav-item' },
+                UI.button('tab-btn-lemb-disparos', UI.icon('bi-clock-history', 'me-1') + 'Prévia e Histórico' + UI.span('badge bg-secondary ms-1', '0', { id: 'lemb-tab-elegiveis-count' }), 'nav-link', { type: 'button', 'data-lemb-tab': 'disparos' })
+            ) +
+            UI.element('li', { class: 'nav-item' },
+                UI.button('tab-btn-lemb-smtp', UI.icon('bi-hdd-network', 'me-1') + 'Servidor SMTP', 'nav-link', { type: 'button', 'data-lemb-tab': 'smtp' })
+            )
+        );
+
+        let formRegraLemb = UI.div(
+            'p-3 border rounded bg-light mb-3',
+            UI.div('fw-semibold mb-2 text-dark', UI.icon('bi-plus-circle', 'me-1 text-primary') + 'Cadastrar Novo Lembrete Automático') +
+            UI.row(
+                UI.col(4, UI.input('text', 'lemb-regra-nome', false, 'Nome / Setor (Opcional)', '', false, 'form-control-sm', 'Ex.: Eng. Carlos / SST')) +
+                UI.col(5, UI.input('text', 'lemb-regra-email', true, 'E-mail(s) Destinatário(s)', '', false, 'form-control-sm', 'Ex.: carlos@empresa.com.br, sst@empresa.com')) +
+                UI.col(3, UI.input('number', 'lemb-regra-dias', true, 'Avisar a partir de (dias antes)', '5', false, 'form-control-sm', '', 0, 365, 1))
+            ) +
+            UI.row(
+                UI.col(5, r.nativeSelect('lemb-regra-obra', 'Obra / Base', [{ value: '', text: 'Todas as Obras' }], false, 'form-select-sm')) +
+                UI.col(4, UI.div('pt-4', UI.switch('lemb-regra-atrasados', true, 'Continuar avisando se vencer (atrasados)'))) +
+                UI.col(3, UI.div('pt-3 text-end', UI.button('btn-salvar-regra-lemb', UI.icon('bi-plus-lg', 'me-1') + 'Cadastrar Regra', 'btn-primary btn-sm w-100')))
+            ) +
+            UI.small('Regra diária: quando faltarem X dias ou menos para o prazo de término de um Plano de Ação em aberto, o sistema dispara o lembrete para os e-mails cadastrados.', 'text-muted d-block mt-2')
+        );
+
+        let tabRegras = UI.div(
+            'lemb-pane',
+            formRegraLemb +
+            UI.div('table-responsive',
+                UI.table(
+                    UI.thead(UI.tr(
+                        UI.th('Destinatário / E-mail') +
+                        UI.th('Obra') +
+                        UI.th('Gatilho (Início dos Avisos)') +
+                        UI.th('Status') +
+                        UI.th('Ações', 'text-end')
+                    )) +
+                    UI.tbody('', '', { id: 'lemb-regras-tbody' }),
+                    'table table-sm table-hover align-middle mb-0'
+                )
+            ),
+            { id: 'lemb-pane-regras' }
+        );
+
+        let tabDisparos = UI.div(
+            'lemb-pane d-none',
+            UI.div('d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 p-2 border rounded bg-light',
+                UI.div('small text-muted', '', { id: 'lemb-resumo-disparo' }) +
+                UI.button('btn-executar-lembretes-agora', UI.icon('bi-send-check', 'me-1') + 'Executar Automação Agora', 'btn-success btn-sm')
+            ) +
+            UI.h6(UI.icon('bi-calendar-event', 'me-1 text-warning') + 'Planos dentro da janela de lembrete hoje', 'fw-bold mb-2') +
+            UI.div('table-responsive mb-3',
+                UI.table(
+                    UI.thead(UI.tr(
+                        UI.th('Obra / Plano') +
+                        UI.th('Prazo / Contagem') +
+                        UI.th('E-mail Destino') +
+                        UI.th('Regra') +
+                        UI.th('Hoje', 'text-end')
+                    )) +
+                    UI.tbody('', '', { id: 'lemb-elegiveis-tbody' }),
+                    'table table-sm table-bordered align-middle mb-0'
+                )
+            ) +
+            UI.h6(UI.icon('bi-journal-check', 'me-1 text-primary') + 'Histórico de Lembretes Disparados / Simulados', 'fw-bold mb-2') +
+            UI.div('card border-primary mb-3 d-none',
+                UI.div('card-header bg-primary-subtle py-2 px-3 d-flex justify-content-between align-items-center',
+                    UI.strong(UI.icon('bi-envelope-open', 'me-1') + 'Pré-visualização do Lembrete') +
+                    UI.button('btn-fechar-preview-email', UI.icon('bi-x-lg'), 'btn-outline-secondary btn-sm')
+                ) +
+                UI.div('card-body p-3', '', { id: 'lemb-preview-email-body' }),
+                { id: 'lemb-inline-preview' }
+            ) +
+            UI.div('table-responsive',
+                UI.table(
+                    UI.thead(UI.tr(
+                        UI.th('Data / Hora') +
+                        UI.th('Destinatário') +
+                        UI.th('Assunto do E-mail') +
+                        UI.th('Modo') +
+                        UI.th('Detalhes', 'text-end')
+                    )) +
+                    UI.tbody('', '', { id: 'lemb-logs-tbody' }),
+                    'table table-sm table-hover align-middle mb-0'
+                )
+            ),
+            { id: 'lemb-pane-disparos' }
+        );
+
+        let tabSmtp = UI.div(
+            'lemb-pane d-none',
+            UI.div('alert alert-info py-2 px-3 small mb-3',
+                UI.icon('bi-info-circle', 'me-1') +
+                'Configure abaixo um servidor SMTP para envio real de e-mails no ambiente PHP local (ou agende via cron: php kore-api/kore.php lembretes). No modo Demonstração (GitHub Pages), os envios ficam registrados no histórico do navegador para simulação.'
+            ) +
+            UI.div('mb-2', UI.switch('lemb-smtp-ativo', false, 'Habilitar envio real de e-mails via servidor SMTP')) +
+            UI.row(
+                UI.col(6, UI.input('text', 'lemb-smtp-host', false, 'Servidor SMTP (Host)', '', false, 'form-control-sm', 'Ex.: smtp.gmail.com ou smtp.office365.com')) +
+                UI.col(3, UI.input('number', 'lemb-smtp-port', false, 'Porta', '587', false, 'form-control-sm')) +
+                UI.col(3, r.nativeSelect('lemb-smtp-seg', 'Segurança', [
+                    { value: 'tls', text: 'STARTTLS (587)' },
+                    { value: 'ssl', text: 'SSL/TLS (465)' },
+                    { value: 'none', text: 'Sem criptografia' }
+                ], false, 'form-select-sm'))
+            ) +
+            UI.row(
+                UI.col(6, UI.input('text', 'lemb-smtp-user', false, 'Usuário SMTP', '', false, 'form-control-sm', 'Ex.: alertas@suaempresa.com.br')) +
+                UI.col(6, UI.input('password', 'lemb-smtp-pass', false, 'Senha / Senha de App', '', false, 'form-control-sm', 'Deixe vazio para manter a senha atual'))
+            ) +
+            UI.row(
+                UI.col(6, UI.input('email', 'lemb-smtp-from-email', false, 'E-mail Remetente', '', false, 'form-control-sm', 'Ex.: sst@suaempresa.com.br')) +
+                UI.col(6, UI.input('text', 'lemb-smtp-from-name', false, 'Nome Remetente', 'LeanApp SST', false, 'form-control-sm'))
+            ) +
+            UI.div('text-end mt-2',
+                UI.button('btn-salvar-smtp-lemb', UI.icon('bi-check2-circle', 'me-1') + 'Salvar Configuração SMTP', 'btn-primary btn-sm')
+            ),
+            { id: 'lemb-pane-smtp' }
+        );
+
+        let modalLembretes = UI.modal(
+            'modal-lembretes-pa',
+            UI.icon('bi-bell-fill', 'me-2 text-primary') + 'Automação de Lembretes por E-mail · Planos de Ação',
+            navLembretes + tabRegras + tabDisparos + tabSmtp,
+            UI.button('btn-fechar-modal-lemb', 'Fechar', 'btn-outline-secondary', { 'data-bs-dismiss': 'modal' })
+        );
+
+        jQuery('.conteudo-interno').html(header + resumoMultas + tabelaCard + modalEditar + modalCalculoMulta + modalLembretes);
         jQuery('#modal-editar-pa .modal-dialog').addClass('modal-lg');
         jQuery('#modal-calculo-multa .modal-dialog').addClass('modal-lg');
+        jQuery('#modal-lembretes-pa .modal-dialog').addClass('modal-xl');
         this.multaModalPlanoId = null;
         this.bindEvents();
     }
@@ -276,6 +417,292 @@ class PlanosAcaoView extends View
             }
             await self.salvarModalPlano('Concluída');
         });
+
+        // === Automação de Lembretes por E-mail ===
+        jQuery(document).on('click.paView', '#btn-abrir-lembretes-pa', async function()
+        {
+            await self.carregarDadosLembretes();
+            self.ativarAbaLembretes('regras');
+            UI.showModal('modal-lembretes-pa');
+        });
+
+        jQuery(document).on('click.paView', '#lemb-tabs .nav-link', function()
+        {
+            let tab = jQuery(this).data('lemb-tab');
+            self.ativarAbaLembretes(tab);
+        });
+
+        jQuery(document).on('click.paView', '#btn-salvar-regra-lemb', async function()
+        {
+            let email = (jQuery('#lemb-regra-email').val() || '').trim();
+            let dias = Number(jQuery('#lemb-regra-dias').val());
+            if (!email)
+            {
+                SstApi.toast('Informe pelo menos um e-mail destinatário.', 'warning');
+                return;
+            }
+            if (Number.isNaN(dias) || dias < 0)
+            {
+                SstApi.toast('Informe a partir de quantos dias antes do prazo o lembrete deve iniciar.', 'warning');
+                return;
+            }
+
+            let res = await SstApi.post('planosacao/lembrete', {
+                nome_destinatario: (jQuery('#lemb-regra-nome').val() || '').trim(),
+                email: email,
+                dias_antecedencia: Math.floor(dias),
+                obra_id: jQuery('#lemb-regra-obra').val() || null,
+                incluir_atrasados: jQuery('#lemb-regra-atrasados').is(':checked') ? 1 : 0
+            });
+            jQuery('#lemb-regra-nome').val('');
+            jQuery('#lemb-regra-email').val('');
+            await self.carregarDadosLembretes();
+            self.renderTabelaPlanos();
+            let qtdEl = (res && Array.isArray(res.elegiveis)) ? res.elegiveis.length : 0;
+            SstApi.toast((res && res.message ? res.message : 'Regra salva!') + ' (' + qtdEl + ' plano(s) na janela hoje)');
+        });
+
+        jQuery(document).on('click.paView', '.btn-toggle-lemb-regra', async function()
+        {
+            let id = Number(jQuery(this).data('id'));
+            let ativoAtual = Number(jQuery(this).data('ativo')) === 1;
+            await SstApi.put('planosacao/lembrete/' + id, { ativo: ativoAtual ? 0 : 1 });
+            await self.carregarDadosLembretes();
+            self.renderTabelaPlanos();
+            SstApi.toast(ativoAtual ? 'Regra pausada.' : 'Regra reativada!');
+        });
+
+        jQuery(document).on('click.paView', '.btn-testar-lemb-regra', async function()
+        {
+            let id = Number(jQuery(this).data('id'));
+            let res = await SstApi.post('planosacao/processarlembretes', { forcar_teste: true, regra_id: id });
+            await self.carregarDadosLembretes();
+            self.ativarAbaLembretes('disparos');
+            let msg = (res && res.enviados_smtp > 0)
+                ? ('E-mail de teste enviado via SMTP (' + res.enviados_smtp + ')!')
+                : 'Lembrete de teste registrado na aba Prévia e Histórico!';
+            SstApi.toast(msg);
+        });
+
+        jQuery(document).on('click.paView', '.btn-del-lemb-regra', function()
+        {
+            let id = Number(jQuery(this).data('id'));
+            let email = String(jQuery(this).data('email') || '');
+            SstApi.confirm(
+                'Remover Regra de Lembrete',
+                'Deseja excluir o lembrete automático para "' + email + '"?',
+                async function()
+                {
+                    await SstApi.del('planosacao/lembrete/' + id);
+                    await self.carregarDadosLembretes();
+                    self.renderTabelaPlanos();
+                    SstApi.toast('Regra removida.');
+                }
+            );
+        });
+
+        jQuery(document).on('click.paView', '#btn-executar-lembretes-agora', async function()
+        {
+            let res = await SstApi.post('planosacao/processarlembretes', { forcar_teste: false });
+            await self.carregarDadosLembretes();
+            let totalNovos = Number(res.enviados_smtp || 0) + Number(res.simulados || 0);
+            if (totalNovos > 0)
+            {
+                SstApi.toast('Automação executada: ' + totalNovos + ' lembrete(s) processado(s)!');
+            }
+            else if (Number(res.pulados_duplicidade || 0) > 0)
+            {
+                SstApi.toast('Todos os planos elegíveis já foram notificados hoje.', 'info');
+            }
+            else
+            {
+                SstApi.toast('Nenhum plano em aberto dentro da janela configurada hoje.', 'info');
+            }
+        });
+
+        jQuery(document).on('click.paView', '.btn-ver-log-email', function()
+        {
+            let id = Number(jQuery(this).data('id'));
+            let log = (self.lembretesState.logs || []).find(function(x) { return Number(x.id) === id; });
+            if (!log)
+            {
+                return;
+            }
+            let corpoHtml = UI.div('mb-2', UI.strong('Para: ') + SstApi.esc(log.email_destino)) +
+                UI.div('mb-2', UI.strong('Assunto: ') + SstApi.esc(log.assunto_email)) +
+                UI.div('p-3 border rounded bg-light font-monospace small', SstApi.esc(log.corpo_resumo || '').replace(/\n/g, UI.br())) +
+                (log.erro_detalhe ? UI.div('alert alert-danger py-2 px-3 small mt-2 mb-0', SstApi.esc(log.erro_detalhe)) : '');
+            jQuery('#lemb-preview-email-body').html(corpoHtml);
+            jQuery('#lemb-inline-preview').removeClass('d-none');
+        });
+
+        jQuery(document).on('click.paView', '#btn-fechar-preview-email', function()
+        {
+            jQuery('#lemb-inline-preview').addClass('d-none');
+        });
+
+        jQuery(document).on('click.paView', '#btn-salvar-smtp-lemb', async function()
+        {
+            let payload = {
+                ativo: jQuery('#lemb-smtp-ativo').is(':checked') ? 1 : 0,
+                smtp_host: (jQuery('#lemb-smtp-host').val() || '').trim(),
+                smtp_port: Number(jQuery('#lemb-smtp-port').val() || 587),
+                smtp_seguranca: jQuery('#lemb-smtp-seg').val() || 'tls',
+                smtp_usuario: (jQuery('#lemb-smtp-user').val() || '').trim(),
+                smtp_senha: jQuery('#lemb-smtp-pass').val() || '',
+                remetente_email: (jQuery('#lemb-smtp-from-email').val() || '').trim(),
+                remetente_nome: (jQuery('#lemb-smtp-from-name').val() || 'LeanApp SST').trim()
+            };
+            let res = await SstApi.post('planosacao/smtpconfig', payload);
+            jQuery('#lemb-smtp-pass').val('');
+            await self.carregarDadosLembretes();
+            SstApi.toast((res && res.message) ? res.message : 'Configuração SMTP salva!');
+        });
+    }
+
+    ativarAbaLembretes(tab)
+    {
+        jQuery('#lemb-tabs .nav-link').removeClass('active');
+        jQuery('#lemb-tabs .nav-link[data-lemb-tab="' + tab + '"]').addClass('active');
+        jQuery('.lemb-pane').addClass('d-none');
+        jQuery('#lemb-pane-' + tab).removeClass('d-none');
+    }
+
+    async carregarDadosLembretes()
+    {
+        try
+        {
+            let data = await SstApi.get('planosacao/lembretes');
+            this.lembretesState = {
+                regras: (data && Array.isArray(data.regras)) ? data.regras : [],
+                elegiveis: (data && Array.isArray(data.elegiveis)) ? data.elegiveis : [],
+                logs: (data && Array.isArray(data.logs)) ? data.logs : [],
+                smtp: (data && data.smtp) ? data.smtp : {}
+            };
+            this.renderModalLembretes();
+        }
+        catch (e)
+        {
+            console.warn('Falha ao carregar lembretes:', e);
+        }
+    }
+
+    renderModalLembretes()
+    {
+        let r = UI.getRenderer();
+        let st = this.lembretesState;
+        let regrasAtivas = st.regras.filter(function(x) { return Number(x.ativo) === 1; }).length;
+        let $badgeTop = jQuery('#pa-lembretes-badge');
+        if (regrasAtivas > 0 || st.elegiveis.length > 0)
+        {
+            $badgeTop.text(st.elegiveis.length > 0 ? (st.elegiveis.length + ' alerta(s)') : (regrasAtivas + ' regra(s)')).removeClass('d-none');
+        }
+        else
+        {
+            $badgeTop.addClass('d-none');
+        }
+        jQuery('#lemb-tab-elegiveis-count').text(String(st.elegiveis.length));
+
+        let regrasHtml = st.regras.length
+            ? st.regras.map(function(rg)
+            {
+                let ativo = Number(rg.ativo) === 1;
+                let obraTxt = rg.obra_id ? ((rg.base_codigo ? rg.base_codigo + ' · ' : '') + (rg.obra_nome || ('Obra #' + rg.obra_id))) : 'Todas as Obras';
+                let gatilhoTxt = Number(rg.dias_antecedencia) === 0
+                    ? 'No dia do vencimento'
+                    : ('A partir de ' + rg.dias_antecedencia + ' dia(s) antes');
+                let incAtr = Number(rg.incluir_atrasados ?? 1) === 1 ? r.statusBadge('+ Atrasados', 'danger', 'ms-1') : '';
+                let statusBadge = ativo ? r.statusBadge('Ativa', 'success') : r.statusBadge('Pausada', 'secondary');
+
+                let acoes = r.tableActions(
+                    UI.button('', UI.icon('bi-send', 'me-1') + 'Testar', 'btn-outline-primary btn-sm btn-testar-lemb-regra', { 'data-id': rg.id, title: 'Disparar lembrete de teste' }) +
+                    UI.button('', UI.icon(ativo ? 'bi-pause-circle' : 'bi-play-circle'), 'btn-outline-secondary btn-sm btn-toggle-lemb-regra', { 'data-id': rg.id, 'data-ativo': ativo ? '1' : '0', title: ativo ? 'Pausar regra' : 'Reativar regra' }) +
+                    UI.button('', UI.icon('bi-trash'), 'btn-outline-danger btn-sm btn-del-lemb-regra', { 'data-id': rg.id, 'data-email': rg.email, title: 'Excluir regra' })
+                );
+
+                return UI.tr(
+                    UI.td((rg.nome_destinatario ? (UI.strong(SstApi.esc(rg.nome_destinatario)) + UI.br()) : '') + UI.span('small text-primary', SstApi.esc(rg.email))) +
+                    UI.td(SstApi.esc(obraTxt)) +
+                    UI.td(r.statusBadge(gatilhoTxt, 'info') + incAtr) +
+                    UI.td(statusBadge) +
+                    UI.td(acoes, 'text-end')
+                );
+            }).join('')
+            : UI.tr(UI.td('Nenhuma regra cadastrada ainda. Adicione um e-mail e escolha quantos dias antes do prazo os lembretes devem começar.', 'text-center text-muted py-3', { colspan: '5' }));
+        jQuery('#lemb-regras-tbody').html(regrasHtml);
+
+        let pendentesHoje = st.elegiveis.filter(function(x) { return !x.ja_enviado_hoje; }).length;
+        jQuery('#lemb-resumo-disparo').html(
+            UI.strong(String(st.elegiveis.length) + ' alerta(s) na janela hoje') +
+            ' (' + pendentesHoje + ' pendente(s) de envio) · Fuso horário ' + UI.code('America/Sao_Paulo')
+        );
+
+        let elHtml = st.elegiveis.length
+            ? st.elegiveis.map(function(item)
+            {
+                let pl = item.plano || {};
+                let rg = item.regra || {};
+                let dr = Number(item.dias_restantes || 0);
+                let contBadge = dr < 0
+                    ? r.statusBadge('Atrasado há ' + Math.abs(dr) + 'd', 'danger')
+                    : (dr === 0 ? r.statusBadge('Vence hoje', 'warning') : r.statusBadge('Falta(m) ' + dr + 'd', 'info'));
+                let enviadoBadge = item.ja_enviado_hoje
+                    ? r.statusBadge('Notificado hoje', 'success')
+                    : r.statusBadge('Aguardando envio', 'warning');
+
+                return UI.tr(
+                    UI.td(UI.strong(SstApi.esc(pl.obra_nome || 'Obra')) + UI.br() + UI.small(SstApi.esc(pl.assunto || '—'), 'text-muted')) +
+                    UI.td(SstApi.formatDate(pl.prazo) + UI.br() + contBadge) +
+                    UI.td(SstApi.esc(rg.email || '—')) +
+                    UI.td('≤ ' + Number(rg.dias_antecedencia || 0) + 'd antes') +
+                    UI.td(enviadoBadge, 'text-end')
+                );
+            }).join('')
+            : UI.tr(UI.td('Nenhum plano em aberto dentro da janela das regras ativas para a data de hoje.', 'text-center text-muted py-3', { colspan: '5' }));
+        jQuery('#lemb-elegiveis-tbody').html(elHtml);
+
+        let logsHtml = st.logs.length
+            ? st.logs.map(function(lg)
+            {
+                let modoBadge = lg.modo_envio === 'smtp'
+                    ? r.statusBadge('Enviado SMTP', 'success')
+                    : (lg.modo_envio === 'erro' ? r.statusBadge('Erro SMTP', 'danger') : r.statusBadge('Simulado / Log', 'info'));
+                return UI.tr(
+                    UI.td(SstApi.esc(lg.created_at || lg.data_referencia || '—'), 'text-nowrap small') +
+                    UI.td(SstApi.esc(lg.email_destino || '—')) +
+                    UI.td(SstApi.esc(lg.assunto_email || '—'), 'small') +
+                    UI.td(modoBadge) +
+                    UI.td(UI.button('', UI.icon('bi-eye'), 'btn-outline-secondary btn-sm btn-ver-log-email', { 'data-id': lg.id, title: 'Ver mensagem do lembrete' }), 'text-end')
+                );
+            }).join('')
+            : UI.tr(UI.td('Nenhum lembrete disparado ainda.', 'text-center text-muted py-3', { colspan: '5' }));
+        jQuery('#lemb-logs-tbody').html(logsHtml);
+
+        let smtp = st.smtp || {};
+        jQuery('#lemb-smtp-ativo').prop('checked', Number(smtp.ativo) === 1);
+        jQuery('#lemb-smtp-host').val(smtp.smtp_host || '');
+        jQuery('#lemb-smtp-port').val(smtp.smtp_port || 587);
+        jQuery('#lemb-smtp-seg').val(smtp.smtp_seguranca || 'tls');
+        jQuery('#lemb-smtp-user').val(smtp.smtp_usuario || '');
+        jQuery('#lemb-smtp-from-email').val(smtp.remetente_email || '');
+        jQuery('#lemb-smtp-from-name').val(smtp.remetente_nome || 'LeanApp SST');
+    }
+
+    calcularDiasAtePrazo(prazoIso)
+    {
+        if (!prazoIso)
+        {
+            return null;
+        }
+        let hojePts = String(SstApi.todayIso()).substring(0, 10).split('-').map(Number);
+        let prazoPts = String(prazoIso).substring(0, 10).split('-').map(Number);
+        if (hojePts.length !== 3 || prazoPts.length !== 3 || !prazoPts[0])
+        {
+            return null;
+        }
+        let dHoje = Math.floor(Date.UTC(hojePts[0], hojePts[1] - 1, hojePts[2]) / 86400000);
+        let dPrazo = Math.floor(Date.UTC(prazoPts[0], prazoPts[1] - 1, prazoPts[2]) / 86400000);
+        return dPrazo - dHoje;
     }
 
     async salvarModalPlano(statusSel)
@@ -397,6 +824,7 @@ class PlanosAcaoView extends View
             SstApi.get('bases'),
             SstApi.get('obras')
         ]);
+        this.obras = obras || [];
 
         let $b = jQuery('#pa-filtro-base').empty().append(jQuery('<option>', { value: '', text: 'Bases' }));
         (bases || []).forEach(function(x)
@@ -405,17 +833,31 @@ class PlanosAcaoView extends View
         });
 
         let $o = jQuery('#pa-filtro-obra').empty().append(jQuery('<option>', { value: '', text: 'Obras' }));
-        (obras || []).forEach(function(x)
+        let $oLemb = jQuery('#lemb-regra-obra').empty().append(jQuery('<option>', { value: '', text: 'Todas as Obras' }));
+        this.obras.forEach(function(x)
         {
             $o.append(jQuery('<option>', { value: x.id, text: x.nome }));
+            $oLemb.append(jQuery('<option>', { value: x.id, text: x.nome }));
         });
+
+        await this.carregarDadosLembretes();
+
+        // Executa checagem automática diária em segundo plano sem repetir no mesmo dia
+        let hoje = SstApi.todayIso();
+        let autoKey = 'leanapp_lemb_auto_' + hoje;
+        if (!sessionStorage.getItem(autoKey) && this.lembretesState.regras.some(function(x) { return Number(x.ativo) === 1; }))
+        {
+            sessionStorage.setItem(autoKey, '1');
+            SstApi.post('planosacao/processarlembretes', { forcar_teste: false })
+                .then(() => this.carregarDadosLembretes())
+                .catch(function() {});
+        }
 
         await this.carregarPlanos();
     }
 
     async carregarPlanos()
     {
-        let r = UI.getRenderer();
         let params = {
             base_id: jQuery('#pa-filtro-base').val() || '',
             obra_id: jQuery('#pa-filtro-obra').val() || '',
@@ -424,7 +866,12 @@ class PlanosAcaoView extends View
         };
 
         this.planos = await SstApi.get('planosacao', params) || [];
+        this.renderTabelaPlanos();
+    }
 
+    renderTabelaPlanos()
+    {
+        let r = UI.getRenderer();
         if (this.dtPlanos)
         {
             this.dtPlanos.destroy();
@@ -433,6 +880,9 @@ class PlanosAcaoView extends View
 
         let self = this;
         let hoje = SstApi.todayIso();
+        let regrasAtivas = (this.lembretesState && Array.isArray(this.lembretesState.regras))
+            ? this.lembretesState.regras.filter(function(x) { return Number(x.ativo) === 1; })
+            : [];
         let somaAberta = 0;
         let somaEvitada = 0;
 
@@ -475,6 +925,32 @@ class PlanosAcaoView extends View
                 { 'data-id': p.id, title: 'Clique para ver a memória de cálculo da multa NR-28' }
             );
 
+            let diasRest = self.calcularDiasAtePrazo(p.prazo);
+            let temLembreteAtivo = p.status !== 'Concluída' && diasRest !== null && regrasAtivas.some(function(rg)
+            {
+                if (rg.obra_id && Number(rg.obra_id) !== Number(p.obra_id)) return false;
+                let dAnt = Math.max(0, Number(rg.dias_antecedencia || 0));
+                let incAtr = Number(rg.incluir_atrasados ?? 1) === 1;
+                return (diasRest >= 0 && diasRest <= dAnt) || (incAtr && diasRest < 0);
+            });
+            let prazoInfo = '';
+            if (p.status !== 'Concluída' && diasRest !== null)
+            {
+                let sino = temLembreteAtivo ? UI.icon('bi-bell-fill', 'text-warning ms-1') : '';
+                if (diasRest < 0)
+                {
+                    prazoInfo = UI.br() + UI.small('Atrasado ' + Math.abs(diasRest) + 'd', 'text-danger fw-semibold') + sino;
+                }
+                else if (diasRest === 0)
+                {
+                    prazoInfo = UI.br() + UI.small('Vence hoje', 'text-warning fw-semibold') + sino;
+                }
+                else
+                {
+                    prazoInfo = UI.br() + UI.small('Falta(m) ' + diasRest + 'd', temLembreteAtivo ? 'text-primary fw-semibold' : 'text-muted') + sino;
+                }
+            }
+
             let qtdEv = Number(p.qtd_evidencias || (Array.isArray(p.evidencias) ? p.evidencias.length : 0));
             let evBadge = qtdEv > 0
                 ? r.statusBadge(qtdEv + ' anexo(s)', 'success')
@@ -495,7 +971,7 @@ class PlanosAcaoView extends View
                 UI.td(UI.strong(SstApi.esc(p.assunto || p.item_descricao_snapshot || '—')) + UI.br() + UI.small(SstApi.esc(p.acao_corretiva || 'Sem ação definida'), 'text-muted')) +
                 UI.td(SstApi.esc(p.empresa_exibicao || p.empresa || p.obra_empresa || '—')) +
                 UI.td(SstApi.esc(p.responsavel || '—')) +
-                UI.td(SstApi.formatDate(p.prazo)) +
+                UI.td(SstApi.formatDate(p.prazo) + prazoInfo) +
                 UI.td(multaHtml) +
                 UI.td(evBadge) +
                 UI.td(r.statusBadge(SstApi.esc(p.status || 'Aberta'), tone)) +
