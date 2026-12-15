@@ -1209,6 +1209,11 @@ class SstDemoStore
             return { message: 'Configuração salva no modo demo (envio real requer servidor PHP local).', smtp: db.smtp_config };
         }
 
+        if (method === 'POST' && p1 === 'testarsmtp')
+        {
+            return { message: 'No modo demo estático não há socket SMTP; para envio real teste no PHP local (http://localhost:3000).' };
+        }
+
         if (method === 'POST' && p1 === 'evidencia')
         {
             let planoId = Number(p2);

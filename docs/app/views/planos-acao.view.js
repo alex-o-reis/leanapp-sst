@@ -269,8 +269,12 @@ class PlanosAcaoView extends View
                 UI.col(6, UI.input('email', 'lemb-smtp-from-email', false, 'E-mail Remetente', '', false, 'form-control-sm', 'Ex.: sst@suaempresa.com.br')) +
                 UI.col(6, UI.input('text', 'lemb-smtp-from-name', false, 'Nome Remetente', 'LeanApp SST', false, 'form-control-sm'))
             ) +
-            UI.div('text-end mt-2',
-                UI.button('btn-salvar-smtp-lemb', UI.icon('bi-check2-circle', 'me-1') + 'Salvar Configuração SMTP', 'btn-primary btn-sm')
+            UI.row(
+                UI.col(7, UI.input('email', 'lemb-smtp-teste-destino', false, 'E-mail para Teste SMTP (Opcional)', '', false, 'form-control-sm', 'Ex.: seuemail@empresa.com.br')) +
+                UI.col(5, UI.div('pt-4 d-flex gap-2 justify-content-end',
+                    UI.button('btn-testar-smtp-lemb', UI.icon('bi-send', 'me-1') + 'Testar SMTP', 'btn-outline-success btn-sm') +
+                    UI.button('btn-salvar-smtp-lemb', UI.icon('bi-check2-circle', 'me-1') + 'Salvar SMTP', 'btn-primary btn-sm')
+                ))
             ),
             { id: 'lemb-pane-smtp' }
         );
@@ -557,6 +561,18 @@ class PlanosAcaoView extends View
             jQuery('#lemb-smtp-pass').val('');
             await self.carregarDadosLembretes();
             SstApi.toast((res && res.message) ? res.message : 'Configuração SMTP salva!');
+        });
+
+        jQuery(document).on('click.paView', '#btn-testar-smtp-lemb', async function()
+        {
+            let destino = (jQuery('#lemb-smtp-teste-destino').val() || jQuery('#lemb-smtp-from-email').val() || '').trim();
+            if (!destino)
+            {
+                SstApi.toast('Informe um e-mail para teste SMTP.', 'warning');
+                return;
+            }
+            let res = await SstApi.post('planosacao/testarsmtp', { email_teste: destino });
+            SstApi.toast((res && res.message) ? res.message : 'Teste SMTP enviado!');
         });
     }
 

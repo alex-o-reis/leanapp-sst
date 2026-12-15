@@ -658,4 +658,32 @@ class Planosacao extends Controller
             'smtp' => SstMailer::obterConfigSmtp(true)
         ]);
     }
+
+    /**
+     * POST /planosacao/testarsmtp
+     * Envia um e-mail real de teste utilizando as configurações SMTP salvas.
+     */
+    public function post_testarsmtp()
+    {
+        $data = $this->request->input();
+        $destino = strtolower(trim((string) ($data['email_teste'] ?? '')));
+        if (!filter_var($destino, FILTER_VALIDATE_EMAIL))
+        {
+            return $this->error('Informe um e-mail de destino válido para testar o SMTP.', 422);
+        }
+
+        $assunto = '[LeanApp SST] Teste de Servidor SMTP';
+        $html = '<p>Conexão SMTP do <strong>LeanApp SST</strong> validada com sucesso em PHP (' . date('d/m/Y H:i:s') . ').</p>';
+        $res = SstMailer::enviar($destino, '', $assunto, $html, strip_tags($html), true);
+
+        if (!$res['ok'])
+        {
+            return $this->error($res['erro'] ?: 'Falha no envio de teste SMTP.', 500);
+        }
+
+        return $this->json([
+            'message' => 'E-mail de teste SMTP enviado com sucesso para ' . $destino . '!',
+            'modo_envio' => $res['modo_envio']
+        ]);
+    }
 }

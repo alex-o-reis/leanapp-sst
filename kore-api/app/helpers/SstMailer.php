@@ -4,8 +4,9 @@ require_once __DIR__ . '/../../kore/Model.php';
 
 /**
  * Helper de envio de e-mail para o LeanApp SST.
- * Utiliza sockets SMTP nativos do PHP (TLS/STARTTLS/SSL + AUTH LOGIN) quando configurado,
- * ou opera em modo simulado auditável quando nenhum servidor SMTP foi configurado.
+ * Utiliza cURL SMTP/SMTPS nativo do PHP (compatível mesmo sem extensão openssl em sockets)
+ * ou fallback em sockets TCP/TLS/SSL quando configurado, operando em modo simulado auditável
+ * quando nenhum servidor SMTP foi configurado.
  */
 class SstMailer
 {
@@ -57,10 +58,10 @@ class SstMailer
     /**
      * Envia um e-mail via SMTP autenticado ou retorna modo 'simulado' caso não configurado.
      */
-    public static function enviar(string $paraEmail, string $paraNome, string $assunto, string $corpoHtml, string $corpoTexto = ''): array
+    public static function enviar(string $paraEmail, string $paraNome, string $assunto, string $corpoHtml, string $corpoTexto = '', bool $forcarSmtp = false): array
     {
         $cfg = self::obterConfigSmtp(false);
-        if (!$cfg['configurado'])
+        if (!$cfg['configurado'] && !$forcarSmtp)
         {
             return [
                 'modo_envio' => 'simulado',
@@ -68,10 +69,26 @@ class SstMailer
                 'erro' => null
             ];
         }
+        if (trim($cfg['smtp_host']) === '' || trim($cfg['remetente_email']) === '')
+        {
+            return [
+                'modo_envio' => 'erro',
+                'ok' => false,
+                'erro' => 'Informe o servidor SMTP e o e-mail remetente antes de testar.'
+            ];
+        }
 
         try
         {
-            self::enviarViaSocketSmtp($cfg, $paraEmail, $paraNome, $assunto, $corpoHtml, $corpoTexto);
+            $rawMessage = self::montarMensagemRfc2822($cfg, $paraEmail, $paraNome, $assunto, $corpoHtml, $corpoTexto);
+            if (function_exists('curl_init'))
+            {
+                self::enviarViaCurlSmtp($cfg, $paraEmail, $rawMessage);
+            }
+            else
+            {
+                self::enviarViaSocketSmtp($cfg, $paraEmail, $rawMessage);
+            }
             return [
                 'modo_envio' => 'smtp',
                 'ok' => true,
@@ -89,9 +106,43 @@ class SstMailer
     }
 
     /**
-     * Implementação leve de cliente SMTP em PHP puro (STARTTLS, SSL ou plain + AUTH LOGIN).
+     * Monta mensagem MIME multipart/alternative em UTF-8 no padrão RFC 2822.
      */
-    private static function enviarViaSocketSmtp(array $cfg, string $paraEmail, string $paraNome, string $assunto, string $corpoHtml, string $corpoTexto): void
+    private static function montarMensagemRfc2822(array $cfg, string $paraEmail, string $paraNome, string $assunto, string $corpoHtml, string $corpoTexto): string
+    {
+        $fromEmail = trim((string) $cfg['remetente_email']);
+        $fromName  = trim((string) ($cfg['remetente_nome'] ?: 'LeanApp SST'));
+        $boundary = 'leanapp_' . md5(uniqid((string) mt_rand(), true));
+        $encodedSubject = '=?UTF-8?B?' . base64_encode($assunto) . '?=';
+        $encodedFrom = '=?UTF-8?B?' . base64_encode($fromName) . '?=';
+        $encodedTo = $paraNome !== '' ? ('=?UTF-8?B?' . base64_encode($paraNome) . '?= <' . $paraEmail . '>') : ('<' . $paraEmail . '>');
+        $textoFallback = $corpoTexto !== '' ? $corpoTexto : strip_tags($corpoHtml);
+
+        $headers = [
+            'Date: ' . date('r'),
+            'From: ' . $encodedFrom . ' <' . $fromEmail . '>',
+            'To: ' . $encodedTo,
+            'Subject: ' . $encodedSubject,
+            'MIME-Version: 1.0',
+            'Content-Type: multipart/alternative; boundary="' . $boundary . '"'
+        ];
+
+        return implode("\r\n", $headers) . "\r\n\r\n" .
+            '--' . $boundary . "\r\n" .
+            "Content-Type: text/plain; charset=UTF-8\r\n" .
+            "Content-Transfer-Encoding: base64\r\n\r\n" .
+            chunk_split(base64_encode($textoFallback)) . "\r\n" .
+            '--' . $boundary . "\r\n" .
+            "Content-Type: text/html; charset=UTF-8\r\n" .
+            "Content-Transfer-Encoding: base64\r\n\r\n" .
+            chunk_split(base64_encode($corpoHtml)) . "\r\n" .
+            '--' . $boundary . "--\r\n";
+    }
+
+    /**
+     * Transporte SMTP primário via extensão cURL do PHP (suporta STARTTLS/SMTPS sem precisar php_openssl em sockets).
+     */
+    private static function enviarViaCurlSmtp(array $cfg, string $paraEmail, string $rawMessage): void
     {
         $host = trim((string) $cfg['smtp_host']);
         $port = (int) ($cfg['smtp_port'] ?: 587);
@@ -99,7 +150,65 @@ class SstMailer
         $user = trim((string) $cfg['smtp_usuario']);
         $pass = (string) $cfg['smtp_senha'];
         $fromEmail = trim((string) $cfg['remetente_email']);
-        $fromName  = trim((string) ($cfg['remetente_nome'] ?: 'LeanApp SST'));
+
+        $scheme = ($sec === 'ssl') ? 'smtps://' : 'smtp://';
+        $url = $scheme . $host . ':' . $port;
+
+        $stream = fopen('php://temp', 'r+');
+        fwrite($stream, $rawMessage);
+        rewind($stream);
+
+        $ch = curl_init();
+        curl_setopt($ch, CURLOPT_URL, $url);
+        curl_setopt($ch, CURLOPT_MAIL_FROM, '<' . $fromEmail . '>');
+        curl_setopt($ch, CURLOPT_MAIL_RCPT, ['<' . $paraEmail . '>']);
+        curl_setopt($ch, CURLOPT_UPLOAD, true);
+        curl_setopt($ch, CURLOPT_INFILE, $stream);
+        curl_setopt($ch, CURLOPT_INFILESIZE, strlen($rawMessage));
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 20);
+        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 12);
+
+        if ($sec === 'tls' || $sec === 'ssl')
+        {
+            curl_setopt($ch, CURLOPT_USE_SSL, CURLUSESSL_ALL);
+            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+            curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 0);
+        }
+        else
+        {
+            curl_setopt($ch, CURLOPT_USE_SSL, CURLUSESSL_NONE);
+        }
+
+        if ($user !== '')
+        {
+            curl_setopt($ch, CURLOPT_USERNAME, $user);
+            curl_setopt($ch, CURLOPT_PASSWORD, $pass);
+        }
+
+        $ok = curl_exec($ch);
+        $err = curl_error($ch);
+        $errno = curl_errno($ch);
+        curl_close($ch);
+        fclose($stream);
+
+        if ($ok === false || $errno !== 0)
+        {
+            throw new RuntimeException('Falha SMTP (cURL #' . $errno . '): ' . ($err ?: 'Erro desconhecido'));
+        }
+    }
+
+    /**
+     * Fallback leve de cliente SMTP via sockets PHP (STARTTLS, SSL ou plain + AUTH LOGIN).
+     */
+    private static function enviarViaSocketSmtp(array $cfg, string $paraEmail, string $rawMessage): void
+    {
+        $host = trim((string) $cfg['smtp_host']);
+        $port = (int) ($cfg['smtp_port'] ?: 587);
+        $sec  = strtolower(trim((string) ($cfg['smtp_seguranca'] ?: 'tls')));
+        $user = trim((string) $cfg['smtp_usuario']);
+        $pass = (string) $cfg['smtp_senha'];
+        $fromEmail = trim((string) $cfg['remetente_email']);
 
         $prefix = ($sec === 'ssl') ? 'ssl://' : 'tcp://';
         $errno = 0;
@@ -145,33 +254,7 @@ class SstMailer
             self::comando($fp, 'RCPT TO:<' . $paraEmail . '>', [250, 251]);
             self::comando($fp, 'DATA', 354);
 
-            $boundary = 'leanapp_' . md5(uniqid((string) mt_rand(), true));
-            $encodedSubject = '=?UTF-8?B?' . base64_encode($assunto) . '?=';
-            $encodedFrom = '=?UTF-8?B?' . base64_encode($fromName) . '?=';
-            $encodedTo = $paraNome !== '' ? ('=?UTF-8?B?' . base64_encode($paraNome) . '?= <' . $paraEmail . '>') : ('<' . $paraEmail . '>');
-            $textoFallback = $corpoTexto !== '' ? $corpoTexto : strip_tags($corpoHtml);
-
-            $headers = [
-                'Date: ' . date('r'),
-                'From: ' . $encodedFrom . ' <' . $fromEmail . '>',
-                'To: ' . $encodedTo,
-                'Subject: ' . $encodedSubject,
-                'MIME-Version: 1.0',
-                'Content-Type: multipart/alternative; boundary="' . $boundary . '"'
-            ];
-
-            $body = implode("\r\n", $headers) . "\r\n\r\n" .
-                '--' . $boundary . "\r\n" .
-                "Content-Type: text/plain; charset=UTF-8\r\n" .
-                "Content-Transfer-Encoding: base64\r\n\r\n" .
-                chunk_split(base64_encode($textoFallback)) . "\r\n" .
-                '--' . $boundary . "\r\n" .
-                "Content-Type: text/html; charset=UTF-8\r\n" .
-                "Content-Transfer-Encoding: base64\r\n\r\n" .
-                chunk_split(base64_encode($corpoHtml)) . "\r\n" .
-                '--' . $boundary . "--\r\n.";
-
-            fwrite($fp, $body . "\r\n");
+            fwrite($fp, $rawMessage . ".\r\n");
             self::lerResposta($fp, 250);
             self::comando($fp, 'QUIT', 221);
         }
