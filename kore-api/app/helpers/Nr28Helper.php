@@ -1,13 +1,16 @@
 <?php
 
+require_once __DIR__ . '/BtnUpdaterHelper.php';
+
 /**
  * Nr28Helper — Cálculo indicativo de multas trabalhistas conforme NR-28 (Anexo I).
  * Cruza porte (número de empregados), tipo (Segurança vs Medicina) e grau (I1–I4),
- * convertendo UFIR (valor congelado R$ 1,0641) para Reais.
+ * multiplicando pela tabela em BTN (Bônus do Tesouro Nacional atualizado mensalmente via TR/BCB).
  */
 class Nr28Helper
 {
-    public const UFIR_REAIS = 1.0641;
+    public const BTN_PADRAO_REAIS = 1.8917;
+    public const VERSAO_NORMA = 'NR-28 Atualizada 2026 (Portarias MTE nº 104 e nº 1.758/2026)';
 
     private const TABELA_ANEXO_I = [
         'S' => [
@@ -104,18 +107,20 @@ class Nr28Helper
 
         if ($reincidente)
         {
-            $tetoUfir = ($tipoSm === 'M') ? 3782 : 6304;
-            $ufirMin = $tetoUfir;
-            $ufirMax = $tetoUfir;
+            $tetoBtn = ($tipoSm === 'M') ? 3782 : 6304;
+            $btnMin = $tetoBtn;
+            $btnMax = $tetoBtn;
         }
         else
         {
-            [$ufirMin, $ufirMax] = self::TABELA_ANEXO_I[$tipoSm][$faixa][$grauI];
+            [$btnMin, $btnMax] = self::TABELA_ANEXO_I[$tipoSm][$faixa][$grauI];
         }
 
-        $minReais = round($ufirMin * self::UFIR_REAIS, 2);
-        $maxReais = round($ufirMax * self::UFIR_REAIS, 2);
-        $mediaReais = round((($ufirMin + $ufirMax) / 2) * self::UFIR_REAIS, 2);
+        $btnInfo = BtnUpdaterHelper::obterBtnAtual(null, true);
+        $btnValor = (float) ($btnInfo['valor_btn'] ?? self::BTN_PADRAO_REAIS);
+        $minReais = round($btnMin * $btnValor, 2);
+        $maxReais = round($btnMax * $btnValor, 2);
+        $mediaReais = round((($btnMin + $btnMax) / 2) * $btnValor, 2);
 
         return [
             'tipo_sm' => $tipoSm,
@@ -123,11 +128,18 @@ class Nr28Helper
             'total_empregados' => $empregados,
             'faixa_empregados' => $faixa,
             'reincidente' => $reincidente,
-            'ufir_min' => $ufirMin,
-            'ufir_max' => $ufirMax,
+            'btn_min' => $btnMin,
+            'btn_max' => $btnMax,
+            'btn_valor' => $btnValor,
+            'btn_competencia' => (string) ($btnInfo['competencia'] ?? date('Y-m')),
+            'btn_tr_percent' => (float) ($btnInfo['tr_percent'] ?? 0),
+            'btn_fonte' => (string) ($btnInfo['fonte'] ?? 'BCB SGS 7811 · TR Mensal'),
             'min_reais' => $minReais,
             'max_reais' => $maxReais,
             'media_reais' => $mediaReais,
+            'subitem_legal' => trim((string) ($ctx['subitem_legal'] ?? $ctx['nr_subitem_legal'] ?? '')),
+            'codigo_infracao' => trim((string) ($ctx['codigo_infracao'] ?? $ctx['nr_codigo_infracao'] ?? '')),
+            'versao_norma' => self::VERSAO_NORMA,
             'fonte' => $temEnquadramento ? 'enquadramento' : 'estimativa'
         ];
     }

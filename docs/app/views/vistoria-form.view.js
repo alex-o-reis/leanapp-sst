@@ -129,6 +129,31 @@ class VistoriaFormView extends View
         this.bindEvents();
         this.atualizarEstadoWorkflowForm();
         this.atualizarCabecalhoImpressao();
+        SstApi.sincronizarBtnMensal(false).then(function()
+        {
+            jQuery('.nr-tipo').trigger('change');
+        });
+        SstApi.getNr28Anexo2().then(function(cat)
+        {
+            if (cat && cat.anexo2)
+            {
+                jQuery('.nr-anexo2-nr').each(function()
+                {
+                    let $sel = jQuery(this);
+                    if ($sel.children('option').length <= 1)
+                    {
+                        Object.keys(cat.anexo2).forEach(function(nrKey)
+                        {
+                            $sel.append(jQuery('<option>', { value: nrKey, text: nrKey + ' (' + cat.anexo2[nrKey].length + ')' }));
+                        });
+                        if ($sel.attr('data-nr-pre'))
+                        {
+                            $sel.val($sel.attr('data-nr-pre')).trigger('change');
+                        }
+                    }
+                });
+            }
+        });
     }
 
     bindEvents()
@@ -254,6 +279,89 @@ class VistoriaFormView extends View
                 return;
             }
             await self.salvarRespostaItem(itemId, resp.status, true);
+        });
+
+        // Filtro e seleção oficial Anexo II NR-28 (2026) por item da vistoria
+        jQuery(document).on('change.vForm input.vForm', '.nr-anexo2-nr, .nr-anexo2-busca', async function()
+        {
+            let $row = jQuery(this).closest('.sst-item-row');
+            let cat = await SstApi.getNr28Anexo2();
+            let anexo2 = (cat && cat.anexo2) ? cat.anexo2 : {};
+            let nrSel = String($row.find('.nr-anexo2-nr').val() || '');
+            let q = String($row.find('.nr-anexo2-busca').val() || '').trim().toLowerCase();
+            let $selItem = $row.find('.nr-anexo2-item');
+            let chaves = nrSel && anexo2[nrSel] ? [nrSel] : Object.keys(anexo2);
+            let lista = [];
+            for (let k = 0; k < chaves.length; k++)
+            {
+                let nrKey = chaves[k];
+                let arr = anexo2[nrKey] || [];
+                for (let i = 0; i < arr.length; i++)
+                {
+                    let it = arr[i];
+                    if (q && !(nrKey + ' ' + it[0] + ' ' + it[1]).toLowerCase().includes(q))
+                    {
+                        continue;
+                    }
+                    lista.push({ nr: nrKey, subitem: it[0], codigo: it[1], grau: it[2], tipo: it[3] });
+                    if (lista.length >= 120) break;
+                }
+                if (lista.length >= 120) break;
+            }
+            $selItem.empty();
+            if (!lista.length)
+            {
+                $selItem.append(jQuery('<option>', { value: '', text: 'Sem resultados no Anexo II (2026)' }));
+                return;
+            }
+            $selItem.append(jQuery('<option>', { value: '', text: 'Selecione para preencher (' + lista.length + (lista.length >= 120 ? '+' : '') + ')...' }));
+            lista.forEach(function(item)
+            {
+                let txt = item.nr + ' · ' + item.subitem + ' [' + item.codigo + ' · ' + item.grau + ' · ' + item.tipo + ']';
+                if (txt.length > 96)
+                {
+                    txt = txt.substring(0, 93) + '... [' + item.codigo + ']';
+                }
+                $selItem.append(
+                    jQuery('<option>', { value: item.codigo, text: txt })
+                        .data('nr', item.nr)
+                        .data('subitem', item.subitem)
+                        .data('codigo', item.codigo)
+                        .data('grau', item.grau)
+                        .data('tipo', item.tipo)
+                );
+            });
+        });
+
+        jQuery(document).on('change.vForm', '.nr-anexo2-item', function()
+        {
+            let $opt = jQuery(this).find('option:selected');
+            let cod = $opt.data('codigo');
+            if (!cod) return;
+            let $row = jQuery(this).closest('.sst-item-row');
+            $row.find('.nr-norma').val($opt.data('nr') || '');
+            $row.find('.nr-subitem').val($opt.data('subitem') || '');
+            $row.find('.nr-codigo').val(cod || '');
+            $row.find('.nr-tipo').val($opt.data('tipo') || 'S');
+            $row.find('.nr-grau').val($opt.data('grau') || 'I2');
+            $row.find('.nr-fonte').val('NR-28 Atualizada 2026 (Portarias MTE nº 104 e nº 1.758/2026)');
+            $row.find('.nr-tipo').trigger('change');
+        });
+
+        jQuery(document).on('change.vForm input.vForm', '.nr-tipo, .nr-grau, .nr-empregados, .nr-reinc', function()
+        {
+            let $row = jQuery(this).closest('.sst-item-row');
+            let empPadrao = Number(jQuery('#v-qtd-trabalhadores').val() || 10);
+            let est = SstApi.calcularMultaNr28Local({
+                tipo_sm: $row.find('.nr-tipo').val() || 'S',
+                grau_i: $row.find('.nr-grau').val() || 'I2',
+                total_empregados: $row.find('.nr-empregados').val() || empPadrao || 10,
+                reincidencia_confirmada: $row.find('.nr-reinc').val() === '1'
+            });
+            $row.find('.nr-badge-multa-live').text(
+                'Multa NR-28: R$ ' + est.media_reais.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) +
+                ' (' + est.btn_min + '-' + est.btn_max + ' BTN × R$ ' + Number(est.btn_valor || 1.8917).toFixed(4).replace('.', ',') + ' · ' + est.faixa_empregados + ')'
+            );
         });
 
         // Auto-save ao editar a caixa de observação de um item já avaliado
@@ -1278,11 +1386,36 @@ class VistoriaFormView extends View
                 UI.input('text', '', false, 'Observações / Evidência de Fechamento', pa.observacoes_fechamento || '', false, 'form-control-sm pa-obs-fech')
             ) : '';
 
+            let nrEstLive = SstApi.calcularMultaNr28Local({
+                tipo_sm: nr.tipo_sm || 'S',
+                grau_i: nr.grau_i || ((peso >= 2 || stAtual === 'reincidente') ? 'I3' : 'I2'),
+                total_empregados: nr.total_empregados || Number(jQuery('#v-qtd-trabalhadores').val() || 10),
+                reincidencia_confirmada: Number(nr.reincidencia_confirmada) === 1 || stAtual === 'reincidente'
+            });
+            let nrAnexo2Cat = SstApi._nr28Anexo2Cache && SstApi._nr28Anexo2Cache.anexo2 ? SstApi._nr28Anexo2Cache.anexo2 : {};
+            let nrMatch = String(nr.norma || it.norma_referencia || '').toUpperCase().match(/NR[-\s]?0*(\d+)/);
+            let nrPreKey = nrMatch ? ('NR-' + Number(nrMatch[1])) : '';
+            let nrOpts = [{ value: '', text: 'Todas NRs (2026)' }].concat(Object.keys(nrAnexo2Cat).map(function(k)
+            {
+                return { value: k, text: k + ' (' + nrAnexo2Cat[k].length + ')', selected: k === nrPreKey };
+            }));
+
             let nrHtml = permiteNr ? UI.div(
                 'pt-2 border-top',
-                UI.h6(UI.icon('bi-shield-exclamation', 'me-1') + 'Enquadramento Indicativo NR-28 (Anexo I / II)', 'fw-bold text-danger mb-2') +
+                UI.div('d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2',
+                    UI.h6(UI.icon('bi-shield-exclamation', 'me-1') + 'Enquadramento Indicativo NR-28 (Anexo I / II · 2026)', 'fw-bold text-danger mb-0') +
+                    UI.span('badge bg-danger-subtle text-danger nr-badge-multa-live',
+                        'Multa NR-28: R$ ' + nrEstLive.media_reais.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) +
+                        ' (' + nrEstLive.btn_min + '-' + nrEstLive.btn_max + ' BTN × R$ ' + Number(nrEstLive.btn_valor || 1.8917).toFixed(4).replace('.', ',') + ' · ' + nrEstLive.faixa_empregados + ')'
+                    )
+                ) +
+                (ro ? '' : UI.row(
+                    UI.col(3, r.nativeSelect('', 'Consulta NR (Anexo II)', nrOpts, false, 'form-select-sm nr-anexo2-nr', { 'data-nr-pre': nrPreKey })) +
+                    UI.col(3, UI.input('text', '', false, 'Filtrar subitem / código', '', false, 'form-control-sm nr-anexo2-busca')) +
+                    UI.col(6, r.nativeSelect('', 'Aplicar Subitem Oficial (Port. 104 e 1.758/26)', [{ value: '', text: 'Selecione a NR ou digite para buscar...' }], false, 'form-select-sm nr-anexo2-item'))
+                )) +
                 UI.row(
-                    UI.col(2, UI.input('text', '', false, 'Norma', nr.norma || '', false, 'form-control-sm nr-norma')) +
+                    UI.col(2, UI.input('text', '', false, 'Norma', nr.norma || it.norma_referencia || '', false, 'form-control-sm nr-norma')) +
                     UI.col(2, UI.input('text', '', false, 'Subitem Legal', nr.subitem_legal || '', false, 'form-control-sm nr-subitem')) +
                     UI.col(2, UI.input('text', '', false, 'Cód. Infração', nr.codigo_infracao || '', false, 'form-control-sm nr-codigo')) +
                     UI.col(2, r.nativeSelect('', 'Tipo (S/M)', [
@@ -1302,11 +1435,11 @@ class VistoriaFormView extends View
                 UI.row(
                     UI.col(3, r.nativeSelect('', 'Reincidência formal?', [
                         { value: '0', text: 'Não', selected: Number(nr.reincidencia_confirmada) !== 1 },
-                        { value: '1', text: 'Sim (limite máx.)', selected: Number(nr.reincidencia_confirmada) === 1 }
+                        { value: '1', text: 'Sim (teto 28.3.1.1)', selected: Number(nr.reincidencia_confirmada) === 1 }
                     ], false, 'form-select-sm nr-reinc')) +
                     UI.col(3, UI.input('text', '', false, 'Validador Técnico', nr.validador || '', false, 'form-control-sm nr-validador')) +
                     UI.col(3, UI.input('date', '', false, 'Data Validação', nr.data_validacao || '', false, 'form-control-sm nr-data-val')) +
-                    UI.col(3, UI.input('text', '', false, 'Fonte / Versão', nr.fonte_tabela || '', false, 'form-control-sm nr-fonte'))
+                    UI.col(3, UI.input('text', '', false, 'Fonte / Versão', nr.fonte_tabela || 'NR-28/2026 (Port. 104 e 1.758/26)', false, 'form-control-sm nr-fonte'))
                 )
             ) : '';
 

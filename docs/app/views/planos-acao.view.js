@@ -26,6 +26,14 @@ class PlanosAcaoView extends View
         let r = UI.getRenderer();
         SstApi.setPageTitle('Planos de Ação', '#/planos-acao');
 
+        let btnAtualInfo = SstApi.getBtnAtualSync();
+        let btnGerenciarBtn = UI.button(
+            'btn-gerenciar-btn',
+            UI.icon('bi-currency-exchange', 'me-1') +
+            'BTN ' + SstApi.formatCompetencia(btnAtualInfo.competencia) + ': ' +
+            'R$ ' + Number(btnAtualInfo.valor_btn || 1.8917).toFixed(4).replace('.', ','),
+            'btn-outline-secondary btn-sm'
+        );
         let btnLembretes = UI.button(
             'btn-abrir-lembretes-pa',
             UI.icon('bi-bell-fill', 'me-1') +
@@ -33,7 +41,7 @@ class PlanosAcaoView extends View
             UI.span('badge bg-warning text-dark ms-2 d-none', '0', { id: 'pa-lembretes-badge' }),
             'btn-outline-primary btn-sm'
         );
-        let header = r.pageHeader('Central de Planos de Ação', '', btnLembretes);
+        let header = r.pageHeader('Central de Planos de Ação', '', UI.div('d-flex flex-wrap gap-2', btnGerenciarBtn + btnLembretes));
 
         let toolbarLeft =
             r.nativeSelect('pa-filtro-base', '', [{ value: '', text: 'Bases' }], false, 'form-select-sm w-auto') +
@@ -150,8 +158,20 @@ class PlanosAcaoView extends View
         let nrBox = UI.div(
             'mt-2 p-3 border rounded bg-white',
             UI.div('d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2',
-                UI.strong(UI.icon('bi-shield-exclamation', 'me-1 text-danger') + 'Enquadramento e Estimativa de Multa NR-28 (MTE)') +
+                UI.strong(UI.icon('bi-shield-exclamation', 'me-1 text-danger') + 'Enquadramento e Estimativa de Multa NR-28 / 2026 (MTE)') +
                 UI.span('badge bg-danger-subtle text-danger fw-bold', '—', { id: 'pa-edit-multa-badge' })
+            ) +
+            UI.div('p-2 border rounded bg-light mb-2',
+                UI.small('Consulta Oficial Anexo II NR-28 (Portarias MTE nº 104 e nº 1.758/2026)', 'fw-semibold text-primary d-block mb-1') +
+                UI.row(
+                    UI.col(3, r.nativeSelect('pa-edit-anexo2-nr', 'Norma (NR-1 a NR-38)', [
+                        { value: '', text: 'Carregando...' }
+                    ], false, 'form-select-sm')) +
+                    UI.col(4, UI.input('text', 'pa-edit-anexo2-busca', false, 'Filtrar subitem ou código', '', false, 'form-control-sm', null, null, null, null, null, null, null)) +
+                    UI.col(5, r.nativeSelect('pa-edit-anexo2-item', 'Aplicar Subitem · Cód. · Grau · Tipo', [
+                        { value: '', text: 'Selecione uma NR ou filtre' }
+                    ], false, 'form-select-sm'))
+                )
             ) +
             UI.row(
                 UI.col(3, r.nativeSelect('pa-edit-nr-tipo', 'Área NR-28', [
@@ -165,7 +185,15 @@ class PlanosAcaoView extends View
                     { value: 'I4', text: 'I4 (Máximo)' }
                 ], false, 'form-select-sm')) +
                 UI.col(3, UI.input('number', 'pa-edit-nr-emp', false, 'Efetivo / Empregados', '10', false, 'form-control-sm', null, 1, null, 1)) +
-                UI.col(3, UI.input('text', 'pa-edit-nr-norma', false, 'Norma / NR', '', false, 'form-control-sm'))
+                UI.col(3, r.nativeSelect('pa-edit-nr-reinc', 'Reincidência / Teto', [
+                    { value: '0', text: 'Faixa normal Anexo I' },
+                    { value: '1', text: 'Sim (teto 28.3.1.1)' }
+                ], false, 'form-select-sm'))
+            ) +
+            UI.row(
+                UI.col(3, UI.input('text', 'pa-edit-nr-norma', false, 'Norma / NR', '', false, 'form-control-sm')) +
+                UI.col(5, UI.input('text', 'pa-edit-nr-subitem', false, 'Subitem Legal (Anexo II)', '', false, 'form-control-sm')) +
+                UI.col(4, UI.input('text', 'pa-edit-nr-codigo', false, 'Código Infração', '', false, 'form-control-sm'))
             )
         );
 
@@ -342,15 +370,54 @@ class PlanosAcaoView extends View
             UI.button('btn-fechar-modal-lemb', 'Fechar', 'btn-outline-secondary', { 'data-bs-dismiss': 'modal' })
         );
 
+        let modalBtnMensal = UI.modal(
+            'modal-btn-mensal',
+            UI.icon('bi-currency-exchange', 'me-2 text-primary') + 'Atualização Mensal do BTN · Bônus do Tesouro Nacional',
+            UI.div('alert alert-info py-2 px-3 small mb-3',
+                UI.icon('bi-calendar-check', 'me-1') +
+                'Programação mensal ativa: na virada de cada mês (ou ao clicar em Sincronizar), o sistema consulta a Taxa Referencial (TR · BCB SGS Série 7811) e atualiza automaticamente o valor do BTN utilizado no cálculo das multas NR-28. ' +
+                'Agendamento servidor PHP: ' + UI.code('php kore-api/cron_atualizar_btn.php')
+            ) +
+            UI.div('row g-2 mb-3', '', { id: 'pa-btn-kpis' }) +
+            UI.div('p-3 border rounded bg-light mb-3',
+                UI.div('d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2',
+                    UI.strong(UI.icon('bi-sliders', 'me-1') + 'Atualização Manual / Lançamento por Competência') +
+                    UI.button('btn-sincronizar-bcb-agora', UI.icon('bi-arrow-repeat', 'me-1') + 'Sincronizar Agora com Banco Central (TR)', 'btn-success btn-sm')
+                ) +
+                UI.row(
+                    UI.col(4, UI.input('month', 'btn-manual-comp', false, 'Competência', SstApi.currentCompetencia(), false, 'form-control-sm')) +
+                    UI.col(3, UI.input('number', 'btn-manual-valor', false, 'Valor BTN (R$)', '1.8917', false, 'form-control-sm', '', 0.01, null, 0.0001)) +
+                    UI.col(3, UI.input('number', 'btn-manual-tr', false, 'TR Mensal (%)', '0.1705', false, 'form-control-sm', '', null, null, 0.0001)) +
+                    UI.col(2, UI.div('pt-4', UI.button('btn-salvar-btn-manual', UI.icon('bi-check-lg', 'me-1') + 'Salvar', 'btn-primary btn-sm w-100')))
+                )
+            ) +
+            UI.h6(UI.icon('bi-clock-history', 'me-1 text-primary') + 'Série Histórica Mensal do BTN', 'fw-bold mb-2') +
+            UI.div('table-responsive',
+                UI.table(
+                    UI.thead(UI.tr(
+                        UI.th('Competência') +
+                        UI.th('Valor BTN (R$)') +
+                        UI.th('TR Mensal (%)') +
+                        UI.th('Fonte / Atualização')
+                    )) +
+                    UI.tbody('', '', { id: 'pa-btn-historico-tbody' }),
+                    'table table-sm table-hover align-middle mb-0'
+                )
+            ),
+            UI.button('btn-fechar-modal-btn', 'Fechar', 'btn-outline-secondary btn-sm', { 'data-bs-dismiss': 'modal' })
+        );
+
         let screenArea = UI.div('no-print', header + resumoMultas + filtrosCard + vistoriasCard + planosCard);
         let printArea = UI.div('print-only leanapp-has-print-header', '', { id: 'pa-print-report-wrap' });
 
-        jQuery('.conteudo-interno').html(screenArea + printArea + modalEditar + modalCalculoMulta + modalLembretes);
+        jQuery('.conteudo-interno').html(screenArea + printArea + modalEditar + modalCalculoMulta + modalLembretes + modalBtnMensal);
         jQuery('#modal-editar-pa .modal-dialog').addClass('modal-lg');
-        jQuery('#modal-calculo-multa .modal-dialog').addClass('modal-lg');
+        jQuery('#modal-calculo-multa .modal-dialog').addClass('modal-xl');
         jQuery('#modal-lembretes-pa .modal-dialog').addClass('modal-xl');
+        jQuery('#modal-btn-mensal .modal-dialog').addClass('modal-lg');
         this.multaModalPlanoId = null;
         this.bindEvents();
+        this.inicializarCatalogoAnexo2();
     }
 
     bindEvents()
@@ -496,6 +563,34 @@ class PlanosAcaoView extends View
             {
                 self.abrirModalPlano(id, false);
             }
+        });
+
+        // Recalcula estimativa NR-28 em tempo real no modal de ajuste de enquadramento
+        jQuery(document).on('change.paView input.paView', '#pa-edit-nr-tipo, #pa-edit-nr-grau, #pa-edit-nr-emp, #pa-edit-nr-reinc', function()
+        {
+            self.atualizarBadgeMultaModal();
+        });
+
+        // Filtro no catálogo oficial Anexo II NR-28 (2026)
+        jQuery(document).on('change.paView input.paView', '#pa-edit-anexo2-nr, #pa-edit-anexo2-busca', function()
+        {
+            self.popularOpcoesAnexo2Modal();
+        });
+
+        jQuery(document).on('change.paView', '#pa-edit-anexo2-item', function()
+        {
+            let opt = jQuery(this).find('option:selected');
+            let cod = opt.data('codigo');
+            if (!cod)
+            {
+                return;
+            }
+            jQuery('#pa-edit-nr-norma').val(opt.data('nr') || '');
+            jQuery('#pa-edit-nr-subitem').val(opt.data('subitem') || '');
+            jQuery('#pa-edit-nr-codigo').val(cod || '');
+            jQuery('#pa-edit-nr-tipo').val(opt.data('tipo') || 'S');
+            jQuery('#pa-edit-nr-grau').val(opt.data('grau') || 'I2');
+            self.atualizarBadgeMultaModal();
         });
 
         // Abrir Plano de Ação diretamente na mesma janela ao clicar na linha da tabela
@@ -722,6 +817,47 @@ class PlanosAcaoView extends View
             SstApi.toast((res && res.message) ? res.message : 'Configuração SMTP salva!');
         });
 
+        jQuery(document).on('click.paView', '#btn-gerenciar-btn', async function()
+        {
+            await SstApi.sincronizarBtnMensal(false);
+            self.renderModalBtnMensal();
+            UI.showModal('modal-btn-mensal');
+        });
+
+        jQuery(document).on('click.paView', '#btn-sincronizar-bcb-agora', async function()
+        {
+            let $btn = jQuery(this).prop('disabled', true);
+            try
+            {
+                let res = await SstApi.sincronizarBtnMensal(true);
+                self.atualizarBotaoBtnCabecalho();
+                self.renderModalBtnMensal();
+                await self.carregarPlanos();
+                SstApi.toast((res && res.message) ? res.message : 'BTN sincronizado com o Banco Central!');
+            }
+            finally
+            {
+                $btn.prop('disabled', false);
+            }
+        });
+
+        jQuery(document).on('click.paView', '#btn-salvar-btn-manual', async function()
+        {
+            let comp = String(jQuery('#btn-manual-comp').val() || '').trim();
+            let valor = Number(jQuery('#btn-manual-valor').val() || 0);
+            let tr = Number(jQuery('#btn-manual-tr').val() || 0);
+            if (!comp || valor <= 0)
+            {
+                SstApi.toast('Informe competência e valor do BTN maior que zero.', 'warning');
+                return;
+            }
+            let res = await SstApi.sincronizarBtnMensal(true, { competencia: comp, valor_btn: valor, tr_percent: tr });
+            self.atualizarBotaoBtnCabecalho();
+            self.renderModalBtnMensal();
+            await self.carregarPlanos();
+            SstApi.toast((res && res.message) ? res.message : 'Valor do BTN atualizado!');
+        });
+
         jQuery(document).on('click.paView', '#btn-testar-smtp-lemb', async function()
         {
             let destino = (jQuery('#lemb-smtp-teste-destino').val() || jQuery('#lemb-smtp-from-email').val() || '').trim();
@@ -903,7 +1039,11 @@ class PlanosAcaoView extends View
                 tipo_sm: jQuery('#pa-edit-nr-tipo').val(),
                 grau_i: jQuery('#pa-edit-nr-grau').val(),
                 total_empregados: jQuery('#pa-edit-nr-emp').val(),
-                norma: jQuery('#pa-edit-nr-norma').val()
+                reincidencia_confirmada: jQuery('#pa-edit-nr-reinc').val() === '1' ? 1 : 0,
+                norma: jQuery('#pa-edit-nr-norma').val(),
+                subitem_legal: jQuery('#pa-edit-nr-subitem').val(),
+                codigo_infracao: jQuery('#pa-edit-nr-codigo').val(),
+                fonte_tabela: 'NR-28 Atualizada 2026 (Portarias MTE nº 104 e nº 1.758/2026)'
             }
         });
         UI.hideModal('modal-editar-pa');
@@ -938,12 +1078,12 @@ class PlanosAcaoView extends View
         jQuery('#pa-edit-nr-tipo').val(multa.tipo_sm || pa.tipo_sm || 'S');
         jQuery('#pa-edit-nr-grau').val(multa.grau_i || pa.grau_i || 'I2');
         jQuery('#pa-edit-nr-emp').val(multa.total_empregados || pa.total_empregados || 10);
+        jQuery('#pa-edit-nr-reinc').val(multa.reincidente ? '1' : '0');
         jQuery('#pa-edit-nr-norma').val(pa.norma || pa.norma_referencia || '');
-        jQuery('#pa-edit-multa-badge').text(
-            multa.media_reais !== undefined
-                ? (this.formatarMoeda(multa.min_reais) + ' a ' + this.formatarMoeda(multa.max_reais) + ' (Média: ' + this.formatarMoeda(multa.media_reais) + ')')
-                : 'Calculada ao salvar'
-        );
+        jQuery('#pa-edit-nr-subitem').val(multa.subitem_legal || pa.nr_subitem_legal || '');
+        jQuery('#pa-edit-nr-codigo').val(multa.codigo_infracao || pa.nr_codigo_infracao || '');
+        this.sincronizarCatalogoAnexo2ComNorma(pa.norma || pa.norma_referencia || '', multa.codigo_infracao || pa.nr_codigo_infracao || '');
+        this.atualizarBadgeMultaModal();
         let aprovada = Number(pa.vistoria_aprovada) === 1;
         this.modalSomenteLeitura = aprovada;
         jQuery('#modal-editar-pa .modal-title').text(
@@ -1006,6 +1146,8 @@ class PlanosAcaoView extends View
 
     async carregarFiltrosEPlanos()
     {
+        await SstApi.sincronizarBtnMensal(false);
+        this.atualizarBotaoBtnCabecalho();
         let [bases, obras] = await Promise.all([
             SstApi.get('bases'),
             SstApi.get('obras')
@@ -1209,11 +1351,15 @@ class PlanosAcaoView extends View
             ? (planosExibidos.length + ' plano(s) nesta vistoria')
             : (this.vistoriasAgrupadas.length + ' vistoria(s) · ' + this.planos.length + ' plano(s)');
 
+        let btnAtualInfo = SstApi.getBtnAtualSync();
+        let btnSub = 'Estimativa NR-28 · BTN ' + SstApi.formatCompetencia(btnAtualInfo.competencia) +
+            ' (R$ ' + Number(btnAtualInfo.valor_btn || 1.8917).toFixed(4).replace('.', ',') + ')';
+
         jQuery('#pa-multas-resumo').html(
             UI.col(4, r.kpiCard({
                 label: 'Exposição a Multas (Planos Abertos)',
                 value: this.formatarMoeda(somaAberta),
-                subtitle: 'Estimativa NR-28 (MTE)',
+                subtitle: btnSub,
                 icon: 'bi-cash-coin',
                 tone: somaAberta > 0 ? 'danger' : 'primary'
             })) +
@@ -1659,16 +1805,24 @@ class PlanosAcaoView extends View
         this.multaModalPlanoId = Number(p.id);
         let r = UI.getRenderer();
         let m = p.multa_nr28 || {};
-        let tipoDesc = m.tipo_sm === 'M' ? 'M — Medicina do Trabalho' : 'S — Segurança do Trabalho';
+        let tipoSm = m.tipo_sm === 'M' ? 'M' : 'S';
+        let tipoDesc = tipoSm === 'M' ? 'M — Medicina do Trabalho' : 'S — Segurança do Trabalho';
         let grauMap = { I1: 'I1 (Leve)', I2: 'I2 (Moderado)', I3: 'I3 (Alto)', I4: 'I4 (Máximo)' };
-        let grauDesc = grauMap[m.grau_i] || (m.grau_i || 'I2');
-        let ufirMin = Number(m.ufir_min || 0);
-        let ufirMax = Number(m.ufir_max || 0);
-        let ufirMedia = (ufirMin + ufirMax) / 2;
-        let ufirUnit = 1.0641;
+        let grauI = ['I1', 'I2', 'I3', 'I4'].includes(m.grau_i) ? m.grau_i : 'I2';
+        let grauDesc = grauMap[grauI] || grauI;
+        let btnMin = Number(m.btn_min || 0);
+        let btnMax = Number(m.btn_max || 0);
+        let btnMedia = (btnMin + btnMax) / 2;
+        let btnInfo = SstApi.getBtnAtualSync();
+        let btnUnit = Number(m.btn_valor || btnInfo.valor_btn || 1.8917);
+        let btnComp = m.btn_competencia || btnInfo.competencia || SstApi.currentCompetencia();
+        let btnTr = Number(m.btn_tr_percent !== undefined ? m.btn_tr_percent : (btnInfo.tr_percent || 0));
         let fonteTexto = m.fonte === 'enquadramento'
-            ? 'Enquadramento NR-28 informado manualmente'
+            ? 'Enquadramento NR-28 (Anexo II) informado manualmente'
             : 'Estimativa automática pela norma/critério e efetivo da obra';
+        let subitemInfo = m.subitem_legal || p.nr_subitem_legal || '';
+        let codigoInfo = m.codigo_infracao || p.nr_codigo_infracao || '';
+        let normaInfo = p.norma || p.norma_referencia || '';
 
         let statusPill = p.status === 'Concluída'
             ? r.statusBadge('Multa Evitada · Plano Concluído', 'success')
@@ -1681,22 +1835,38 @@ class PlanosAcaoView extends View
                 statusPill
             ) +
             UI.div('small text-dark fw-semibold', SstApi.esc(p.assunto || p.item_descricao_snapshot || '—')) +
-            UI.div('small text-muted mt-1', 'Base do cálculo: ' + SstApi.esc(fonteTexto))
+            UI.div('small text-muted mt-1', 'Base do cálculo: ' + SstApi.esc(fonteTexto) + ' · NR-28 Atualizada 2026 (Portarias MTE nº 104 e nº 1.758/2026)')
         );
+
+        let enqLinha = (normaInfo || subitemInfo || codigoInfo)
+            ? UI.tr(
+                UI.td('Enquadramento Legal (Anexo II)') +
+                UI.td(
+                    (normaInfo ? r.statusBadge(normaInfo, 'primary', 'me-2') : '') +
+                    (subitemInfo ? UI.strong('Subitem ' + SstApi.esc(subitemInfo), 'me-2') : '') +
+                    (codigoInfo ? ('Cód. ' + UI.code(SstApi.esc(codigoInfo))) : '')
+                )
+            )
+            : '';
 
         let tabelaParams = UI.div(
             'table-responsive mb-3',
             UI.table(
                 UI.thead(UI.tr(
-                    UI.th('Parâmetro NR-28 (Anexo I)') +
+                    UI.th('Parâmetro NR-28 (Anexo I em BTN · MTE 2026)') +
                     UI.th('Valor Aplicado')
                 )) +
                 UI.tbody(
+                    enqLinha +
                     UI.tr(UI.td('Área / Natureza da Infração') + UI.td(UI.strong(SstApi.esc(tipoDesc)))) +
-                    UI.tr(UI.td('Grau da Infração (Anexo II)') + UI.td(UI.strong(SstApi.esc(grauDesc)) + (m.reincidente ? r.statusBadge('Teto Reincidência', 'danger', 'ms-2') : ''))) +
+                    UI.tr(UI.td('Grau da Infração (Anexo II)') + UI.td(UI.strong(SstApi.esc(grauDesc)) + (m.reincidente ? r.statusBadge('Teto Reincidência (28.3.1.1)', 'danger', 'ms-2') : ''))) +
                     UI.tr(UI.td('Efetivo Considerado → Faixa NR-28') + UI.td(UI.strong(String(m.total_empregados || 10) + ' empregado(s)') + ' → Faixa ' + UI.code(SstApi.esc(m.faixa_empregados || '1 a 10')))) +
-                    UI.tr(UI.td('Intervalo Oficial em UFIR') + UI.td(ufirMin.toLocaleString('pt-BR') + ' a ' + ufirMax.toLocaleString('pt-BR') + ' UFIR (Média: ' + ufirMedia.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' UFIR)')) +
-                    UI.tr(UI.td('Fator UFIR Federal (congelado)') + UI.td('R$ 1,0641 por UFIR'))
+                    UI.tr(UI.td('Intervalo Oficial (Anexo I em BTN)') + UI.td(btnMin.toLocaleString('pt-BR') + ' a ' + btnMax.toLocaleString('pt-BR') + ' BTN (Média: ' + btnMedia.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' BTN)')) +
+                    UI.tr(UI.td('BTN Vigente (Bônus do Tesouro Nacional · Mensal)') + UI.td(
+                        UI.strong('R$ ' + btnUnit.toFixed(4).replace('.', ',') + ' por BTN') +
+                        ' · Comp. ' + SstApi.formatCompetencia(btnComp) +
+                        ' (TR ' + btnTr.toFixed(4).replace('.', ',') + '% · Atualização mensal BCB SGS 7811)'
+                    ))
                 ),
                 'table table-sm table-bordered align-middle mb-0'
             )
@@ -1706,23 +1876,265 @@ class PlanosAcaoView extends View
             UI.col(4, UI.div('p-3 border rounded bg-light text-center h-100',
                 UI.small('Valor Mínimo', 'text-muted d-block') +
                 UI.div('fs-5 fw-bold text-dark', this.formatarMoeda(m.min_reais)) +
-                UI.small(ufirMin.toLocaleString('pt-BR') + ' × R$ ' + ufirUnit.toFixed(4).replace('.', ','), 'text-muted')
+                UI.small(btnMin.toLocaleString('pt-BR') + ' BTN × R$ ' + btnUnit.toFixed(4).replace('.', ','), 'text-muted')
             )) +
             UI.col(4, UI.div('p-3 border border-danger rounded bg-danger-subtle text-center h-100',
                 UI.small('Valor Estimado (Média)', 'text-danger fw-semibold d-block') +
                 UI.div('fs-4 fw-bold text-danger', this.formatarMoeda(m.media_reais)) +
-                UI.small(ufirMedia.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' × R$ ' + ufirUnit.toFixed(4).replace('.', ','), 'text-danger-emphasis')
+                UI.small(btnMedia.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' BTN × R$ ' + btnUnit.toFixed(4).replace('.', ','), 'text-danger-emphasis')
             )) +
             UI.col(4, UI.div('p-3 border rounded bg-light text-center h-100',
                 UI.small('Valor Máximo', 'text-muted d-block') +
                 UI.div('fs-5 fw-bold text-dark', this.formatarMoeda(m.max_reais)) +
-                UI.small(ufirMax.toLocaleString('pt-BR') + ' × R$ ' + ufirUnit.toFixed(4).replace('.', ','), 'text-muted')
+                UI.small(btnMax.toLocaleString('pt-BR') + ' BTN × R$ ' + btnUnit.toFixed(4).replace('.', ','), 'text-muted')
             )),
-            'g-2'
+            'g-2 mb-3'
         );
 
-        jQuery('#pa-calculo-multa-body').html(resumoTopo + tabelaParams + formulaBox);
+        let matrizAnexo1 = this.renderTabelaOficialAnexo1(m.faixa_empregados || '1 a 10', tipoSm, grauI, Boolean(m.reincidente));
+
+        jQuery('#pa-calculo-multa-body').html(resumoTopo + tabelaParams + formulaBox + matrizAnexo1);
         UI.showModal('modal-calculo-multa');
+    }
+
+    /**
+     * Renderiza a matriz oficial Anexo I da NR-28 (Gradação de Multas em BTN)
+     * destacando exatamente a faixa e gravidade aplicadas ao plano selecionado.
+     */
+    renderTabelaOficialAnexo1(faixaAtiva, tipoAtivo, grauAtivo, reincidente = false)
+    {
+        let graus = ['I1', 'I2', 'I3', 'I4'];
+        let headTop = UI.tr(
+            UI.th('Nº de Empregados', 'text-center align-middle bg-light', { rowspan: 2 }) +
+            UI.th('SEGURANÇA DO TRABALHO (S)', 'text-center bg-light text-primary', { colspan: 4 }) +
+            UI.th('MEDICINA DO TRABALHO (M)', 'text-center bg-light text-info-emphasis', { colspan: 4 })
+        );
+        let headSub = UI.tr(
+            graus.map(function(g) { return UI.th(g, 'text-center bg-light small'); }).join('') +
+            graus.map(function(g) { return UI.th(g, 'text-center bg-light small'); }).join('')
+        );
+
+        let bodyRows = SstApi.NR28_ANEXO1.map(function(row)
+        {
+            let ehFaixa = row.faixa === faixaAtiva;
+            let cells = UI.td(UI.strong(SstApi.esc(row.label)), ehFaixa ? 'text-center table-warning fw-bold' : 'text-center fw-semibold');
+            ['S', 'M'].forEach(function(tp)
+            {
+                graus.forEach(function(gr)
+                {
+                    let par = row[tp][gr];
+                    let ativo = !reincidente && ehFaixa && tipoAtivo === tp && grauAtivo === gr;
+                    let cls = ativo
+                        ? 'text-center table-danger text-danger fw-bold border border-2 border-danger'
+                        : (ehFaixa ? 'text-center table-warning small' : 'text-center small text-muted');
+                    cells += UI.td(par[0].toLocaleString('pt-BR') + '-' + par[1].toLocaleString('pt-BR'), cls);
+                });
+            });
+            return UI.tr(cells);
+        }).join('');
+
+        let btnAtual = SstApi.getBtnAtualSync();
+        let notaLegal = UI.div(
+            'small text-muted mt-2',
+            UI.icon('bi-info-circle', 'me-1 text-primary') +
+            'Tabela Anexo I expressa em BTN (Portaria DNSST nº 3/1992), convertida mensalmente pelo índice do Bônus do Tesouro Nacional (BTN vigente ' +
+            SstApi.formatCompetencia(btnAtual.competencia) + ': R$ ' + Number(btnAtual.valor_btn || 1.8917).toFixed(4).replace('.', ',') + ', atualizado via TR · BCB SGS 7811). ' +
+            'Teto item 28.3.1.1: 6.304 BTN (Segurança) / 3.782 BTN (Medicina). ' +
+            'NR-28/2026: Portarias MTE nº 104/2026 e nº 1.758/2026.'
+        );
+
+        return UI.div(
+            'border rounded p-2 bg-white',
+            UI.div('d-flex flex-wrap justify-content-between align-items-center mb-2 px-1',
+                UI.strong('ANEXO I — GRADAÇÃO DE MULTAS NR-28 (EM BTN)', 'small text-dark') +
+                UI.small(reincidente ? 'Teto Reincidência Ativo (28.3.1.1)' : ('Célula destacada: ' + tipoAtivo + ' · ' + grauAtivo + ' · Faixa ' + faixaAtiva), 'text-danger fw-semibold')
+            ) +
+            UI.div('table-responsive',
+                UI.table(
+                    UI.thead(headTop + headSub) + UI.tbody(bodyRows),
+                    'table table-sm table-bordered align-middle mb-0'
+                )
+            ) +
+            notaLegal
+        );
+    }
+
+    atualizarBotaoBtnCabecalho()
+    {
+        let b = SstApi.getBtnAtualSync();
+        jQuery('#btn-gerenciar-btn').html(
+            UI.icon('bi-currency-exchange', 'me-1') +
+            'BTN ' + SstApi.formatCompetencia(b.competencia) + ': R$ ' + Number(b.valor_btn || 1.8917).toFixed(4).replace('.', ',')
+        );
+    }
+
+    renderModalBtnMensal()
+    {
+        let r = UI.getRenderer();
+        let atual = SstApi.getBtnAtualSync();
+        let hist = SstApi.getBtnHistoricoSync();
+
+        jQuery('#pa-btn-kpis').html(
+            UI.col(4, r.kpiCard({
+                label: 'Valor do BTN Vigente',
+                value: 'R$ ' + Number(atual.valor_btn || 1.8917).toFixed(4).replace('.', ','),
+                subtitle: 'Competência ' + SstApi.formatCompetencia(atual.competencia),
+                icon: 'bi-currency-exchange',
+                tone: 'primary'
+            })) +
+            UI.col(4, r.kpiCard({
+                label: 'Taxa Referencial (TR Mensal)',
+                value: '+' + Number(atual.tr_percent || 0).toFixed(4).replace('.', ',') + '%',
+                subtitle: 'BCB SGS Série 7811',
+                icon: 'bi-graph-up-arrow',
+                tone: 'navy'
+            })) +
+            UI.col(4, r.kpiCard({
+                label: 'Atualização Programada',
+                value: 'Mensal (Auto)',
+                subtitle: '1º dia de cada novo mês',
+                icon: 'bi-calendar2-check',
+                tone: 'primary'
+            }))
+        );
+
+        jQuery('#btn-manual-comp').val(atual.competencia || SstApi.currentCompetencia());
+        jQuery('#btn-manual-valor').val(Number(atual.valor_btn || 1.8917).toFixed(4));
+        jQuery('#btn-manual-tr').val(Number(atual.tr_percent || 0).toFixed(4));
+
+        let rows = (hist || []).map(function(h)
+        {
+            let ehAtual = h.competencia === atual.competencia;
+            let tr = Number(h.tr_percent || 0);
+            return UI.tr(
+                UI.td(UI.strong(SstApi.formatCompetencia(h.competencia)) + (ehAtual ? r.statusBadge('Vigente', 'success', 'ms-2') : '')) +
+                UI.td(UI.strong('R$ ' + Number(h.valor_btn || 0).toFixed(4).replace('.', ','))) +
+                UI.td((tr >= 0 ? '+' : '') + tr.toFixed(4).replace('.', ',') + '%') +
+                UI.td(UI.small(SstApi.esc(h.fonte || 'BCB SGS 7811 · TR Mensal') + (Number(h.manual) === 1 ? ' (Manual)' : ''), 'text-muted')),
+                ehAtual ? 'table-success' : ''
+            );
+        }).join('');
+        jQuery('#pa-btn-historico-tbody').html(rows);
+    }
+
+    async inicializarCatalogoAnexo2()
+    {
+        let data = await SstApi.getNr28Anexo2();
+        this.anexo2Catalogo = (data && data.anexo2) ? data.anexo2 : {};
+        let $selNr = jQuery('#pa-edit-anexo2-nr');
+        if (!$selNr.length)
+        {
+            return;
+        }
+        $selNr.empty().append(jQuery('<option>', { value: '', text: 'Todas as NRs (5.130 itens)' }));
+        Object.keys(this.anexo2Catalogo).forEach(function(nrKey)
+        {
+            let qtd = (this.anexo2Catalogo[nrKey] || []).length;
+            $selNr.append(jQuery('<option>', { value: nrKey, text: nrKey + ' (' + qtd + ' itens)' }));
+        }, this);
+        this.popularOpcoesAnexo2Modal();
+    }
+
+    sincronizarCatalogoAnexo2ComNorma(normaTxt, codAtual)
+    {
+        if (!this.anexo2Catalogo)
+        {
+            return;
+        }
+        let m = String(normaTxt || '').toUpperCase().match(/NR[-\s]?0*(\d+)/);
+        let nrKey = m ? ('NR-' + Number(m[1])) : '';
+        if (nrKey && this.anexo2Catalogo[nrKey])
+        {
+            jQuery('#pa-edit-anexo2-nr').val(nrKey);
+        }
+        else
+        {
+            jQuery('#pa-edit-anexo2-nr').val('');
+        }
+        jQuery('#pa-edit-anexo2-busca').val(codAtual || '');
+        this.popularOpcoesAnexo2Modal(codAtual || '');
+    }
+
+    popularOpcoesAnexo2Modal(codigoPreSel = '')
+    {
+        let cat = this.anexo2Catalogo || {};
+        let nrSel = String(jQuery('#pa-edit-anexo2-nr').val() || '');
+        let q = String(jQuery('#pa-edit-anexo2-busca').val() || '').trim().toLowerCase();
+        let $selItem = jQuery('#pa-edit-anexo2-item');
+        if (!$selItem.length)
+        {
+            return;
+        }
+
+        let lista = [];
+        let chaves = nrSel && cat[nrSel] ? [nrSel] : Object.keys(cat);
+        for (let k = 0; k < chaves.length; k++)
+        {
+            let nrKey = chaves[k];
+            let arr = cat[nrKey] || [];
+            for (let i = 0; i < arr.length; i++)
+            {
+                let it = arr[i];
+                if (q)
+                {
+                    let hay = (nrKey + ' ' + it[0] + ' ' + it[1]).toLowerCase();
+                    if (!hay.includes(q))
+                    {
+                        continue;
+                    }
+                }
+                lista.push({ nr: nrKey, subitem: it[0], codigo: it[1], grau: it[2], tipo: it[3] });
+                if (lista.length >= 150)
+                {
+                    break;
+                }
+            }
+            if (lista.length >= 150)
+            {
+                break;
+            }
+        }
+
+        $selItem.empty();
+        if (!lista.length)
+        {
+            $selItem.append(jQuery('<option>', { value: '', text: 'Nenhum subitem encontrado para o filtro' }));
+            return;
+        }
+        $selItem.append(jQuery('<option>', { value: '', text: 'Selecione um item oficial (' + lista.length + (lista.length >= 150 ? '+' : '') + ' exibidos)...' }));
+        lista.forEach(function(item)
+        {
+            let label = item.nr + ' · ' + item.subitem + ' [' + item.codigo + ' · ' + item.grau + ' · ' + item.tipo + ']';
+            if (label.length > 110)
+            {
+                label = label.substring(0, 107) + '... [' + item.codigo + '·' + item.grau + ']';
+            }
+            let $opt = jQuery('<option>', { value: item.codigo, text: label })
+                .data('nr', item.nr)
+                .data('subitem', item.subitem)
+                .data('codigo', item.codigo)
+                .data('grau', item.grau)
+                .data('tipo', item.tipo);
+            if (codigoPreSel && codigoPreSel === item.codigo)
+            {
+                $opt.prop('selected', true);
+            }
+            $selItem.append($opt);
+        });
+    }
+
+    atualizarBadgeMultaModal()
+    {
+        let est = SstApi.calcularMultaNr28Local({
+            tipo_sm: jQuery('#pa-edit-nr-tipo').val() || 'S',
+            grau_i: jQuery('#pa-edit-nr-grau').val() || 'I2',
+            total_empregados: jQuery('#pa-edit-nr-emp').val() || 10,
+            reincidencia_confirmada: jQuery('#pa-edit-nr-reinc').val() === '1'
+        });
+        jQuery('#pa-edit-multa-badge').text(
+            this.formatarMoeda(est.min_reais) + ' a ' + this.formatarMoeda(est.max_reais) +
+            ' (Média: ' + this.formatarMoeda(est.media_reais) + ' · Faixa ' + est.faixa_empregados + ')'
+        );
     }
 
     formatarMoeda(valor)

@@ -8,7 +8,7 @@ class SstDemoStore
     static STORAGE_KEY = 'leanapp_sst_demo_db_v8';
     static _initPromise = null;
     static _snapshots = null;
-    static UFIR_REAIS = 1.0641;
+    static BTN_PADRAO_REAIS = 1.8917;
     static NR28_TABELA = {
         S: {
             '1 a 10':    { I1: [630, 729],   I2: [1129, 1393], I3: [1691, 2091], I4: [2252, 2792] },
@@ -72,20 +72,25 @@ class SstDemoStore
         if (emp <= 0) emp = 10;
 
         let faixa = SstDemoStore.obterFaixaNr28(emp);
-        let ufirMin = 0;
-        let ufirMax = 0;
+        let btnMin = 0;
+        let btnMax = 0;
         if (reincidente)
         {
             let teto = tipoSm === 'M' ? 3782 : 6304;
-            ufirMin = teto;
-            ufirMax = teto;
+            btnMin = teto;
+            btnMax = teto;
         }
         else
         {
             let pair = SstDemoStore.NR28_TABELA[tipoSm][faixa][grauI];
-            ufirMin = pair[0];
-            ufirMax = pair[1];
+            btnMin = pair[0];
+            btnMax = pair[1];
         }
+
+        let btnInfo = (typeof SstApi !== 'undefined' && SstApi.getBtnAtualSync)
+            ? SstApi.getBtnAtualSync()
+            : { competencia: '2026-12', valor_btn: SstDemoStore.BTN_PADRAO_REAIS, tr_percent: 0.1705, fonte: 'Tabela Oficial BTN-TR' };
+        let btnValor = Number(btnInfo.valor_btn || SstDemoStore.BTN_PADRAO_REAIS);
 
         return {
             tipo_sm: tipoSm,
@@ -93,11 +98,18 @@ class SstDemoStore
             total_empregados: emp,
             faixa_empregados: faixa,
             reincidente: reincidente,
-            ufir_min: ufirMin,
-            ufir_max: ufirMax,
-            min_reais: Math.round(ufirMin * SstDemoStore.UFIR_REAIS * 100) / 100,
-            max_reais: Math.round(ufirMax * SstDemoStore.UFIR_REAIS * 100) / 100,
-            media_reais: Math.round(((ufirMin + ufirMax) / 2) * SstDemoStore.UFIR_REAIS * 100) / 100,
+            btn_min: btnMin,
+            btn_max: btnMax,
+            btn_valor: btnValor,
+            btn_competencia: btnInfo.competencia,
+            btn_tr_percent: Number(btnInfo.tr_percent || 0),
+            btn_fonte: btnInfo.fonte || 'Tabela Oficial BTN-TR',
+            min_reais: Math.round(btnMin * btnValor * 100) / 100,
+            max_reais: Math.round(btnMax * btnValor * 100) / 100,
+            media_reais: Math.round(((btnMin + btnMax) / 2) * btnValor * 100) / 100,
+            subitem_legal: String(ctx.subitem_legal || ctx.nr_subitem_legal || '').trim(),
+            codigo_infracao: String(ctx.codigo_infracao || ctx.nr_codigo_infracao || '').trim(),
+            versao_norma: 'NR-28 Atualizada 2026 (Portarias MTE nº 104 e nº 1.758/2026)',
             fonte: temEnq ? 'enquadramento' : 'estimativa'
         };
     }
@@ -2679,6 +2691,17 @@ class SstDemoStore
             return { message: 'No modo demo estático não há socket SMTP; para envio real teste no PHP local (http://localhost:3000).' };
         }
 
+        if (method === 'GET' && p1 === 'btn')
+        {
+            return SstApi.sincronizarBtnMensal(false);
+        }
+
+        if (method === 'POST' && p1 === 'btnsincronizar')
+        {
+            let manual = (data && data.modo === 'manual') ? data : null;
+            return SstApi.sincronizarBtnMensal(true, manual);
+        }
+
         if (method === 'POST' && p1 === 'evidencia')
         {
             let planoId = Number(p2);
@@ -2812,6 +2835,8 @@ class SstDemoStore
                     total_empregados: nr.total_empregados,
                     reincidencia_confirmada: nr.reincidencia_confirmada,
                     norma: nr.norma,
+                    subitem_legal: nr.subitem_legal,
+                    codigo_infracao: nr.codigo_infracao,
                     assunto: r.plano_acao.assunto,
                     item_descricao_snapshot: r.item_descricao_snapshot,
                     item_status: r.status,
@@ -2842,6 +2867,9 @@ class SstDemoStore
                     evidencias: evs,
                     qtd_evidencias: evs.length,
                     norma: nr.norma || '',
+                    nr_norma: nr.norma || '',
+                    nr_subitem_legal: nr.subitem_legal || '',
+                    nr_codigo_infracao: nr.codigo_infracao || '',
                     tipo_sm: multa.tipo_sm,
                     grau_i: multa.grau_i,
                     total_empregados: multa.total_empregados,

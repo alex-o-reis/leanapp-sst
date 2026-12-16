@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../../kore/Controller.php';
 require_once __DIR__ . '/../../kore/Model.php';
 require_once __DIR__ . '/../helpers/Nr28Helper.php';
+require_once __DIR__ . '/../helpers/BtnUpdaterHelper.php';
 require_once __DIR__ . '/../helpers/SstLembretesHelper.php';
 
 /**
@@ -273,14 +274,17 @@ class Planosacao extends Controller
             {
                 Model::query(
                     "UPDATE enquadramentos_nr28
-                     SET norma = ?, tipo_sm = ?, grau_i = ?, total_empregados = ?, reincidencia_confirmada = ?, updated_at = CURRENT_TIMESTAMP
+                     SET norma = ?, subitem_legal = ?, codigo_infracao = ?, tipo_sm = ?, grau_i = ?, total_empregados = ?, reincidencia_confirmada = ?, fonte_tabela = ?, updated_at = CURRENT_TIMESTAMP
                      WHERE resposta_id = ?",
                     [
                         trim((string) ($nr['norma'] ?? '')),
+                        trim((string) ($nr['subitem_legal'] ?? '')),
+                        trim((string) ($nr['codigo_infracao'] ?? '')),
                         trim((string) ($nr['tipo_sm'] ?? '')),
                         trim((string) ($nr['grau_i'] ?? '')),
                         $empNr,
                         !empty($nr['reincidencia_confirmada']) ? 1 : 0,
+                        trim((string) ($nr['fonte_tabela'] ?? Nr28Helper::VERSAO_NORMA)),
                         $respostaId
                     ]
                 );
@@ -289,16 +293,19 @@ class Planosacao extends Controller
             {
                 Model::query(
                     "INSERT INTO enquadramentos_nr28
-                        (resposta_id, vistoria_id, norma, tipo_sm, grau_i, total_empregados, reincidencia_confirmada)
-                     VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        (resposta_id, vistoria_id, norma, subitem_legal, codigo_infracao, tipo_sm, grau_i, total_empregados, reincidencia_confirmada, fonte_tabela)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     [
                         $respostaId,
                         $vistoriaId,
                         trim((string) ($nr['norma'] ?? '')),
+                        trim((string) ($nr['subitem_legal'] ?? '')),
+                        trim((string) ($nr['codigo_infracao'] ?? '')),
                         trim((string) ($nr['tipo_sm'] ?? '')),
                         trim((string) ($nr['grau_i'] ?? '')),
                         $empNr,
-                        !empty($nr['reincidencia_confirmada']) ? 1 : 0
+                        !empty($nr['reincidencia_confirmada']) ? 1 : 0,
+                        trim((string) ($nr['fonte_tabela'] ?? Nr28Helper::VERSAO_NORMA))
                     ]
                 );
             }
@@ -720,6 +727,63 @@ class Planosacao extends Controller
         return $this->json([
             'message' => 'E-mail de teste SMTP enviado com sucesso para ' . $destino . '!',
             'modo_envio' => $res['modo_envio']
+        ]);
+    }
+
+    /**
+     * GET /planosacao/btn
+     * Retorna o índice vigente do BTN (Bônus do Tesouro Nacional), disparando
+     * sincronização automática mensal com a API do Banco Central se virou o mês.
+     */
+    public function get_btn()
+    {
+        $atual = BtnUpdaterHelper::obterBtnAtual(null, true);
+        $historico = BtnUpdaterHelper::listarHistorico(24);
+        return $this->json([
+            'atual' => $atual,
+            'historico' => $historico,
+            'agendamento' => [
+                'ativo' => true,
+                'periodicidade' => 'Mensal (dia 1 de cada mês)',
+                'fonte_api' => 'Banco Central do Brasil · SGS Série 7811 (TR Mensal)',
+                'comando_cron' => 'php kore-api/cron_atualizar_btn.php'
+            ]
+        ]);
+    }
+
+    /**
+     * POST /planosacao/btnsincronizar
+     * Atualiza manualmente ou sincroniza imediatamente o BTN mensal via Banco Central (SGS 7811).
+     */
+    public function post_btnsincronizar()
+    {
+        $data = $this->request->input();
+        $modo = trim((string) ($data['modo'] ?? 'auto'));
+
+        if ($modo === 'manual')
+        {
+            $comp = trim((string) ($data['competencia'] ?? date('Y-m')));
+            $valor = (float) str_replace(',', '.', (string) ($data['valor_btn'] ?? 0));
+            $tr = isset($data['tr_percent']) ? (float) str_replace(',', '.', (string) $data['tr_percent']) : null;
+            if (!preg_match('/^\d{4}-\d{2}$/', $comp) || $valor <= 0)
+            {
+                return $this->error('Informe competência (AAAA-MM) e valor do BTN positivo.', 422);
+            }
+            $atual = BtnUpdaterHelper::salvarBtnManual($comp, $valor, $tr, 'Ajuste Manual do Engenheiro');
+            return $this->json([
+                'message' => 'BTN da competência ' . $comp . ' atualizado para R$ ' . number_format($atual['valor_btn'], 4, ',', '.'),
+                'atual' => $atual,
+                'historico' => BtnUpdaterHelper::listarHistorico(24)
+            ]);
+        }
+
+        $res = BtnUpdaterHelper::sincronizarComBancoCentral(true);
+        return $this->json([
+            'message' => $res['mensagem'] ?? ($res['erro'] ?? 'Sincronização executada.'),
+            'sincronizado' => $res['sincronizado'] ?? false,
+            'novos_meses' => $res['novos_meses'] ?? 0,
+            'atual' => $res['atual'] ?? BtnUpdaterHelper::obterBtnAtual(null, false),
+            'historico' => BtnUpdaterHelper::listarHistorico(24)
         ]);
     }
 }
