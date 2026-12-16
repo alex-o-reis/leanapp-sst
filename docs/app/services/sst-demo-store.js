@@ -490,7 +490,314 @@ class SstDemoStore
 
         if (method === 'GET' && p1 === 'dashboard')
         {
-            return snaps.acidentes_dashboard || { ano: 2026, anos: ['2026'], hht_configurado: false, tf_media: 0, kpis: {}, piramide_bird: {}, cruz_verde: { dias: [], historico: [] }, serie_mensal: [], por_obra: [] };
+            let ano = Number((params && params.ano) || 2026);
+            if (!ano || ano < 2000 || ano > 2100) ano = 2026;
+            let baseId = params && params.base_id ? Number(params.base_id) : 0;
+            let obraId = params && params.obra_id ? Number(params.obra_id) : 0;
+            let escala = Number((params && params.escala) || 200000);
+            if (escala !== 200000 && escala !== 1000000) escala = 200000;
+            let fornecedor = String((params && params.fornecedor) || 'total');
+            let categoriaTf = String((params && params.categoria_tf) || 'geral');
+            let mesFiltro = params && params.mes ? Number(params.mes) : null;
+
+            let todosAcid = (db.acidentes || []).map(function(a)
+            {
+                let det = db.acidente_detalhes[String(a.id)] || {};
+                return enriquecerAcidente(Object.assign({}, a, det));
+            });
+
+            let rows = todosAcid.filter(function(r)
+            {
+                let y = Number(String(r.data_ocorrencia || '').substring(0, 4));
+                if (y !== ano) return false;
+                if (baseId && Number(r.base_id) !== baseId) return false;
+                if (obraId && Number(r.obra_id) !== obraId) return false;
+                return true;
+            }).sort(function(a, b)
+            {
+                return String(a.data_ocorrencia || '').localeCompare(String(b.data_ocorrencia || '')) || (Number(a.id) - Number(b.id));
+            });
+
+            let desviosVist = 0;
+            (db.vistorias || []).forEach(function(v)
+            {
+                if (Number(String(v.data_vistoria || '').substring(0, 4)) !== ano) return;
+                if (baseId && Number(v.base_id) !== baseId) return;
+                if (obraId && Number(v.obra_id) !== obraId) return;
+                Object.values(v.respostas || {}).forEach(function(resp)
+                {
+                    if (resp && (resp.status === 'nao_conforme' || resp.status === 'reincidente')) desviosVist++;
+                });
+            });
+            let totalInc = (db.incidentes || []).filter(function(inc)
+            {
+                if (Number(String(inc.data_ocorrencia || '').substring(0, 4)) !== ano) return false;
+                if (baseId && Number(inc.base_id) !== baseId) return false;
+                if (obraId && Number(inc.obra_id) !== obraId) return false;
+                return true;
+            }).length;
+            let desviosCampo = desviosVist + totalInc;
+
+            let hhtPorComp = {};
+            (db.acidentes_hht || []).forEach(function(h)
+            {
+                if (Number(h.ano) !== ano) return;
+                if (baseId && Number(h.base_id) !== 0 && Number(h.base_id) !== baseId) return;
+                if (obraId && Number(h.obra_id) !== 0 && Number(h.obra_id) !== obraId) return;
+                let c = String(h.competencia || '');
+                if (!c) return;
+                if (!hhtPorComp[c]) hhtPorComp[c] = { propria: 0, terceiros: 0 };
+                hhtPorComp[c].propria += Number(h.hht_propria || 0);
+                hhtPorComp[c].terceiros += Number(h.hht_terceiros || 0);
+            });
+
+            let nomesMesesCurto = { 1: 'JAN', 2: 'FEV', 3: 'MAR', 4: 'ABR', 5: 'MAI', 6: 'JUN', 7: 'JUL', 8: 'AGO', 9: 'SET', 10: 'OUT', 11: 'NOV', 12: 'DEZ' };
+            let mesesData = {};
+            for (let m = 1; m <= 12; m++)
+            {
+                mesesData[m] = {
+                    mes: m,
+                    competencia: ano + '-' + (m < 10 ? '0' + m : String(m)),
+                    total: 0,
+                    com_afastamento: 0,
+                    sem_afastamento: 0,
+                    menor_15: 0,
+                    maior_15: 0,
+                    dias_perdidos: 0,
+                    pior_status: 'sem_acidente',
+                    pior_prio: 0
+                };
+            }
+
+            let total = 0, comAfastamento = 0, semAfastamento = 0, diasPerdidosTotal = 0, catsAbertas = 0;
+            let piramide = { fatal: 0, severo: 0, maior_15: 0, menor_igual_15: 0, sem_afastamento: 0, primeiros_socorros: 0, desvios_campo: desviosCampo };
+            let porObraMap = {};
+            let eventosPorMesDia = {};
+            let ultimoMesComAcidente = null;
+
+            let classificar = function(r)
+            {
+                let cat = String(r.categoria_ocorrencia || '').toLowerCase();
+                let afast = String(r.afastamento || '').toLowerCase();
+                let dp = Number(r.dias_perdidos || 0);
+                if (cat.indexOf('fatal') !== -1) return { bird_key: 'fatal', cruz_status: 'severo_fatal', cruz_prio: 6, com_afastamento: true };
+                if (cat.indexOf('severo') !== -1) return { bird_key: 'severo', cruz_status: 'severo_fatal', cruz_prio: 6, com_afastamento: true };
+                let isCom = (afast === 'sim') || (cat.indexOf('com afastamento') !== -1) || (dp > 0);
+                if (isCom)
+                {
+                    if (dp > 15) return { bird_key: 'maior_15', cruz_status: 'maior_15', cruz_prio: 5, com_afastamento: true };
+                    return { bird_key: 'menor_igual_15', cruz_status: 'ate_15', cruz_prio: 4, com_afastamento: true };
+                }
+                if (cat.indexOf('primeiro') !== -1 || cat.indexOf('socorro') !== -1) return { bird_key: 'primeiros_socorros', cruz_status: 'prim_socorros', cruz_prio: 2, com_afastamento: false };
+                if (cat.indexOf('quase') !== -1 || cat.indexOf('incidente') !== -1) return { bird_key: 'primeiros_socorros', cruz_status: 'incidente', cruz_prio: 1, com_afastamento: false };
+                return { bird_key: 'sem_afastamento', cruz_status: 'sem_afastamento', cruz_prio: 3, com_afastamento: false };
+            };
+
+            let classificarIdade = function(raw)
+            {
+                let n = Number(String(raw || '').replace(/\D+/g, ''));
+                if (!n || n <= 0) return 'Não definido';
+                if (n <= 20) return 'Até 20 anos';
+                if (n <= 25) return '21 a 25 anos';
+                if (n <= 30) return '26 a 30 anos';
+                if (n <= 40) return '31 a 40 anos';
+                if (n <= 50) return '41 a 50 anos';
+                if (n <= 60) return '51 a 60 anos';
+                return 'Acima de 60 anos';
+            };
+
+            let classificarHorario = function(dataStr, turno)
+            {
+                let m = String(dataStr || '').match(/\b(\d{2}):(\d{2})/);
+                if (m)
+                {
+                    let h = Number(m[1]);
+                    if (h < 6) return 'Madrugada (00h–05h)';
+                    if (h < 12) return 'Manhã (06h–11h)';
+                    if (h < 18) return 'Tarde (12h–17h)';
+                    return 'Noite (18h–23h)';
+                }
+                return String(turno || '').trim() || 'Não definido';
+            };
+
+            let classificarParte = function(raw)
+            {
+                let s = String(raw || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+                if (!s || s === 'nao definido' || s === 'n/d' || s === '-') return 'nao_definido';
+                if (/(dedo do pe|halux|pes|\bpe\b|calcanhar|tornozelo|plantar)/.test(s)) return 'pes';
+                if (/(mao|maos|dedo|punho|palma|polegar|indicador|quirolo)/.test(s)) return 'maos';
+                if (/(face|rosto|olho|olhos|boca|nariz|orelha|mandibula|queixo|bochecha|testa|visao|ocular)/.test(s)) return 'face';
+                if (/(cabeca|cranio|couro cabeludo|pescoco|nuca|cervical)/.test(s)) return 'cabeca';
+                if (/(tronco|torax|peito|costas|coluna|lombar|abdomen|barriga|quadril|bacia|costela|dorsal)/.test(s)) return 'tronco';
+                if (/(ombro|braco|antebraco|cotovelo|axila|membro superior|superiores)/.test(s)) return 'm_superiores';
+                if (/(coxa|joelho|perna|panturrilha|canela|membro inferior|inferiores)/.test(s)) return 'm_inferiores';
+                return 'nao_definido';
+            };
+
+            let dimMapas = {
+                obra: {}, categoria_ocorrencia: {}, cargo: {}, idade: {},
+                horario: {}, empresa: {}, fase_obra: {}, tipo_acidente: {}, tipo_lesao: {}
+            };
+            let parteCorpoCounts = { cabeca: 0, face: 0, tronco: 0, m_superiores: 0, maos: 0, m_inferiores: 0, pes: 0, nao_definido: 0 };
+            let addDim = function(k, val)
+            {
+                let lbl = String(val || '').trim() || 'Não definido';
+                dimMapas[k][lbl] = (dimMapas[k][lbl] || 0) + 1;
+            };
+
+            rows.forEach(function(r)
+            {
+                total++;
+                let dp = Number(r.dias_perdidos || 0);
+                diasPerdidosTotal += dp;
+                if (String(r.cat_aberta || '').trim().toLowerCase() === 'sim') catsAbertas++;
+
+                let c = classificar(r);
+                if (c.com_afastamento) comAfastamento++;
+                else semAfastamento++;
+                piramide[c.bird_key]++;
+
+                let obraNome = String(r.obra_nome || '').trim() || 'Sem Obra';
+                if (!porObraMap[obraNome])
+                {
+                    porObraMap[obraNome] = { obra: obraNome, ocorrencias: 0, dias_perdidos: 0, com_afastamento: 0, sem_afastamento: 0 };
+                }
+                porObraMap[obraNome].ocorrencias++;
+                porObraMap[obraNome].dias_perdidos += dp;
+                if (c.com_afastamento) porObraMap[obraNome].com_afastamento++;
+                else porObraMap[obraNome].sem_afastamento++;
+
+                addDim('obra', obraNome);
+                addDim('categoria_ocorrencia', r.categoria_ocorrencia);
+                addDim('cargo', r.cargo);
+                addDim('idade', classificarIdade(r.idade));
+                addDim('horario', classificarHorario(r.data_ocorrencia, r.turno_ocorrencia));
+                addDim('empresa', r.empresa);
+                addDim('fase_obra', r.fase_obra);
+                addDim('tipo_acidente', r.tipo_acidente);
+                addDim('tipo_lesao', r.tipo_lesao);
+                parteCorpoCounts[classificarParte(r.parte_corpo)]++;
+
+                let partesData = String(r.data_ocorrencia || '').substring(0, 10).split('-');
+                if (partesData.length === 3)
+                {
+                    let m = Number(partesData[1]);
+                    let d = Number(partesData[2]);
+                    if (m >= 1 && m <= 12)
+                    {
+                        ultimoMesComAcidente = m;
+                        mesesData[m].total++;
+                        mesesData[m].dias_perdidos += dp;
+                        if (c.com_afastamento)
+                        {
+                            mesesData[m].com_afastamento++;
+                            if (dp > 15) mesesData[m].maior_15++;
+                            else mesesData[m].menor_15++;
+                        }
+                        else
+                        {
+                            mesesData[m].sem_afastamento++;
+                        }
+                        if (c.cruz_prio > mesesData[m].pior_prio)
+                        {
+                            mesesData[m].pior_prio = c.cruz_prio;
+                            mesesData[m].pior_status = c.cruz_status;
+                        }
+                        if (d >= 1 && d <= 31)
+                        {
+                            if (!eventosPorMesDia[m]) eventosPorMesDia[m] = {};
+                            let curP = eventosPorMesDia[m][d] ? eventosPorMesDia[m][d].prio : -1;
+                            if (c.cruz_prio > curP) eventosPorMesDia[m][d] = { status: c.cruz_status, prio: c.cruz_prio };
+                        }
+                    }
+                }
+            });
+
+            let dimensoesOut = {};
+            Object.keys(dimMapas).forEach(function(k)
+            {
+                dimensoesOut[k] = Object.keys(dimMapas[k]).map(function(lbl)
+                {
+                    return { label: lbl, count: dimMapas[k][lbl] };
+                }).sort(function(a, b) { return (b.count - a.count) || a.label.localeCompare(b.label); });
+            });
+            dimensoesOut.parte_corpo = parteCorpoCounts;
+
+            let mesCruz = mesFiltro ? Math.max(1, Math.min(12, mesFiltro)) : (ultimoMesComAcidente || (new Date().getMonth() + 1));
+            let diasNoMes = new Date(ano, mesCruz, 0).getDate();
+            let diasCruz = {};
+            for (let d = 1; d <= 31; d++)
+            {
+                if (d > diasNoMes) diasCruz[d] = 'nd';
+                else diasCruz[d] = (eventosPorMesDia[mesCruz] && eventosPorMesDia[mesCruz][d]) ? eventosPorMesDia[mesCruz][d].status : 'sem_acidente';
+            }
+
+            let historicoCruz = [];
+            for (let m = 1; m <= 12; m++)
+            {
+                historicoCruz.push({ mes: m, sigla: nomesMesesCurto[m], status: mesesData[m].pior_status, total: mesesData[m].total });
+            }
+
+            let serieMensal = [];
+            let acumDias = 0, somaTf = 0, mesesComHht = 0;
+            for (let m = 1; m <= 12; m++)
+            {
+                let md = mesesData[m];
+                let hInfo = hhtPorComp[md.competencia] || { propria: 0, terceiros: 0 };
+                let hht = fornecedor === 'propria' ? hInfo.propria : (fornecedor === 'terceiros' ? hInfo.terceiros : (hInfo.propria + hInfo.terceiros));
+                acumDias += md.dias_perdidos;
+                let qtdTf = categoriaTf === 'sem_afastamento' ? md.sem_afastamento : (categoriaTf === 'menor_15' ? md.menor_15 : (categoriaTf === 'maior_15' ? md.maior_15 : md.total));
+                let tfTotal = hht > 0 ? Math.round(((qtdTf * escala) / hht) * 100) / 100 : 0;
+                let tfCom = hht > 0 ? Math.round(((md.com_afastamento * escala) / hht) * 100) / 100 : 0;
+                let tfSem = hht > 0 ? Math.round(((md.sem_afastamento * escala) / hht) * 100) / 100 : 0;
+                let tg = hht > 0 ? Math.round(((md.dias_perdidos * escala) / hht) * 100) / 100 : 0;
+                if (hht > 0) { somaTf += tfTotal; mesesComHht++; }
+                let sgl = nomesMesesCurto[m];
+                serieMensal.push({
+                    mes: m,
+                    label: sgl.charAt(0) + sgl.slice(1).toLowerCase() + '/' + String(ano).substring(2, 4),
+                    competencia: md.competencia,
+                    total: md.total,
+                    dias_perdidos_mes: md.dias_perdidos,
+                    dias_perdidos_acumulado: acumDias,
+                    hht: hht,
+                    tf_total: tfTotal,
+                    tf_com_afastamento: tfCom,
+                    tf_sem_afastamento: tfSem,
+                    taxa_gravidade: tg
+                });
+            }
+
+            let setAnos = {};
+            setAnos[String(new Date().getFullYear())] = true;
+            setAnos[String(ano)] = true;
+            todosAcid.forEach(function(a)
+            {
+                let y = String(a.data_ocorrencia || '').substring(0, 4);
+                if (/^\d{4}$/.test(y)) setAnos[y] = true;
+            });
+
+            return {
+                ano: ano,
+                mes_cruz: mesCruz,
+                escala: escala,
+                anos: Object.keys(setAnos).sort().reverse(),
+                hht_configurado: mesesComHht > 0,
+                tf_media: mesesComHht > 0 ? Math.round((somaTf / mesesComHht) * 100) / 100 : 0,
+                kpis: {
+                    total: total,
+                    com_afastamento: comAfastamento,
+                    sem_afastamento: semAfastamento,
+                    dias_perdidos: diasPerdidosTotal,
+                    cats_abertas: catsAbertas,
+                    desvios_campo: desviosCampo
+                },
+                piramide_bird: piramide,
+                cruz_verde: { ano: ano, mes: mesCruz, mes_sigla: nomesMesesCurto[mesCruz], dias: diasCruz, historico: historicoCruz },
+                serie_mensal: serieMensal,
+                por_obra: Object.values(porObraMap),
+                ocorrencias_por_dimensao: dimensoesOut
+            };
         }
         if (method === 'GET' && p1 === 'hht')
         {

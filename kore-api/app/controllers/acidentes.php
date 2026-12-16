@@ -452,6 +452,8 @@ class Acidentes extends Controller
         $anos = array_values(array_unique(array_merge([(string) date('Y'), (string) $ano], $anosRows ?: [])));
         rsort($anos);
 
+        $dimensoes = $this->agregarDimensoesOcorrencias($rows);
+
         return $this->json([
             'ano' => $ano,
             'mes_cruz' => $mesCruz,
@@ -476,7 +478,8 @@ class Acidentes extends Controller
                 'historico' => $historicoCruz
             ],
             'serie_mensal' => $serieMensal,
-            'por_obra' => array_values($porObra)
+            'por_obra' => array_values($porObra),
+            'ocorrencias_por_dimensao' => $dimensoes
         ]);
     }
 
@@ -595,6 +598,181 @@ class Acidentes extends Controller
         }
 
         return ['bird_key' => 'sem_afastamento', 'cruz_status' => 'sem_afastamento', 'cruz_prio' => 3, 'com_afastamento' => false];
+    }
+
+    /**
+     * Agrega todas as dimensões selecionáveis do card Ocorrências (Obra, Categoria, Cargo, Idade, Horário, Empresa, Fase, Tipo, Parte do Corpo e Tipo de Lesão).
+     */
+    private function agregarDimensoesOcorrencias(array $rows): array
+    {
+        $mapas = [
+            'obra' => [],
+            'categoria_ocorrencia' => [],
+            'cargo' => [],
+            'idade' => [],
+            'horario' => [],
+            'empresa' => [],
+            'fase_obra' => [],
+            'tipo_acidente' => [],
+            'tipo_lesao' => []
+        ];
+        $parteCorpo = [
+            'cabeca' => 0,
+            'face' => 0,
+            'tronco' => 0,
+            'm_superiores' => 0,
+            'maos' => 0,
+            'm_inferiores' => 0,
+            'pes' => 0,
+            'nao_definido' => 0
+        ];
+
+        $inc = function(string $dim, string $val) use (&$mapas): void
+        {
+            $lbl = trim($val) !== '' ? trim($val) : 'Não definido';
+            $mapas[$dim][$lbl] = ($mapas[$dim][$lbl] ?? 0) + 1;
+        };
+
+        foreach ($rows as $r)
+        {
+            $inc('obra', (string) ($r['obra_nome'] ?? ''));
+            $inc('categoria_ocorrencia', (string) ($r['categoria_ocorrencia'] ?? ''));
+            $inc('cargo', (string) ($r['cargo'] ?? ''));
+            $inc('idade', $this->classificarFaixaEtaria($r['idade'] ?? ''));
+            $inc('horario', $this->classificarHorario((string) ($r['data_ocorrencia'] ?? ''), (string) ($r['turno_ocorrencia'] ?? '')));
+            $inc('empresa', (string) ($r['empresa'] ?? ''));
+            $inc('fase_obra', (string) ($r['fase_obra'] ?? ''));
+            $inc('tipo_acidente', (string) ($r['tipo_acidente'] ?? ''));
+            $inc('tipo_lesao', (string) ($r['tipo_lesao'] ?? ''));
+
+            $zona = $this->classificarParteCorpo((string) ($r['parte_corpo'] ?? ''));
+            $parteCorpo[$zona] = ($parteCorpo[$zona] ?? 0) + 1;
+        }
+
+        $res = [];
+        foreach ($mapas as $dim => $counts)
+        {
+            $lista = [];
+            foreach ($counts as $label => $qtd)
+            {
+                $lista[] = ['label' => $label, 'count' => $qtd];
+            }
+            usort($lista, function($a, $b)
+            {
+                if ($b['count'] !== $a['count'])
+                {
+                    return $b['count'] <=> $a['count'];
+                }
+                return strcmp($a['label'], $b['label']);
+            });
+            $res[$dim] = $lista;
+        }
+        $res['parte_corpo'] = $parteCorpo;
+
+        return $res;
+    }
+
+    private function classificarFaixaEtaria($idadeRaw): string
+    {
+        $num = (int) preg_replace('/\D+/', '', (string) $idadeRaw);
+        if ($num <= 0)
+        {
+            return 'Não definido';
+        }
+        if ($num <= 20)
+        {
+            return 'Até 20 anos';
+        }
+        if ($num <= 25)
+        {
+            return '21 a 25 anos';
+        }
+        if ($num <= 30)
+        {
+            return '26 a 30 anos';
+        }
+        if ($num <= 40)
+        {
+            return '31 a 40 anos';
+        }
+        if ($num <= 50)
+        {
+            return '41 a 50 anos';
+        }
+        if ($num <= 60)
+        {
+            return '51 a 60 anos';
+        }
+        return 'Acima de 60 anos';
+    }
+
+    private function classificarHorario(string $dataOcorrencia, string $turno): string
+    {
+        if (preg_match('/\b(\d{2}):(\d{2})/', $dataOcorrencia, $m))
+        {
+            $h = (int) $m[1];
+            if ($h < 6)
+            {
+                return 'Madrugada (00h–05h)';
+            }
+            if ($h < 12)
+            {
+                return 'Manhã (06h–11h)';
+            }
+            if ($h < 18)
+            {
+                return 'Tarde (12h–17h)';
+            }
+            return 'Noite (18h–23h)';
+        }
+        $t = trim($turno);
+        return $t !== '' ? $t : 'Não definido';
+    }
+
+    private function classificarParteCorpo(string $parte): string
+    {
+        $raw = mb_strtolower(trim($parte), 'UTF-8');
+        $s = strtr($raw, [
+            'á' => 'a', 'à' => 'a', 'ã' => 'a', 'â' => 'a',
+            'é' => 'e', 'ê' => 'e',
+            'í' => 'i',
+            'ó' => 'o', 'ô' => 'o', 'õ' => 'o',
+            'ú' => 'u', 'ü' => 'u',
+            'ç' => 'c'
+        ]);
+        if ($s === '' || $s === 'nao definido' || $s === 'n/d' || $s === '-')
+        {
+            return 'nao_definido';
+        }
+        if (preg_match('/(dedo do pe|halux|pes|\bpe\b|calcanhar|tornozelo|plantar)/', $s))
+        {
+            return 'pes';
+        }
+        if (preg_match('/(mao|maos|dedo|punho|palma|polegar|indicador|quirolo)/', $s))
+        {
+            return 'maos';
+        }
+        if (preg_match('/(face|rosto|olho|olhos|boca|nariz|orelha|mandibula|queixo|bochecha|testa|visao|ocular)/', $s))
+        {
+            return 'face';
+        }
+        if (preg_match('/(cabeca|cranio|couro cabeludo|pescoco|nuca|cervical)/', $s))
+        {
+            return 'cabeca';
+        }
+        if (preg_match('/(tronco|torax|peito|costas|coluna|lombar|abdomen|barriga|quadril|bacia|costela|dorsal)/', $s))
+        {
+            return 'tronco';
+        }
+        if (preg_match('/(ombro|braco|antebraco|cotovelo|axila|membro superior|superiores)/', $s))
+        {
+            return 'm_superiores';
+        }
+        if (preg_match('/(coxa|joelho|perna|panturrilha|canela|membro inferior|inferiores)/', $s))
+        {
+            return 'm_inferiores';
+        }
+        return 'nao_definido';
     }
 
     /**

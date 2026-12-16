@@ -852,6 +852,50 @@ select.form-select::picker-icon,
     font-size: 0.79rem;
 }
 
+#acid-ocorr-dimensao
+{
+    max-width: 195px;
+    font-size: 0.76rem;
+    font-weight: 600;
+}
+
+.acid-bodymap-wrap
+{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    width: 100%;
+}
+
+.acid-bodymap-legend
+{
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #475569;
+    margin-bottom: 2px;
+}
+
+.acid-bodymap-swatch
+{
+    display: inline-block;
+    width: 14px;
+    height: 10px;
+    background-color: #B91C1C;
+    border-radius: 2px;
+}
+
+.acid-bodymap-svg
+{
+    width: 100%;
+    max-width: 350px;
+    height: 238px;
+}
+
 .form-label
 {
     font-size: 0.8rem;

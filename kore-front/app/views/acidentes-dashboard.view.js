@@ -145,23 +145,37 @@ class AcidentesDashboardView extends View
             UI.span('small text-muted', 'Clique em um mês no Histórico para alternar a Cruz Verde')
         );
 
-        // Seção 4: 3 Gráficos Horizontais por Obra
+        // Seção 4: 3 Gráficos Horizontais / Indicadores por Dimensão
+        let selOcorrencia = r.nativeSelect('acid-ocorr-dimensao', '', [
+            { value: 'obra', text: 'OBRA' },
+            { value: 'categoria_ocorrencia', text: 'CATEGORIA DE OCORRÊNCIA' },
+            { value: 'cargo', text: 'CARGO' },
+            { value: 'idade', text: 'IDADE' },
+            { value: 'horario', text: 'HORÁRIO' },
+            { value: 'empresa', text: 'EMPRESA' },
+            { value: 'fase_obra', text: 'FASE DA OBRA' },
+            { value: 'tipo_acidente', text: 'TIPO DE ACIDENTE' },
+            { value: 'parte_corpo', text: 'PARTE DO CORPO' },
+            { value: 'tipo_lesao', text: 'TIPO DE LESÃO' }
+        ], false, 'form-select-sm w-auto no-print');
+
         let rowObras = UI.row(
             UI.col(4, r.card(
-                UI.icon('bi-building', 'me-2') + 'Obra (Ocorrências)',
-                UI.div('', '', { id: 'acid-obra-ocorr-wrap', style: 'height: 210px;' }),
+                UI.icon('bi-building', 'me-2') + UI.span('', 'Obra (Ocorrências)', { id: 'acid-ocorr-titulo-txt' }),
+                UI.div('', '', { id: 'acid-obra-ocorr-wrap', style: 'height: 265px;' }),
                 '',
-                'h-100'
+                'h-100',
+                selOcorrencia
             )) +
             UI.col(4, r.card(
                 UI.icon('bi-calendar-minus', 'me-2') + 'Dias de Afastamento por Obra',
-                UI.div('', '', { id: 'acid-obra-dias-wrap', style: 'height: 210px;' }),
+                UI.div('', '', { id: 'acid-obra-dias-wrap', style: 'height: 265px;' }),
                 '',
                 'h-100'
             )) +
             UI.col(4, r.card(
                 UI.icon('bi-diagram-2', 'me-2') + 'Tipo de Acidente por Obra',
-                UI.div('', '', { id: 'acid-obra-tipo-wrap', style: 'height: 210px;' }),
+                UI.div('', '', { id: 'acid-obra-tipo-wrap', style: 'height: 265px;' }),
                 '',
                 'h-100'
             )),
@@ -233,6 +247,11 @@ class AcidentesDashboardView extends View
         jQuery(document).on('click.acidDash', '#btn-acid-hht', function()
         {
             self.abrirModalHht();
+        });
+
+        jQuery(document).on('change.acidDash', '#acid-ocorr-dimensao', function()
+        {
+            self.renderCardOcorrencias();
         });
     }
 
@@ -333,6 +352,7 @@ class AcidentesDashboardView extends View
             this.renderChartTaxaGravidade(dataTg);
             this.renderCruzVerde(data.cruz_verde || {});
             this.renderGraficosObra(data.por_obra || []);
+            this.renderCardOcorrencias();
             this.atualizarCabecalhoImpressao(data);
         }
         catch (e)
@@ -756,28 +776,70 @@ class AcidentesDashboardView extends View
         jQuery('#acid-legenda-wrap').html(UI.row(cols, 'g-2'));
     }
 
-    renderGraficosObra(obras)
+    renderCardOcorrencias()
     {
         let r = UI.getRenderer();
-        if (!obras.length)
+        let dim = jQuery('#acid-ocorr-dimensao').val() || 'obra';
+        let titulos = {
+            obra: 'Obra (Ocorrências)',
+            categoria_ocorrencia: 'Categoria de Ocorrência',
+            cargo: 'Cargo (Ocorrências)',
+            idade: 'Idade (Ocorrências)',
+            horario: 'Horário (Ocorrências)',
+            empresa: 'Empresa (Ocorrências)',
+            fase_obra: 'Fase da Obra (Ocorrências)',
+            tipo_acidente: 'Tipo de Acidente (Ocorrências)',
+            parte_corpo: 'Parte do Corpo (Ocorrências)',
+            tipo_lesao: 'Tipo de Lesão (Ocorrências)'
+        };
+        jQuery('#acid-ocorr-titulo-txt').text(titulos[dim] || 'Obra (Ocorrências)');
+
+        let payload = this.ultimoPayload || {};
+        let dims = payload.ocorrencias_por_dimensao || {};
+
+        if (dim === 'parte_corpo')
         {
-            let empty = r.emptyState('bi-bar-chart', 'Sem ocorrências no filtro');
-            jQuery('#acid-obra-ocorr-wrap, #acid-obra-dias-wrap, #acid-obra-tipo-wrap').html(empty);
+            this.destroyChart('oOcorr');
+            let pc = dims.parte_corpo || {
+                cabeca: 0, face: 0, tronco: 0, m_superiores: 0,
+                maos: 0, m_inferiores: 0, pes: 0, nao_definido: 0
+            };
+            jQuery('#acid-obra-ocorr-wrap').html(this.buildMapaCorporalSvg(pc));
             return;
         }
 
-        let labels = obras.map(function(o) { return o.obra; });
+        let items = Array.isArray(dims[dim]) ? dims[dim] : null;
+        if (!items && dim === 'obra')
+        {
+            items = (payload.por_obra || []).map(function(o)
+            {
+                return { label: o.obra, count: Number(o.ocorrencias || 0) };
+            });
+        }
+        items = items || [];
 
-        // 1. Obra (Ocorrências)
+        if (!items.length)
+        {
+            this.destroyChart('oOcorr');
+            jQuery('#acid-obra-ocorr-wrap').html(r.emptyState('bi-bar-chart', 'Sem ocorrências no filtro'));
+            return;
+        }
+
+        let labelsCompletos = items.map(function(it) { return it.label; });
+        let labelsCurtos = labelsCompletos.map(function(l)
+        {
+            return l.length > 22 ? (l.substring(0, 20) + '...') : l;
+        });
+
         jQuery('#acid-obra-ocorr-wrap').html(UI.element('canvas', { id: 'acid-canvas-o-ocorr' }));
         this.destroyChart('oOcorr');
         this.charts.oOcorr = new Chart(document.getElementById('acid-canvas-o-ocorr'), {
             type: 'bar',
             data: {
-                labels: labels,
+                labels: labelsCurtos,
                 datasets: [{
                     label: 'OCORRÊNCIAS',
-                    data: obras.map(function(o) { return o.ocorrencias; }),
+                    data: items.map(function(it) { return it.count; }),
                     backgroundColor: '#991B1B',
                     borderRadius: 4
                 }]
@@ -789,10 +851,125 @@ class AcidentesDashboardView extends View
                 scales: { x: { beginAtZero: true, ticks: { precision: 0, stepSize: 1 } } },
                 plugins: {
                     legend: { position: 'top' },
+                    tooltip: {
+                        callbacks: {
+                            title: function(ctx)
+                            {
+                                let idx = ctx && ctx[0] ? ctx[0].dataIndex : 0;
+                                return labelsCompletos[idx] || '';
+                            }
+                        }
+                    },
                     datalabels: { color: '#FFFFFF', font: { weight: 'bold', size: 11 } }
                 }
             }
         });
+    }
+
+    buildMapaCorporalSvg(pc)
+    {
+        let zonas = [
+            { key: 'cabeca', label: 'CABEÇA', cx: 86, cy: 17, lx1: 94, ly1: 16, ty: 19 },
+            { key: 'face', label: 'FACE', cx: 86, cy: 28, lx1: 95, ly1: 31, ty: 34 },
+            { key: 'tronco', label: 'TRONCO', cx: 86, cy: 74, lx1: 103, ly1: 74, ty: 77 },
+            { key: 'm_superiores', label: 'M. SUPERIORES', cx: 118, cy: 84, lx1: 125, ly1: 98, ty: 101 },
+            { key: 'maos', label: 'MÃOS', cx: 124, cy: 124, lx1: 132, ly1: 125, ty: 128 },
+            { key: 'm_inferiores', label: 'M. INFERIORES', cx: 99, cy: 158, lx1: 107, ly1: 158, ty: 161 },
+            { key: 'pes', label: 'PÉS', cx: 100, cy: 201, lx1: 111, ly1: 199, ty: 202 }
+        ];
+
+        // Silhueta anatômica humana frontal estilizada
+        let bodyPath =
+            'M86,6 C77,6 71,12 71,21 C71,27 74,32 79,34 L79,40 ' +
+            'C66,42 54,47 49,59 L42,96 L38,118 C36,125 38,133 44,134 ' +
+            'C48,135 51,129 52,122 L56,96 L62,67 L62,114 ' +
+            'L63,160 L61,197 L55,204 C54,207 58,209 66,209 L78,209 L81,196 ' +
+            'L84,125 L88,125 L91,196 L94,209 L106,209 C114,209 118,207 117,204 ' +
+            'L111,197 L109,160 L110,114 L110,67 L116,96 L120,122 ' +
+            'C121,129 124,135 128,134 C134,133 136,125 134,118 L130,96 L123,59 ' +
+            'C118,47 106,42 93,40 L93,34 C98,32 101,27 101,21 C101,12 95,6 86,6 Z';
+
+        let svgParts = [];
+        svgParts.push(UI.element('path', {
+            d: bodyPath,
+            fill: '#E2E8F0',
+            stroke: '#1E293B',
+            'stroke-width': '1.5',
+            'stroke-linejoin': 'round'
+        }));
+
+        zonas.forEach(function(z)
+        {
+            let qtd = Number(pc[z.key] || 0);
+            svgParts.push(UI.element('line', {
+                x1: z.lx1,
+                y1: z.ly1,
+                x2: 192,
+                y2: z.ly1,
+                stroke: '#94A3B8',
+                'stroke-width': '1',
+                'stroke-dasharray': '3,3'
+            }));
+
+            if (qtd > 0)
+            {
+                let raio = Math.min(18, 9 + qtd * 2);
+                svgParts.push(UI.element('circle', {
+                    cx: z.cx,
+                    cy: z.cy,
+                    r: raio,
+                    fill: 'rgba(185, 28, 28, 0.68)',
+                    stroke: '#991B1B',
+                    'stroke-width': '1.5'
+                }));
+            }
+
+            svgParts.push(UI.element('text', {
+                x: 198,
+                y: z.ty,
+                fill: qtd > 0 ? '#991B1B' : '#334155',
+                'font-size': '10.5',
+                'font-weight': qtd > 0 ? '700' : '600',
+                'font-family': 'system-ui, -apple-system, sans-serif'
+            }, z.label + ': ' + qtd));
+        });
+
+        let ndQtd = Number(pc.nao_definido || 0);
+        svgParts.push(UI.element('text', {
+            x: 42,
+            y: 224,
+            fill: ndQtd > 0 ? '#991B1B' : '#475569',
+            'font-size': '10.5',
+            'font-weight': ndQtd > 0 ? '700' : '600',
+            'font-family': 'system-ui, -apple-system, sans-serif'
+        }, 'NÃO DEFINIDO: ' + ndQtd));
+
+        let legenda = UI.div(
+            'acid-bodymap-legend',
+            UI.span('acid-bodymap-swatch') + UI.span('', 'OCORRÊNCIAS')
+        );
+
+        let svgEl = UI.element('svg', {
+            viewBox: '0 0 360 230',
+            class: 'acid-bodymap-svg',
+            role: 'img',
+            'aria-label': 'Mapa Corporal de Ocorrências'
+        }, svgParts.join(''));
+
+        return UI.div('acid-bodymap-wrap', legenda + svgEl);
+    }
+
+    renderGraficosObra(obras)
+    {
+        let r = UI.getRenderer();
+        if (!obras.length)
+        {
+            let empty = r.emptyState('bi-bar-chart', 'Sem ocorrências no filtro');
+            jQuery('#acid-obra-dias-wrap, #acid-obra-tipo-wrap').html(empty);
+            return;
+        }
+
+        let labels = obras.map(function(o) { return o.obra; });
 
         // 2. Dias de Afastamento por Obra
         jQuery('#acid-obra-dias-wrap').html(UI.element('canvas', { id: 'acid-canvas-o-dias' }));
