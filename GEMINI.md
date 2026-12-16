@@ -31,3 +31,8 @@ Consulte antes de criar ou alterar módulos:
 - `skills/kore-framework/SKILL.md` — Arquitetura, CLI e componentes `UI.*` do Kore Framework.
 - `skills/leanapp-ui/SKILL.md` — `LeanAppRenderer`, design tokens e padrões visuais do LeanApp.
 - `skills/sst-domain/SKILL.md` — Modelagem de Tipos de Vistoria dinâmicos, Vistorias, snapshot de respostas, cálculo de nota ponderada, Plano de Ação e NR-28.
+## 6. Fluxo Git e Proteção da Branch `main`
+- **Trabalhe e envie (`git push`) EXCLUSIVAMENTE na branch `engenheiro`.**
+- **NUNCA** faça `commit`, `merge` ou `git push` diretamente na branch `main`.
+- Antes de qualquer `git push`, confirme com `git branch --show-current` que você está na branch `engenheiro`.
+- A branch `main` é reservada exclusivamente para revisão e merge pela equipe principal (Alex / Kodey Sistemas).
