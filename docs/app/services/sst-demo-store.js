@@ -1579,6 +1579,55 @@ class SstDemoStore
             SstDemoStore.saveDb(db);
             return { message: 'Anexo removido.' };
         }
+        if (method === 'POST' && p1 === 'duplicar')
+        {
+            let orig = db.vistorias.find(function(x) { return Number(x.id) === Number(p2); });
+            if (!orig) throw new Error('Auditoria original não encontrada.');
+            let novoId = db.seq.vistorias++;
+            let respostasClonadas = {};
+            Object.keys(orig.respostas || {}).forEach(function(itemKey)
+            {
+                let rOrig = orig.respostas[itemKey];
+                if (!rOrig) return;
+                let rClone = JSON.parse(JSON.stringify(rOrig));
+                let newRespId = db.seq.respostas++;
+                rClone.id = newRespId;
+                rClone.vistoria_id = novoId;
+                rClone.fotos = (rClone.fotos || []).map(function(f)
+                {
+                    return Object.assign({}, f, { id: db.seq.fotos++, resposta_id: newRespId, vistoria_id: novoId });
+                });
+                if (rClone.plano_acao)
+                {
+                    let newPaId = db.seq.planos++;
+                    rClone.plano_acao.id = newPaId;
+                    rClone.plano_acao.resposta_id = newRespId;
+                    rClone.plano_acao.vistoria_id = novoId;
+                    rClone.plano_acao.evidencias = (rClone.plano_acao.evidencias || []).map(function(ev)
+                    {
+                        return Object.assign({}, ev, { id: db.seq.evidencias++, plano_acao_id: newPaId });
+                    });
+                }
+                if (rClone.nr28)
+                {
+                    rClone.nr28.resposta_id = newRespId;
+                    rClone.nr28.vistoria_id = novoId;
+                }
+                respostasClonadas[itemKey] = rClone;
+            });
+
+            let nova = Object.assign({}, JSON.parse(JSON.stringify(orig)), {
+                id: novoId,
+                situacao: 'em_andamento',
+                aprovada: 0,
+                aprovada_em: null,
+                respostas: respostasClonadas
+            });
+            recalc(nova);
+            db.vistorias.unshift(nova);
+            SstDemoStore.saveDb(db);
+            return { message: 'Auditoria #' + novoId + ' duplicada com sucesso!', data: enrich(nova) };
+        }
         if (method === 'POST' && p1 === 'aprovar')
         {
             let v = db.vistorias.find(function(x) { return Number(x.id) === Number(p2); });

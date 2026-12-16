@@ -25,9 +25,9 @@ class AcidentesDashboardView extends View
 
         let acoes =
             UI.button('btn-acid-hht', UI.icon('bi-clock-history', 'me-1') + 'Configurar HHT', 'btn-outline-secondary btn-sm no-print') +
-            UI.button('btn-acid-dash-print', UI.icon('bi-printer', 'me-1') + 'Imprimir', 'btn-outline-dark btn-sm no-print') +
-            UI.href(UI.icon('bi-list-ul', 'me-1') + 'Lista de acidentes', '#/acidentes', '_self', 'btn btn-outline-secondary btn-sm no-print') +
-            UI.href(UI.icon('bi-plus-lg', 'me-1') + 'Registrar acidente', '#/acidente-form', '_self', 'btn btn-primary btn-sm no-print');
+            r.btnPrint('btn-acid-dash-print', 'Imprimir / PDF') +
+            UI.href(UI.icon('bi-list-ul', 'me-1') + 'Lista de Acidentes', '#/acidentes', '_self', 'btn btn-outline-secondary btn-sm no-print') +
+            r.btnNew('#/acidente-form', 'Registrar Acidente', true, 'no-print');
 
         let header = r.pageHeader('Dashboard de Acidentes', '', acoes);
 

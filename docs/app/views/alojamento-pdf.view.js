@@ -23,7 +23,7 @@ class AlojamentoPdfView extends View
 
         let acoes =
             UI.href(UI.icon('bi-speedometer2', 'me-1') + 'Dashboard Alojamento', '#/alojamento-dashboard', '_self', 'btn btn-outline-secondary btn-sm no-print') +
-            UI.href(UI.icon('bi-plus-lg', 'me-1') + 'Nova Vistoria de Alojamento', '#/vistoria-form', '_self', 'btn btn-primary btn-sm no-print');
+            r.btnNew('#/vistoria-form', 'Nova Vistoria', true, 'no-print');
 
         let header = r.pageHeader('Gerar PDF — Alojamento', '', acoes);
 
@@ -170,7 +170,7 @@ class AlojamentoPdfView extends View
                 'bi-file-earmark-pdf',
                 'Nenhuma inspeção de alojamento encontrada',
                 '',
-                UI.href(UI.icon('bi-plus-lg', 'me-1') + 'Lançar Vistoria de Alojamento', '#/vistoria-form', '_self', 'btn btn-outline-primary btn-sm')
+                r.btnNew('#/vistoria-form', 'Nova Vistoria', true)
             ));
             return;
         }
@@ -182,8 +182,8 @@ class AlojamentoPdfView extends View
                 : r.statusBadge('Em andamento', 'warning');
 
             let acoes = r.tableActions(
-                UI.button('', UI.icon('bi-eye', 'me-1') + 'Pré-visualizar', 'btn-outline-secondary btn-sm btn-gerar-aloj-pdf', { 'data-id': v.id, 'data-print': '0' }) +
-                UI.button('', UI.icon('bi-printer', 'me-1') + 'Gerar PDF', 'btn-primary btn-sm btn-gerar-aloj-pdf', { 'data-id': v.id, 'data-print': '1' })
+                r.rowActionBtn('bi-eye', 'outline-secondary', 'btn-gerar-aloj-pdf', 'Pré-visualizar relatório', { 'data-id': v.id, 'data-print': '0' }, 'Visualizar') +
+                r.rowActionBtn('bi-printer', 'outline-primary', 'btn-gerar-aloj-pdf', 'Imprimir / PDF', { 'data-id': v.id, 'data-print': '1' }, 'Imprimir / PDF')
             );
 
             let comp = v.competencia || String(v.data_vistoria || '').substring(0, 7);
@@ -213,7 +213,7 @@ class AlojamentoPdfView extends View
                         UI.th('Responsável') +
                         UI.th('Nota', 'text-center') +
                         UI.th('Situação', 'text-center') +
-                        UI.th('Relatório', 'text-end')
+                        UI.th('Ações', 'text-end')
                     )) +
                     UI.tbody(rows),
                     'table table-hover align-middle mb-0'

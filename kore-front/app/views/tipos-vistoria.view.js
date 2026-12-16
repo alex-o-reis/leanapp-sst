@@ -23,8 +23,8 @@ class TiposVistoriaView extends View
         let header = r.pageHeader('Tipos de Auditoria', '');
 
         let toolbarRight =
-            UI.button('btn-importar-json', UI.icon('bi-file-earmark-arrow-up', 'me-1') + 'Importar Excel / JSON', 'btn-outline-primary btn-sm') +
-            UI.button('btn-novo-tipo', UI.icon('bi-plus-lg'), 'btn-primary btn-sm', { title: 'Novo Tipo de Auditoria', 'aria-label': 'Novo Tipo de Auditoria' });
+            UI.button('btn-importar-json', UI.icon('bi-file-earmark-arrow-up', 'me-1') + 'Importar Excel / JSON', 'btn-outline-secondary btn-sm') +
+            r.btnNew('btn-novo-tipo', 'Novo Tipo', false);
 
         let listCard = r.card(
             '',
@@ -80,8 +80,8 @@ class TiposVistoriaView extends View
                 UI.textarea('Ou cole o conteúdo JSON diretamente', 'import-json-text', 6, ''),
                 { id: 'import-json-text-wrap' }
             ),
-            UI.button('btn-cancelar-import', 'Cancelar', 'btn-outline-secondary', { 'data-bs-dismiss': 'modal' }) +
-            UI.button('btn-confirmar-import', 'Importar Modelo', 'btn-primary')
+            UI.button('btn-cancelar-import', 'Cancelar', 'btn-outline-secondary btn-sm', { 'data-bs-dismiss': 'modal' }) +
+            UI.button('btn-confirmar-import', UI.icon('bi-upload', 'me-1') + 'Importar Modelo', 'btn-primary btn-sm')
         );
 
         let modalMoverItem = UI.modal(
@@ -93,8 +93,8 @@ class TiposVistoriaView extends View
                 { value: 'fim', text: 'No final do grupo' },
                 { value: 'inicio', text: 'No início do grupo' }
             ]),
-            UI.button('btn-cancelar-mover', 'Cancelar', 'btn-outline-secondary', { 'data-bs-dismiss': 'modal' }) +
-            UI.button('btn-confirmar-mover-modal', UI.icon('bi-check2', 'me-1') + 'Mover Agora', 'btn-primary')
+            UI.button('btn-cancelar-mover', 'Cancelar', 'btn-outline-secondary btn-sm', { 'data-bs-dismiss': 'modal' }) +
+            UI.button('btn-confirmar-mover-modal', UI.icon('bi-check2', 'me-1') + 'Mover Agora', 'btn-primary btn-sm')
         );
 
         let modalDuplicar = UI.modal(
@@ -105,8 +105,8 @@ class TiposVistoriaView extends View
                 'Todos os grupos e critérios serão copiados para que você personalize sua nova vistoria sem alterar o modelo padrão.'
             ) +
             UI.input('text', 'dup-tipo-nome', true, 'Nome da Nova Auditoria / Vistoria', ''),
-            UI.button('btn-cancelar-dup', 'Cancelar', 'btn-outline-secondary', { 'data-bs-dismiss': 'modal' }) +
-            UI.button('btn-confirmar-duplicar', UI.icon('bi-copy', 'me-1') + 'Duplicar e Editar', 'btn-primary')
+            UI.button('btn-cancelar-dup', 'Cancelar', 'btn-outline-secondary btn-sm', { 'data-bs-dismiss': 'modal' }) +
+            UI.button('btn-confirmar-duplicar', UI.icon('bi-copy', 'me-1') + 'Duplicar e Editar', 'btn-primary btn-sm')
         );
 
         jQuery('.conteudo-interno').html(header + UI.div('', listCard, { id: 'tipo-lista-container' }) + editorWrap + modalImport + modalMoverItem + modalDuplicar);
@@ -758,7 +758,7 @@ class TiposVistoriaView extends View
                         : r.statusBadge('Em Edição', 'warning')));
 
             let btnEditarOuVer = podeEditar
-                ? UI.button('', UI.icon('bi-pencil'), 'btn-outline-primary btn-sm btn-editar-tipo', { 'data-id': t.id, title: 'Editar grupos e itens' })
+                ? UI.button('', UI.icon('bi-pencil-square'), 'btn-outline-primary btn-sm btn-editar-tipo', { 'data-id': t.id, title: 'Editar grupos e itens' })
                 : UI.button('', UI.icon('bi-eye'), 'btn-outline-secondary btn-sm btn-editar-tipo', { 'data-id': t.id, title: 'Visualizar checklist (somente leitura)' });
 
             let btnAprovar = podeEditar

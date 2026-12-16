@@ -34,11 +34,11 @@ class VistoriaFormView extends View
         SstApi.setPageTitle(this.vistoriaId ? 'Auditoria #' + this.vistoriaId : 'Nova Auditoria', this.returnHash);
 
         let headerActions =
-            UI.href(UI.icon('bi-arrow-left', 'me-1') + 'Voltar', this.returnHash, '_self', 'btn btn-outline-secondary btn-sm') +
-            UI.button('btn-imprimir-vistoria', UI.icon('bi-printer', 'me-1') + 'Imprimir / PDF', 'btn-outline-primary btn-sm') +
-            UI.button('btn-aprovar-vistoria-form', UI.icon('bi-check-circle', 'me-1') + 'Aprovar Auditoria', 'btn-outline-success btn-sm d-none') +
-            UI.button('btn-excluir-vistoria-form', UI.icon('bi-trash', 'me-1') + 'Excluir Auditoria', 'btn-outline-danger btn-sm d-none') +
-            UI.button('btn-salvar-vistoria', UI.icon('bi-check2-circle', 'me-1') + 'Salvar Auditoria', 'btn-primary btn-sm');
+            r.btnBack(this.returnHash, 'Voltar') +
+            r.btnPrint('btn-imprimir-vistoria', 'Imprimir / PDF') +
+            UI.button('btn-aprovar-vistoria-form', UI.icon('bi-check-circle', 'me-1') + 'Aprovar Auditoria', 'btn-outline-success btn-sm d-none no-print') +
+            UI.button('btn-excluir-vistoria-form', UI.icon('bi-trash', 'me-1') + 'Excluir Auditoria', 'btn-outline-danger btn-sm d-none no-print') +
+            r.btnSave('btn-salvar-vistoria', 'Salvar Auditoria', 'no-print');
 
         let header = r.pageHeader(
             this.vistoriaId ? 'Editar / Continuar Auditoria #' + this.vistoriaId : 'Nova Auditoria em Campo',
@@ -111,7 +111,7 @@ class VistoriaFormView extends View
             UI.icon('bi-chat-left-text', 'me-2') + '03 · Observações Gerais',
             UI.textarea('Observações da Auditoria', 'v-obs-gerais', 3, ''),
             UI.div('d-flex justify-content-end gap-2 no-print',
-                UI.button('btn-salvar-concluir', UI.icon('bi-check-all', 'me-1') + 'Salvar e Concluir Auditoria', 'btn-primary')
+                UI.button('btn-salvar-concluir', UI.icon('bi-check-all', 'me-1') + 'Salvar e Concluir Auditoria', 'btn-primary btn-sm')
             ),
             'mb-4'
         );

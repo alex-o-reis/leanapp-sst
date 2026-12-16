@@ -23,9 +23,9 @@ class AlojamentoDashboardView extends View
         SstApi.setPageTitle('Dashboard Alojamento', '#/alojamento-dashboard');
 
         let acoes =
-            UI.button('btn-aloj-print', UI.icon('bi-printer', 'me-1') + 'Imprimir', 'btn-outline-dark btn-sm no-print') +
-            UI.href(UI.icon('bi-file-earmark-pdf', 'me-1') + 'Gerar pdf', '#/alojamento-pdf', '_self', 'btn btn-outline-secondary btn-sm no-print') +
-            UI.href(UI.icon('bi-plus-lg', 'me-1') + 'Nova Vistoria de Alojamento', '#/vistoria-form', '_self', 'btn btn-primary btn-sm no-print');
+            r.btnPrint('btn-aloj-print', 'Imprimir / PDF') +
+            UI.href(UI.icon('bi-file-earmark-pdf', 'me-1') + 'Gerar PDF', '#/alojamento-pdf', '_self', 'btn btn-outline-secondary btn-sm no-print') +
+            r.btnNew('#/vistoria-form', 'Nova Vistoria', true, 'no-print');
 
         let header = r.pageHeader('Dashboard Alojamento', '', acoes);
 

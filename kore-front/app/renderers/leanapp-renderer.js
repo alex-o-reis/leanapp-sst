@@ -150,12 +150,101 @@ class LeanAppRenderer extends BootstrapRenderer
      */
     button(id = '', text = '', classes = 'btn-primary', attributes = {})
     {
-        let finalClasses = classes || 'btn-primary';
-        if (!finalClasses.startsWith('btn '))
-        {
-            finalClasses = 'btn ' + finalClasses;
-        }
+        let finalClasses = (classes || 'btn-primary').trim().replace(/^btn\s+/, '');
         return super.button(id, text, finalClasses, attributes);
+    }
+
+    /**
+     * Botão padronizado de Imprimir / Exportar PDF.
+     */
+    btnPrint(id = '', label = 'Imprimir / PDF', extraClasses = 'no-print')
+    {
+        let cls = ('btn-outline-secondary btn-sm ' + (extraClasses || '')).trim();
+        return this.button(id, this.icon('bi-printer', 'me-1') + label, cls);
+    }
+
+    /**
+     * Botão ou link padronizado de Voltar.
+     */
+    btnBack(target = '#/', label = 'Voltar', isButton = false, extraClasses = 'no-print')
+    {
+        let cls = ('btn btn-outline-secondary btn-sm ' + (extraClasses || '')).trim();
+        let content = this.icon('bi-arrow-left', 'me-1') + label;
+        if (isButton)
+        {
+            return this.button(target, content, cls.replace(/^btn\s+/, ''));
+        }
+        return this.href(content, target, '_self', cls);
+    }
+
+    /**
+     * Botão padronizado de Salvar (CTA primário).
+     */
+    btnSave(id = '', label = 'Salvar', extraClasses = '')
+    {
+        let cls = ('btn-primary btn-sm ' + (extraClasses || '')).trim();
+        return this.button(id, this.icon('bi-check-lg', 'me-1') + label, cls);
+    }
+
+    /**
+     * Botão ou link padronizado de Novo Registro / Criação.
+     */
+    btnNew(target = '', label = 'Novo', isLink = false, extraClasses = '', attributes = {})
+    {
+        let cls = ('btn btn-primary btn-sm ' + (extraClasses || '')).trim();
+        let content = this.icon('bi-plus-lg', label ? 'me-1' : '') + label;
+        if (isLink)
+        {
+            return this.href(content, target, '_self', cls, {}, attributes || {});
+        }
+        return this.button(target, content, cls.replace(/^btn\s+/, ''), attributes || {});
+    }
+
+    /**
+     * Botão padronizado de Exportar Excel.
+     */
+    btnExcel(id = '', label = 'Exportar Excel', extraClasses = 'no-print')
+    {
+        let cls = ('btn-outline-success btn-sm ' + (extraClasses || '')).trim();
+        return this.button(id, this.icon('bi-file-earmark-excel', 'me-1') + label, cls);
+    }
+
+    /**
+     * Botão padronizado de Aplicar Filtros (lupa).
+     */
+    btnFilter(id = '', title = 'Aplicar filtros')
+    {
+        return this.button(id, this.icon('bi-search'), 'btn-outline-primary btn-sm', {
+            title: title,
+            'aria-label': title
+        });
+    }
+
+    /**
+     * Botão padronizado de Limpar Filtros (X).
+     */
+    btnClearFilter(id = '', title = 'Limpar filtros')
+    {
+        return this.button(id, this.icon('bi-x-lg'), 'btn-outline-secondary btn-sm', {
+            title: title,
+            'aria-label': title
+        });
+    }
+
+    /**
+     * Botão compacto padronizado para ações de linha em tabelas.
+     */
+    rowActionBtn(iconClass, tone = 'outline-secondary', extraClass = '', title = '', attributes = {}, label = '')
+    {
+        let cls = 'btn-' + tone + ' btn-sm' + (extraClass ? ' ' + extraClass : '');
+        let attrs = Object.assign({}, attributes || {});
+        if (title)
+        {
+            attrs.title = title;
+            attrs['aria-label'] = title;
+        }
+        let html = this.icon(iconClass, label ? 'me-1' : '') + label;
+        return this.button('', html, cls, attrs);
     }
 
     /**

@@ -687,6 +687,272 @@ class Vistorias extends Controller
     }
 
     /**
+     * POST /vistorias/duplicar/{id}
+     * Duplica uma auditoria completa puxando cabeçalho, respostas, fotos, anexos,
+     * planos de ação, evidências e enquadramentos NR-28.
+     */
+    public function post_duplicar($id = null)
+    {
+        date_default_timezone_set('America/Sao_Paulo');
+
+        if (!$id)
+        {
+            return $this->error('ID da auditoria não informado.', 400);
+        }
+
+        $origId = (int) $id;
+        $orig = Model::query("SELECT * FROM vistorias WHERE id = ? LIMIT 1", [$origId])->fetch(PDO::FETCH_ASSOC);
+        if (!$orig)
+        {
+            return $this->error('Auditoria original não encontrada.', 404);
+        }
+
+        // Cria o novo registro de auditoria reiniciando aprovação e liberando edição
+        Model::query(
+            "INSERT INTO vistorias
+                (tipo_vistoria_id, base_id, obra_id, data_vistoria, competencia, auditor, etapa_obra, frente_local, turno,
+                 efetivo_proprio, efetivo_terceiro, qtd_trabalhadores, situacao, aprovada, aprovada_em,
+                 empresa_alojamento, endereco_alojamento, nota_ponderada, total_itens, itens_respondidos,
+                 itens_conformes, itens_parciais, itens_nao_conformes, itens_reincidentes, observacoes_gerais)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'em_andamento', 0, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            [
+                (int) $orig['tipo_vistoria_id'],
+                (int) $orig['base_id'],
+                (int) $orig['obra_id'],
+                $orig['data_vistoria'],
+                $orig['competencia'] ?? substr((string) $orig['data_vistoria'], 0, 7),
+                $orig['auditor'] ?? '',
+                $orig['etapa_obra'] ?? '',
+                $orig['frente_local'] ?? '',
+                $orig['turno'] ?? '',
+                (int) ($orig['efetivo_proprio'] ?? 0),
+                (int) ($orig['efetivo_terceiro'] ?? 0),
+                $orig['qtd_trabalhadores'] !== null ? (int) $orig['qtd_trabalhadores'] : null,
+                $orig['empresa_alojamento'] ?? null,
+                $orig['endereco_alojamento'] ?? null,
+                $orig['nota_ponderada'],
+                (int) ($orig['total_itens'] ?? 0),
+                (int) ($orig['itens_respondidos'] ?? 0),
+                (int) ($orig['itens_conformes'] ?? 0),
+                (int) ($orig['itens_parciais'] ?? 0),
+                (int) ($orig['itens_nao_conformes'] ?? 0),
+                (int) ($orig['itens_reincidentes'] ?? 0),
+                $orig['observacoes_gerais'] ?? ''
+            ]
+        );
+
+        $novaVistoria = Model::query("SELECT * FROM vistorias ORDER BY id DESC LIMIT 1")->fetch(PDO::FETCH_ASSOC);
+        $novaId = (int) ($novaVistoria['id'] ?? 0);
+        if ($novaId <= 0)
+        {
+            return $this->error('Falha ao criar cópia da auditoria.', 500);
+        }
+
+        // Copia todas as respostas preservando snapshots e mapeando oldRespId => newRespId
+        $respostas = Model::query(
+            "SELECT * FROM vistoria_respostas WHERE vistoria_id = ? ORDER BY id ASC",
+            [$origId]
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        $mapaRespostas = [];
+        foreach ($respostas as $resp)
+        {
+            $oldRespId = (int) $resp['id'];
+            Model::query(
+                "INSERT INTO vistoria_respostas
+                    (vistoria_id, grupo_id, item_id, grupo_codigo_snapshot, grupo_nome_snapshot, grupo_peso_snapshot,
+                     item_codigo_snapshot, item_descricao_snapshot, peso_snapshot, status, observacao)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                [
+                    $novaId,
+                    $resp['grupo_id'] !== null ? (int) $resp['grupo_id'] : null,
+                    $resp['item_id'] !== null ? (int) $resp['item_id'] : null,
+                    $resp['grupo_codigo_snapshot'] ?? null,
+                    $resp['grupo_nome_snapshot'] ?? null,
+                    $resp['grupo_peso_snapshot'] ?? null,
+                    $resp['item_codigo_snapshot'] ?? null,
+                    $resp['item_descricao_snapshot'] ?? null,
+                    $resp['peso_snapshot'] ?? 1.00,
+                    $resp['status'] ?? 'nao_verificado',
+                    $resp['observacao'] ?? ''
+                ]
+            );
+            $newRespRow = Model::query(
+                "SELECT id FROM vistoria_respostas WHERE vistoria_id = ? ORDER BY id DESC LIMIT 1",
+                [$novaId]
+            )->fetch(PDO::FETCH_ASSOC);
+            if ($newRespRow)
+            {
+                $mapaRespostas[$oldRespId] = (int) $newRespRow['id'];
+            }
+        }
+
+        // Copia todas as fotos e anexos vinculados às respostas
+        $fotos = Model::query(
+            "SELECT * FROM vistoria_fotos WHERE vistoria_id = ? ORDER BY id ASC",
+            [$origId]
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        $uploadDirVist = __DIR__ . '/../../uploads/vistorias';
+        if (!is_dir($uploadDirVist))
+        {
+            mkdir($uploadDirVist, 0775, true);
+        }
+
+        foreach ($fotos as $foto)
+        {
+            $oldRid = (int) ($foto['resposta_id'] ?? 0);
+            $newRid = $mapaRespostas[$oldRid] ?? 0;
+            if ($newRid <= 0)
+            {
+                continue;
+            }
+
+            $novoPath = (string) ($foto['arquivo_path'] ?? '');
+            if ($novoPath !== '' && strpos($novoPath, 'data:') !== 0)
+            {
+                $srcFull = __DIR__ . '/../../' . ltrim($novoPath, '/');
+                if (file_exists($srcFull) && is_file($srcFull))
+                {
+                    $ext = pathinfo($srcFull, PATHINFO_EXTENSION) ?: 'jpg';
+                    $newFile = 'v' . $novaId . '_r' . $newRid . '_' . uniqid() . '.' . $ext;
+                    if (@copy($srcFull, $uploadDirVist . '/' . $newFile))
+                    {
+                        $novoPath = 'uploads/vistorias/' . $newFile;
+                    }
+                }
+            }
+
+            Model::query(
+                "INSERT INTO vistoria_fotos (resposta_id, vistoria_id, arquivo_path, legenda) VALUES (?, ?, ?, ?)",
+                [$newRid, $novaId, $novoPath, $foto['legenda'] ?? '']
+            );
+        }
+
+        // Copia todos os enquadramentos NR-28 vinculados
+        $nr28s = Model::query(
+            "SELECT * FROM enquadramentos_nr28 WHERE vistoria_id = ? ORDER BY id ASC",
+            [$origId]
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        foreach ($nr28s as $nr)
+        {
+            $oldRid = (int) ($nr['resposta_id'] ?? 0);
+            $newRid = $mapaRespostas[$oldRid] ?? 0;
+            if ($newRid <= 0)
+            {
+                continue;
+            }
+            Model::query(
+                "INSERT INTO enquadramentos_nr28
+                    (resposta_id, vistoria_id, norma, subitem_legal, codigo_infracao, tipo_sm, grau_i,
+                     total_empregados, reincidencia_confirmada, validador, data_validacao, fonte_tabela)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                [
+                    $newRid,
+                    $novaId,
+                    $nr['norma'] ?? '',
+                    $nr['subitem_legal'] ?? '',
+                    $nr['codigo_infracao'] ?? '',
+                    $nr['tipo_sm'] ?? '',
+                    $nr['grau_i'] ?? '',
+                    $nr['total_empregados'] !== null ? (int) $nr['total_empregados'] : null,
+                    (int) ($nr['reincidencia_confirmada'] ?? 0),
+                    $nr['validador'] ?? '',
+                    $nr['data_validacao'] ?? null,
+                    $nr['fonte_tabela'] ?? ''
+                ]
+            );
+        }
+
+        // Copia Planos de Ação e suas respectivas evidências/anexos
+        $planos = Model::query(
+            "SELECT * FROM planos_acao WHERE vistoria_id = ? ORDER BY id ASC",
+            [$origId]
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        $uploadDirEv = __DIR__ . '/../../uploads/evidencias';
+        if (!is_dir($uploadDirEv))
+        {
+            mkdir($uploadDirEv, 0775, true);
+        }
+
+        foreach ($planos as $pa)
+        {
+            $oldRid = (int) ($pa['resposta_id'] ?? 0);
+            $newRid = $mapaRespostas[$oldRid] ?? 0;
+            if ($newRid <= 0)
+            {
+                continue;
+            }
+
+            Model::query(
+                "INSERT INTO planos_acao
+                    (resposta_id, vistoria_id, assunto, responsavel, empresa, descricao_achado, acao_corretiva,
+                     prazo, data_conclusao, status, observacoes_fechamento)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                [
+                    $newRid,
+                    $novaId,
+                    $pa['assunto'] ?? '',
+                    $pa['responsavel'] ?? '',
+                    $pa['empresa'] ?? '',
+                    $pa['descricao_achado'] ?? '',
+                    $pa['acao_corretiva'] ?? '',
+                    $pa['prazo'] ?? null,
+                    $pa['data_conclusao'] ?? null,
+                    $pa['status'] ?? 'Aberta',
+                    $pa['observacoes_fechamento'] ?? ''
+                ]
+            );
+
+            $newPaRow = Model::query(
+                "SELECT id FROM planos_acao WHERE resposta_id = ? LIMIT 1",
+                [$newRid]
+            )->fetch(PDO::FETCH_ASSOC);
+            $newPaId = (int) ($newPaRow['id'] ?? 0);
+
+            if ($newPaId > 0)
+            {
+                $evs = Model::query(
+                    "SELECT * FROM plano_acao_evidencias WHERE plano_acao_id = ? ORDER BY id ASC",
+                    [(int) $pa['id']]
+                )->fetchAll(PDO::FETCH_ASSOC);
+
+                foreach ($evs as $ev)
+                {
+                    $evPath = (string) ($ev['arquivo_path'] ?? '');
+                    if ($evPath !== '' && strpos($evPath, 'data:') !== 0)
+                    {
+                        $srcEvFull = __DIR__ . '/../../' . ltrim($evPath, '/');
+                        if (file_exists($srcEvFull) && is_file($srcEvFull))
+                        {
+                            $ext = pathinfo($srcEvFull, PATHINFO_EXTENSION) ?: 'jpg';
+                            $newEvFile = 'pa' . $newPaId . '_' . uniqid() . '.' . $ext;
+                            if (@copy($srcEvFull, $uploadDirEv . '/' . $newEvFile))
+                            {
+                                $evPath = 'uploads/evidencias/' . $newEvFile;
+                            }
+                        }
+                    }
+                    Model::query(
+                        "INSERT INTO plano_acao_evidencias (plano_acao_id, arquivo_path, nome_original, legenda) VALUES (?, ?, ?, ?)",
+                        [$newPaId, $evPath, $ev['nome_original'] ?? null, $ev['legenda'] ?? null]
+                    );
+                }
+            }
+        }
+
+        $this->recalcularIndicadores($novaId);
+        $copiaCompleta = Model::query("SELECT * FROM vistorias WHERE id = ? LIMIT 1", [$novaId])->fetch(PDO::FETCH_ASSOC);
+
+        return $this->json([
+            'message' => 'Auditoria #' . $novaId . ' duplicada com sucesso!',
+            'data' => $copiaCompleta
+        ], 201);
+    }
+
+    /**
      * Exclui a vistoria e todos os dados vinculados.
      */
     public function delete($id = null)

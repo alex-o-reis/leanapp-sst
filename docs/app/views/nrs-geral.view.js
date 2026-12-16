@@ -23,9 +23,10 @@ class NrsGeralView extends View
         SstApi.setPageTitle("Dashboard Geral NR's", '#/nrs-geral');
 
         let acoes =
-            UI.button('btn-nrs-ger-print', UI.icon('bi-printer', 'me-1') + 'Imprimir', 'btn-outline-dark btn-sm no-print') +
+            r.btnPrint('btn-nrs-ger-print', 'Imprimir / PDF') +
             UI.href(UI.icon('bi-bar-chart', 'me-1') + "Dashboard Detalhado NR's", '#/nrs-detalhado', '_self', 'btn btn-outline-secondary btn-sm no-print') +
-            UI.href(UI.icon('bi-table', 'me-1') + 'Inspeções de segurança', '#/nrs-inspecoes', '_self', 'btn btn-primary btn-sm no-print');
+            UI.href(UI.icon('bi-table', 'me-1') + 'Inspeções de Segurança', '#/nrs-inspecoes', '_self', 'btn btn-outline-secondary btn-sm no-print') +
+            r.btnNew('#/vistoria-form', 'Nova Auditoria', true, 'no-print');
 
         let header = r.pageHeader("Dashboard Geral NR's — Relatório Geral de Segurança", '', acoes);
 

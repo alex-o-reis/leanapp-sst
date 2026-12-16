@@ -23,10 +23,11 @@ class DashboardView extends View
         let r = UI.getRenderer();
         SstApi.setPageTitle('Visão Geral', '#/dashboard');
 
-        let header = r.pageHeader('Visão Geral — Auditorias SST', '');
+        let acoes = r.btnNew('#/vistoria-form', 'Nova Auditoria', true, 'no-print');
+        let header = r.pageHeader('Visão Geral — Auditorias SST', '', acoes);
 
         let filtrosBar = UI.div(
-            'card leanapp-card mb-3',
+            'card leanapp-card mb-3 no-print',
             UI.div(
                 'card-body py-2 px-3 d-flex align-items-center flex-wrap gap-2',
                 UI.span('small fw-semibold text-muted me-1', UI.icon('bi-funnel', 'me-1') + 'Filtros:') +

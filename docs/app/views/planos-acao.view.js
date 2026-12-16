@@ -53,11 +53,11 @@ class PlanosAcaoView extends View
 
         let toolbarRight =
             UI.div('btn-group btn-group-sm',
-                UI.button('btn-pa-modo-vistorias', UI.icon('bi-folder2-open', 'me-1') + 'Por Vistoria', 'btn-primary') +
-                UI.button('btn-pa-modo-todos', UI.icon('bi-list-ul', 'me-1') + 'Lista Geral', 'btn-outline-secondary')
+                UI.button('btn-pa-modo-vistorias', UI.icon('bi-folder2-open', 'me-1') + 'Por Vistoria', 'btn-primary btn-sm') +
+                UI.button('btn-pa-modo-todos', UI.icon('bi-list-ul', 'me-1') + 'Lista Geral', 'btn-outline-secondary btn-sm')
             ) +
-            UI.button('btn-pa-exportar-excel-geral', UI.icon('bi-file-earmark-excel', 'me-1') + 'Excel (por Vistoria)', 'btn-outline-success btn-sm') +
-            UI.button('btn-pa-imprimir-geral', UI.icon('bi-printer', 'me-1') + 'PDF (por Vistoria)', 'btn-outline-primary btn-sm');
+            r.btnExcel('btn-pa-exportar-excel-geral', 'Excel (por Vistoria)') +
+            r.btnPrint('btn-pa-imprimir-geral', 'Imprimir / PDF');
 
         let filtrosCard = r.card('', r.tableToolbar(toolbarLeft, toolbarRight), '', 'mb-3');
         let resumoMultas = UI.div('row g-2 mb-3', '', { id: 'pa-multas-resumo' });
@@ -88,12 +88,12 @@ class PlanosAcaoView extends View
         let drilldownBar = UI.div(
             'alert alert-light border d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 d-none',
             UI.div('d-flex flex-wrap align-items-center gap-2',
-                UI.button('btn-pa-voltar-vistorias', UI.icon('bi-arrow-left', 'me-1') + 'Voltar para Vistorias', 'btn-outline-secondary btn-sm') +
+                r.btnBack('btn-pa-voltar-vistorias', 'Voltar para Vistorias', true, '') +
                 UI.div('', '', { id: 'pa-drilldown-info' })
             ) +
             UI.div('d-flex flex-wrap gap-2',
-                UI.button('btn-pa-exportar-vistoria-atual', UI.icon('bi-file-earmark-excel', 'me-1') + 'Exportar Excel', 'btn-outline-success btn-sm') +
-                UI.button('btn-pa-imprimir-vistoria-atual', UI.icon('bi-printer', 'me-1') + 'PDF desta Vistoria', 'btn-outline-primary btn-sm')
+                r.btnExcel('btn-pa-exportar-vistoria-atual', 'Exportar Excel') +
+                r.btnPrint('btn-pa-imprimir-vistoria-atual', 'Imprimir / PDF')
             ),
             { id: 'pa-drilldown-bar' }
         );
@@ -194,17 +194,17 @@ class PlanosAcaoView extends View
             UI.textarea('Observações de Fechamento', 'pa-edit-obs', 2, '') +
             nrBox +
             evidenciaBox,
-            UI.button('btn-fechar-pa', 'Cancelar', 'btn-outline-secondary', { 'data-bs-dismiss': 'modal' }) +
-            UI.button('btn-salvar-pa', 'Salvar Alterações', 'btn-primary') +
-            UI.button('btn-concluir-pa', UI.icon('bi-check2-circle', 'me-1') + 'Fechar Plano de Ação', 'btn-success')
+            UI.button('btn-fechar-pa', 'Cancelar', 'btn-outline-secondary btn-sm', { 'data-bs-dismiss': 'modal' }) +
+            UI.button('btn-salvar-pa', UI.icon('bi-check-lg', 'me-1') + 'Salvar Alterações', 'btn-primary btn-sm') +
+            UI.button('btn-concluir-pa', UI.icon('bi-check2-circle', 'me-1') + 'Fechar Plano de Ação', 'btn-success btn-sm')
         );
 
         let modalCalculoMulta = UI.modal(
             'modal-calculo-multa',
             UI.icon('bi-calculator', 'me-2 text-danger') + 'Cálculo da Multa NR-28 (Anexo I · MTE)',
             UI.div('', '', { id: 'pa-calculo-multa-body' }),
-            UI.button('btn-fechar-calc-multa', 'Fechar', 'btn-outline-secondary', { 'data-bs-dismiss': 'modal' }) +
-            UI.button('btn-multa-abrir-edicao', UI.icon('bi-sliders', 'me-1') + 'Ajustar Enquadramento', 'btn-primary')
+            UI.button('btn-fechar-calc-multa', 'Fechar', 'btn-outline-secondary btn-sm', { 'data-bs-dismiss': 'modal' }) +
+            UI.button('btn-multa-abrir-edicao', UI.icon('bi-sliders', 'me-1') + 'Ajustar Enquadramento', 'btn-primary btn-sm')
         );
 
         let navLembretes = UI.element(
@@ -1263,7 +1263,7 @@ class PlanosAcaoView extends View
                 let acoesV = r.tableActions(
                     UI.button('', UI.icon('bi-folder2-open', 'me-1') + 'Ver Planos', 'btn-primary btn-sm btn-abrir-vistoria-pa text-nowrap', { 'data-vid': v.vistoria_id, title: 'Ver todos os planos de ação desta vistoria' }) +
                     UI.button('', UI.icon('bi-file-earmark-excel'), 'btn-outline-success btn-sm btn-exportar-vistoria-excel', { 'data-vid': v.vistoria_id, title: 'Exportar Excel desta vistoria' }) +
-                    UI.button('', UI.icon('bi-printer'), 'btn-outline-primary btn-sm btn-imprimir-vistoria-pa', { 'data-vid': v.vistoria_id, title: 'Gerar PDF desta vistoria' }) +
+                    UI.button('', UI.icon('bi-printer'), 'btn-outline-secondary btn-sm btn-imprimir-vistoria-pa', { 'data-vid': v.vistoria_id, title: 'Imprimir / PDF desta vistoria' }) +
                     UI.href(UI.icon('bi-clipboard-check'), '#/vistoria-form/' + v.vistoria_id, '_self', 'btn btn-outline-secondary btn-sm', {}, { title: 'Abrir Auditoria' })
                 );
 

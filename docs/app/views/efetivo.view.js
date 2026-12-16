@@ -28,7 +28,7 @@ class EfetivoView extends View
         let toolbarLeft =
             r.nativeSelect('ef-f-base', '', [{ value: '', text: 'Bases' }], false, 'form-select-sm w-auto') +
             r.nativeSelect('ef-f-obra', '', [{ value: '', text: 'Obras' }], false, 'form-select-sm w-auto') +
-            UI.button('btn-ef-limpar', UI.icon('bi-x-lg'), 'btn-outline-secondary btn-sm', { title: 'Limpar filtros' });
+            r.btnClearFilter('btn-ef-limpar');
 
         let tabela = UI.div(
             'table-responsive',
@@ -39,7 +39,7 @@ class EfetivoView extends View
                     UI.th('MO PRÓPRIA', 'text-center') +
                     UI.th('MO TERCEIROS', 'text-center') +
                     UI.th('TOTAL EFETIVO', 'text-center') +
-                    UI.th('FORMULÁRIO', 'text-center')
+                    UI.th('Ações', 'text-end')
                 )) +
                 UI.tbody('', '', { id: 'efetivo-tbody' }),
                 'table table-hover table-bordered align-middle mb-0'
@@ -227,11 +227,8 @@ class EfetivoView extends View
         let html = this.lista.map(function(row)
         {
             let total = Number(row.mo_propria || 0) + Number(row.mo_terceiros || 0);
-            let acao = UI.button(
-                '',
-                UI.icon('bi-pencil-square'),
-                'btn-outline-primary btn-sm border-0 btn-abrir-efetivo',
-                { 'data-obra-id': row.obra_id, title: 'Editar efetivo mensal da obra' }
+            let acao = r.tableActions(
+                r.rowActionBtn('bi-pencil-square', 'outline-primary', 'btn-abrir-efetivo', 'Editar efetivo mensal da obra', { 'data-obra-id': row.obra_id })
             );
 
             return UI.tr(
@@ -240,7 +237,7 @@ class EfetivoView extends View
                 UI.td(String(row.mo_propria || 0), 'text-center') +
                 UI.td(String(row.mo_terceiros || 0), 'text-center') +
                 UI.td(r.statusBadge(String(total), 'primary'), 'text-center') +
-                UI.td(acao, 'text-center')
+                UI.td(acao, 'text-end')
             );
         }).join('');
 

@@ -40,17 +40,10 @@ class AcidentesView extends View
                 { value: 'Sim', text: 'ABERTA' }
             ], false, 'form-select-sm w-auto') +
             UI.input('text', 'acid-f-busca', false, '', '', false, 'form-control-sm w-auto') +
-            UI.button('btn-acid-filtrar', UI.icon('bi-search'), 'btn-outline-primary btn-sm', { title: 'Aplicar filtros' }) +
-            UI.button('btn-acid-limpar', UI.icon('bi-x-lg'), 'btn-outline-secondary btn-sm', { title: 'Limpar filtros' });
+            r.btnFilter('btn-acid-filtrar') +
+            r.btnClearFilter('btn-acid-limpar');
 
-        let toolbarRight = UI.href(
-            UI.icon('bi-plus-lg', 'me-1') + 'Registrar acidente',
-            '#/acidente-form',
-            '_self',
-            'btn btn-primary btn-sm',
-            {},
-            { title: 'Registrar acidente' }
-        );
+        let toolbarRight = r.btnNew('#/acidente-form', 'Registrar Acidente', true);
 
         let tabela = UI.div(
             'table-responsive',
@@ -63,7 +56,7 @@ class AcidentesView extends View
                     UI.th('OBRA') +
                     UI.th('EMPRESA') +
                     UI.th('CAT', 'text-center') +
-                    UI.th('FORMULÁRIO', 'text-center')
+                    UI.th('Ações', 'text-end')
                 )) +
                 UI.tbody('', '', { id: 'acid-lista-tbody' }),
                 'table table-bordered table-sm align-middle mb-0 acid-list-table',
@@ -315,18 +308,19 @@ class AcidentesView extends View
 
                     let acoes = r.tableActions(
                         UI.href(
-                            UI.icon('bi-pencil'),
+                            UI.icon('bi-pencil-square'),
                             '#/acidente-form/' + a.id,
                             '_self',
-                            'btn btn-outline-dark btn-sm border-0',
+                            'btn btn-outline-primary btn-sm',
                             {},
-                            { title: 'Abrir formulário completo do acidente' }
+                            { title: 'Editar / Abrir Acidente' }
                         ) +
-                        UI.button(
-                            '',
-                            UI.icon('bi-trash'),
-                            'btn btn-outline-danger btn-sm border-0 btn-del-acidente',
-                            { 'data-id': a.id, 'data-nome': SstApi.esc(a.nome_acidentado), title: 'Excluir registro' }
+                        r.rowActionBtn(
+                            'bi-trash',
+                            'outline-danger',
+                            'btn-del-acidente',
+                            'Excluir registro',
+                            { 'data-id': a.id, 'data-nome': SstApi.esc(a.nome_acidentado) }
                         )
                     );
 
@@ -338,7 +332,7 @@ class AcidentesView extends View
                         UI.td(SstApi.esc((a.obra_nome || '—').toUpperCase())) +
                         UI.td(SstApi.esc((a.empresa || '—').toUpperCase())) +
                         UI.td(catTxt, 'text-center text-nowrap') +
-                        UI.td(acoes, 'text-center'),
+                        UI.td(acoes, 'text-end'),
                         'acid-data-row'
                     );
                 });

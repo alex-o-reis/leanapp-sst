@@ -28,7 +28,7 @@ class ObrasView extends View
         // Aba 1: Obras (padrão ativa) com filtro por Base na toolbar
         let toolbarObras = r.tableToolbar(
             r.nativeSelect('obras-filtro-base', '', [{ value: '', text: 'Bases' }], false, 'form-select-sm w-auto'),
-            UI.button('btn-nova-obra', UI.icon('bi-plus-lg'), 'btn-primary btn-sm', { title: 'Nova Obra', 'aria-label': 'Nova Obra' })
+            r.btnNew('btn-nova-obra', 'Nova Obra', false)
         );
 
         let paneObras =
@@ -54,7 +54,7 @@ class ObrasView extends View
         // Aba 2: Bases com toolbar própria e DataTable completa
         let toolbarBases = r.tableToolbar(
             UI.span('small fw-semibold text-muted', UI.icon('bi-diagram-3', 'me-1') + 'Bases Operacionais Cadastradas'),
-            UI.button('btn-nova-base', UI.icon('bi-plus-lg'), 'btn-primary btn-sm', { title: 'Nova Base', 'aria-label': 'Nova Base' })
+            r.btnNew('btn-nova-base', 'Nova Base', false)
         );
 
         let paneBases =
@@ -104,8 +104,8 @@ class ObrasView extends View
                 ) +
                 UI.element('input', { id: 'base-logo-file', type: 'file', accept: 'image/png,image/jpeg,image/webp,image/svg+xml', class: 'form-control form-control-sm' })
             ),
-            UI.button('btn-cancelar-base', 'Cancelar', 'btn-outline-secondary', { 'data-bs-dismiss': 'modal' }) +
-            UI.button('btn-salvar-base', 'Salvar Base', 'btn-primary')
+            UI.button('btn-cancelar-base', 'Cancelar', 'btn-outline-secondary btn-sm', { 'data-bs-dismiss': 'modal' }) +
+            r.btnSave('btn-salvar-base', 'Salvar Base')
         );
 
         let modalObra = UI.modal(
@@ -128,8 +128,8 @@ class ObrasView extends View
                     { value: '0', text: 'Inativa' }
                 ]))
             ),
-            UI.button('btn-cancelar-obra', 'Cancelar', 'btn-outline-secondary', { 'data-bs-dismiss': 'modal' }) +
-            UI.button('btn-salvar-obra', 'Salvar Obra', 'btn-primary')
+            UI.button('btn-cancelar-obra', 'Cancelar', 'btn-outline-secondary btn-sm', { 'data-bs-dismiss': 'modal' }) +
+            r.btnSave('btn-salvar-obra', 'Salvar Obra')
         );
 
         jQuery('.conteudo-interno').html(header + tabsNav + tabsContent + modalBase + modalObra);
@@ -357,8 +357,8 @@ class ObrasView extends View
         {
             let st = Number(b.ativo) === 1 ? r.statusBadge('Ativa', 'success') : r.statusBadge('Inativa', 'secondary');
             let acoes = r.tableActions(
-                UI.button('', UI.icon('bi-pencil'), 'btn-outline-primary btn-sm btn-editar-base', { 'data-id': b.id, title: 'Editar base' }) +
-                UI.button('', UI.icon('bi-trash'), 'btn-outline-danger btn-sm btn-excluir-base', { 'data-id': b.id, 'data-nome': b.codigo, title: 'Excluir base' })
+                r.rowActionBtn('bi-pencil-square', 'outline-primary', 'btn-editar-base', 'Editar base', { 'data-id': b.id }) +
+                r.rowActionBtn('bi-trash', 'outline-danger', 'btn-excluir-base', 'Excluir base', { 'data-id': b.id, 'data-nome': b.codigo })
             );
             let logoUrl = SstApi.getBaseLogoUrl(b);
             return UI.tr(
@@ -406,8 +406,8 @@ class ObrasView extends View
                 : r.statusBadge('Inativa', 'secondary');
 
             let acoes = r.tableActions(
-                UI.button('', UI.icon('bi-pencil'), 'btn-outline-primary btn-sm btn-editar-obra', { 'data-id': o.id, title: 'Editar obra' }) +
-                UI.button('', UI.icon('bi-trash'), 'btn-outline-danger btn-sm btn-excluir-obra', { 'data-id': o.id, 'data-nome': o.nome, title: 'Excluir obra' })
+                r.rowActionBtn('bi-pencil-square', 'outline-primary', 'btn-editar-obra', 'Editar obra', { 'data-id': o.id }) +
+                r.rowActionBtn('bi-trash', 'outline-danger', 'btn-excluir-obra', 'Excluir obra', { 'data-id': o.id, 'data-nome': o.nome })
             );
 
             return UI.tr(

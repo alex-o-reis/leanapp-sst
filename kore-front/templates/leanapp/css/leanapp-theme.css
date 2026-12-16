@@ -607,6 +607,31 @@ select.form-select::picker-icon,
     padding: 12px 14px;
 }
 
+.leanapp-page-header
+{
+    padding-bottom: 10px;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.leanapp-page-header .btn,
+.leanapp-table-toolbar .btn,
+.leanapp-card .card-body .btn-sm,
+.modal-footer .btn-sm
+{
+    min-height: 31px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+}
+
+.leanapp-table-toolbar .btn-group-sm > .btn
+{
+    min-height: 31px;
+    display: inline-flex;
+    align-items: center;
+}
+
 .leanapp-page-title
 {
     font-size: 1.18rem;
@@ -789,17 +814,42 @@ select.form-select::picker-icon,
 
 .leanapp-table-actions .btn
 {
-    margin: 1px;
-    padding: 0.2rem 0.45rem;
+    margin: 0;
+    padding: 0.22rem 0.48rem;
+    min-height: 28px;
+    min-width: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     font-size: 0.78rem;
     line-height: 1.2;
+    border-radius: 6px;
 }
 
 .leanapp-table-toolbar .form-select-sm,
-.leanapp-table-toolbar .form-control-sm
+.leanapp-table-toolbar .form-control-sm,
+.leanapp-card .card-body .form-select-sm,
+.leanapp-card .card-body .form-control-sm
 {
     font-size: 0.8rem;
-    min-height: 30px;
+    min-height: 31px;
+}
+
+.leanapp-table-toolbar .form-select-sm
+{
+    max-width: 175px;
+}
+
+.leanapp-table-toolbar input[type="date"].form-control-sm
+{
+    max-width: 132px;
+}
+
+#dt-vistorias th,
+#dt-vistorias td
+{
+    padding: 0.38rem 0.45rem;
+    font-size: 0.79rem;
 }
 
 .form-label

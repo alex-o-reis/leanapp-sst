@@ -9,7 +9,8 @@ class ValidacaoAuditoriasView
         return new VistoriasView(params, {
             title: 'Validação de Auditorias',
             hash: '#/validacao-auditorias',
-            permitirExclusao: true
+            permitirExclusao: true,
+            permitirDuplicacao: true
         });
     }
 }

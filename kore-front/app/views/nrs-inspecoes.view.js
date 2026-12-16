@@ -33,8 +33,8 @@ class NrsInspecoesView extends View
 
         let acoes =
             UI.button('btn-nrs-mat-fotos', UI.icon('bi-camera', 'me-1') + 'Relatório Fotográfico', 'btn-outline-secondary btn-sm no-print') +
-            UI.button('btn-nrs-mat-print', UI.icon('bi-printer', 'me-1') + 'Exportar PDF', 'btn-outline-dark btn-sm no-print') +
-            UI.href(UI.icon('bi-plus-lg', 'me-1') + 'Nova Auditoria', '#/vistoria-form', '_self', 'btn btn-primary btn-sm no-print');
+            r.btnPrint('btn-nrs-mat-print', 'Imprimir / PDF') +
+            r.btnNew('#/vistoria-form', 'Nova Auditoria', true, 'no-print');
 
         let header = r.pageHeader(this.cfg.title, this.cfg.tooltip || '', acoes);
 

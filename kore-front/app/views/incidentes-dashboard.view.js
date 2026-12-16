@@ -23,9 +23,9 @@ class IncidentesDashboardView extends View
         SstApi.setPageTitle('Dashboard incidentes', '#/incidentes-dashboard');
 
         let acoes =
-            UI.button('btn-inc-dash-print', UI.icon('bi-printer', 'me-1') + 'Imprimir', 'btn-outline-dark btn-sm no-print') +
-            UI.href(UI.icon('bi-list-ul', 'me-1') + 'Lista de incidentes', '#/incidentes', '_self', 'btn btn-outline-secondary btn-sm no-print') +
-            UI.href(UI.icon('bi-plus-lg', 'me-1') + 'Registrar incidente', '#/incidente-form', '_self', 'btn btn-primary btn-sm no-print');
+            r.btnPrint('btn-inc-dash-print', 'Imprimir / PDF') +
+            UI.href(UI.icon('bi-list-ul', 'me-1') + 'Lista de Incidentes', '#/incidentes', '_self', 'btn btn-outline-secondary btn-sm no-print') +
+            r.btnNew('#/incidente-form', 'Registrar Incidente', true, 'no-print');
 
         let header = r.pageHeader('Dashboard incidentes', '', acoes);
 

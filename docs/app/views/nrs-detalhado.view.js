@@ -23,9 +23,9 @@ class NrsDetalhadoView extends View
         SstApi.setPageTitle("Dashboard Detalhado NR's", '#/nrs-detalhado');
 
         let acoes =
-            UI.button('btn-nrs-det-print', UI.icon('bi-printer', 'me-1') + 'Imprimir', 'btn-outline-dark btn-sm no-print') +
-            UI.href(UI.icon('bi-table', 'me-1') + 'Inspeções de segurança', '#/nrs-inspecoes', '_self', 'btn btn-outline-secondary btn-sm no-print') +
-            UI.href(UI.icon('bi-plus-lg', 'me-1') + 'Nova Auditoria', '#/vistoria-form', '_self', 'btn btn-primary btn-sm no-print');
+            r.btnPrint('btn-nrs-det-print', 'Imprimir / PDF') +
+            UI.href(UI.icon('bi-table', 'me-1') + 'Inspeções de Segurança', '#/nrs-inspecoes', '_self', 'btn btn-outline-secondary btn-sm no-print') +
+            r.btnNew('#/vistoria-form', 'Nova Auditoria', true, 'no-print');
 
         let header = r.pageHeader("Dashboard Detalhado NR's — Checklist de Segurança", '', acoes);
 

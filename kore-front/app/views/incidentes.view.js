@@ -26,15 +26,10 @@ class IncidentesView extends View
             r.nativeSelect('inc-f-base', '', [{ value: '', text: 'Bases' }], false, 'form-select-sm w-auto') +
             r.nativeSelect('inc-f-obra', '', [{ value: '', text: 'Obras' }], false, 'form-select-sm w-auto') +
             UI.input('text', 'inc-f-busca', false, '', '', false, 'form-control-sm w-auto') +
-            UI.button('btn-inc-filtrar', UI.icon('bi-search'), 'btn-outline-primary btn-sm', { title: 'Buscar' }) +
-            UI.button('btn-inc-limpar', UI.icon('bi-x-lg'), 'btn-outline-secondary btn-sm', { title: 'Limpar filtros' });
+            r.btnFilter('btn-inc-filtrar', 'Buscar') +
+            r.btnClearFilter('btn-inc-limpar');
 
-        let toolbarRight = UI.href(
-            UI.icon('bi-plus-lg', 'me-1') + 'Registrar incidente',
-            '#/incidente-form',
-            '_self',
-            'btn btn-primary btn-sm'
-        );
+        let toolbarRight = r.btnNew('#/incidente-form', 'Registrar Incidente', true);
 
         let tabela = UI.div(
             'table-responsive',
@@ -45,7 +40,7 @@ class IncidentesView extends View
                     UI.th('FASE DA OBRA') +
                     UI.th('LOCAL') +
                     UI.th('OBRA') +
-                    UI.th('FORMULÁRIO', 'text-center')
+                    UI.th('Ações', 'text-end')
                 )) +
                 UI.tbody('', '', { id: 'inc-lista-tbody' }),
                 'table table-bordered table-sm align-middle mb-0 acid-list-table'
@@ -249,8 +244,8 @@ class IncidentesView extends View
                 g.itens.forEach(function(it)
                 {
                     let acoes = r.tableActions(
-                        UI.href(UI.icon('bi-pencil'), '#/incidente-form/' + it.id, '_self', 'btn btn-outline-dark btn-sm border-0', {}, { title: 'Abrir formulário do incidente' }) +
-                        UI.button('', UI.icon('bi-trash'), 'btn btn-outline-danger btn-sm border-0 btn-del-incidente', { 'data-id': it.id, title: 'Excluir incidente' })
+                        UI.href(UI.icon('bi-pencil-square'), '#/incidente-form/' + it.id, '_self', 'btn btn-outline-primary btn-sm', {}, { title: 'Editar / Abrir Incidente' }) +
+                        r.rowActionBtn('bi-trash', 'outline-danger', 'btn-del-incidente', 'Excluir incidente', { 'data-id': it.id })
                     );
 
                     html += UI.tr(
@@ -259,7 +254,7 @@ class IncidentesView extends View
                         UI.td(SstApi.esc(it.fase_obra || '—')) +
                         UI.td(SstApi.esc(it.local_ocorrencia || '—')) +
                         UI.td(SstApi.esc(it.obra_nome || '—')) +
-                        UI.td(acoes, 'text-center'),
+                        UI.td(acoes, 'text-end'),
                         'acid-data-row'
                     );
                 });

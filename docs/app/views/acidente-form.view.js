@@ -28,9 +28,9 @@ class AcidenteFormView extends View
         SstApi.setPageTitle(titulo, '#/acidente-form');
 
         let acoesTop =
-            UI.href(UI.icon('bi-arrow-left', 'me-1') + 'Lista de acidentes', '#/acidentes', '_self', 'btn btn-outline-secondary btn-sm no-print') +
-            UI.button('btn-acid-imprimir', UI.icon('bi-printer', 'me-1') + 'Imprimir / PDF', 'btn-outline-dark btn-sm no-print') +
-            UI.button('btn-acid-salvar-top', UI.icon('bi-check-lg', 'me-1') + 'Salvar Registro', 'btn-primary btn-sm no-print');
+            r.btnBack('#/acidentes', 'Voltar') +
+            r.btnPrint('btn-acid-imprimir', 'Imprimir / PDF') +
+            r.btnSave('btn-acid-salvar-top', 'Salvar Registro', 'no-print');
 
         let header = r.pageHeader(titulo, '', acoesTop);
 
@@ -271,8 +271,11 @@ class AcidenteFormView extends View
 
         let rodapeAcoes = UI.div(
             'd-flex justify-content-between align-items-center gap-2 mb-4 no-print',
-            UI.href(UI.icon('bi-arrow-left', 'me-1') + 'Voltar para Lista', '#/acidentes', '_self', 'btn btn-outline-secondary') +
-            UI.button('btn-acid-salvar-bottom', UI.icon('bi-check-lg', 'me-1') + 'Salvar Registro Completo', 'btn-primary')
+            r.btnBack('#/acidentes', 'Voltar') +
+            UI.div('d-flex align-items-center gap-2',
+                r.btnPrint('btn-acid-imprimir-bottom', 'Imprimir / PDF') +
+                r.btnSave('btn-acid-salvar-bottom', 'Salvar Registro')
+            )
         );
 
         let printHeaderWrap = UI.div('', '', { id: 'af-print-header-wrap' });
@@ -330,7 +333,7 @@ class AcidenteFormView extends View
             self.salvar(false);
         });
 
-        jQuery(document).on('click.acidForm', '#btn-acid-imprimir', function()
+        jQuery(document).on('click.acidForm', '#btn-acid-imprimir, #btn-acid-imprimir-bottom', function()
         {
             self.atualizarCabecalhoImpressao();
             window.print();
