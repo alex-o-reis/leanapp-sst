@@ -556,7 +556,20 @@ class SstDemoStore
         }
         if (method === 'GET')
         {
-            return (db.acidentes || []).map(enriquecerAcidente);
+            let busca = String((params && params.busca) || '').trim().toLowerCase();
+            return (db.acidentes || []).map(enriquecerAcidente).filter(function(a)
+            {
+                if (params.base_id && Number(a.base_id) !== Number(params.base_id)) return false;
+                if (params.obra_id && Number(a.obra_id) !== Number(params.obra_id)) return false;
+                if (params.categoria_ocorrencia && String(a.categoria_ocorrencia || '') !== String(params.categoria_ocorrencia)) return false;
+                if (params.cat_aberta && String(a.cat_aberta || 'Não') !== String(params.cat_aberta)) return false;
+                if (busca)
+                {
+                    let hay = [a.nome_acidentado, a.empresa, a.obra_nome, a.categoria_ocorrencia].join(' ').toLowerCase();
+                    if (hay.indexOf(busca) === -1) return false;
+                }
+                return true;
+            });
         }
         if (method === 'POST')
         {
@@ -615,7 +628,60 @@ class SstDemoStore
 
         if (method === 'GET' && p1 === 'dashboard')
         {
-            return snaps.incidentes_dashboard || { ano: 2026, anos: ['2026'], total: 0, por_mes: [], por_obra: [], por_fase: [] };
+            let todosInc = db.incidentes.map(enriquecerIncidente);
+            let anoFiltro = String((params && params.ano) || '').trim();
+            let baseId = params && params.base_id ? Number(params.base_id) : 0;
+            let obraId = params && params.obra_id ? Number(params.obra_id) : 0;
+
+            let filtrados = todosInc.filter(function(it)
+            {
+                let itAno = String(it.data_ocorrencia || '').substring(0, 4);
+                if (anoFiltro && anoFiltro.toUpperCase() !== 'TODOS' && itAno !== anoFiltro) return false;
+                if (baseId && Number(it.base_id) !== baseId) return false;
+                if (obraId && Number(it.obra_id) !== obraId) return false;
+                return true;
+            }).sort(function(a, b)
+            {
+                return String(a.data_ocorrencia || '').localeCompare(String(b.data_ocorrencia || '')) || (Number(a.id) - Number(b.id));
+            });
+
+            let porObra = {};
+            let porMes = {};
+            let porFase = {};
+            filtrados.forEach(function(it)
+            {
+                let obraNome = String(it.obra_nome || '').trim() || 'Sem Obra';
+                porObra[obraNome] = (porObra[obraNome] || 0) + 1;
+
+                let comp = String(it.competencia || String(it.data_ocorrencia || '').substring(0, 7)).trim();
+                if (comp)
+                {
+                    porMes[comp] = (porMes[comp] || 0) + 1;
+                }
+
+                let fase = String(it.fase_obra || '').trim() || 'Não informada';
+                porFase[fase] = (porFase[fase] || 0) + 1;
+            });
+
+            let curYear = String(new Date().getFullYear());
+            let setAnos = {};
+            setAnos[curYear] = true;
+            todosInc.forEach(function(it)
+            {
+                let y = String(it.data_ocorrencia || '').substring(0, 4);
+                if (/^\d{4}$/.test(y)) setAnos[y] = true;
+            });
+            let anos = Object.keys(setAnos).sort().reverse();
+
+            return {
+                total: filtrados.length,
+                obras_atingidas: Object.keys(porObra).length,
+                fases_distintas: Object.keys(porFase).length,
+                anos: anos,
+                por_obra: porObra,
+                por_mes: porMes,
+                por_fase: porFase
+            };
         }
         if (method === 'POST' && p1 === 'anexo')
         {
@@ -653,7 +719,18 @@ class SstDemoStore
         }
         if (method === 'GET')
         {
-            return db.incidentes.map(enriquecerIncidente);
+            let busca = String((params && params.busca) || '').trim().toLowerCase();
+            return db.incidentes.map(enriquecerIncidente).filter(function(it)
+            {
+                if (params && params.base_id && Number(it.base_id) !== Number(params.base_id)) return false;
+                if (params && params.obra_id && Number(it.obra_id) !== Number(params.obra_id)) return false;
+                if (busca)
+                {
+                    let hay = [it.servico_executado, it.local_ocorrencia, it.fase_obra, it.obra_nome, it.descricao_ocorrencia].join(' ').toLowerCase();
+                    if (hay.indexOf(busca) === -1) return false;
+                }
+                return true;
+            });
         }
         if (method === 'POST')
         {
