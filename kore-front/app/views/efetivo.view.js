@@ -255,12 +255,12 @@ class EfetivoView extends View
             jQuery('#ef-modal-obra-nome').text((det.obra.base_codigo || '') + ' — ' + (det.obra.nome || ''));
             jQuery('#ef-modal-logo').attr('src', SstApi.getBaseLogoUrl({
                 codigo: det.obra.base_codigo,
-                logo_path: det.obra.base_logo_path
+                logo_path: det.obra.base_logo_path || det.obra.base_logo_url || ''
             }));
 
-            let ultimoCriador = this.mesesEditando.length
+            let ultimoCriador = det.criado_por || (this.mesesEditando.length
                 ? (this.mesesEditando[this.mesesEditando.length - 1].criado_por || '')
-                : '';
+                : '');
             jQuery('#ef-modal-criado-por').val(ultimoCriador);
 
             this.renderTabelaModal();

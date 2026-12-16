@@ -865,6 +865,12 @@ class AcidenteFormView extends View
             participantes: this.participantes
         };
 
+        if (!payload.base_id || !payload.obra_id || !payload.categoria_ocorrencia || !payload.data_ocorrencia || !String(payload.nome_acidentado || '').trim())
+        {
+            SstApi.toast('Preencha os campos obrigatórios: Base, Obra, Categoria, Data da Ocorrência e Nome do Acidentado.', 'warning');
+            return false;
+        }
+
         try
         {
             if (this.acidenteId)
@@ -872,9 +878,10 @@ class AcidenteFormView extends View
                 let res = await SstApi.put('acidentes/' + this.acidenteId, payload);
                 if (!silencioso)
                 {
-                    SstApi.toast('Registro de acidente atualizado!');
+                    SstApi.toast('Registro de acidente atualizado com sucesso!');
+                    window.location.hash = '#/acidentes';
                 }
-                if (res && res.data)
+                else if (res && res.data)
                 {
                     this.preencherFormulario(res.data);
                 }
@@ -889,7 +896,7 @@ class AcidenteFormView extends View
                     if (!silencioso)
                     {
                         SstApi.toast('Acidente registrado com sucesso!');
-                        window.location.hash = '#/acidente-form/' + this.acidenteId;
+                        window.location.hash = '#/acidentes';
                     }
                     return true;
                 }

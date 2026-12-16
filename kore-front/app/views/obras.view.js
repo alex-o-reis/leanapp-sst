@@ -215,9 +215,16 @@ class ObrasView extends View
         jQuery(document).on('click.obrasView', '#btn-salvar-base', async function()
         {
             let id = jQuery('#base-id').val();
+            let codigo = (jQuery('#base-codigo').val() || '').trim();
+            let nome = (jQuery('#base-nome').val() || '').trim();
+            if (!codigo || !nome)
+            {
+                SstApi.toast('Informe o Código e o Nome da Base.', 'warning');
+                return;
+            }
             let payload = {
-                codigo: jQuery('#base-codigo').val(),
-                nome: jQuery('#base-nome').val(),
+                codigo: codigo,
+                nome: nome,
                 ativo: jQuery('#base-ativo').val()
             };
             if (self.baseLogoBase64)
@@ -256,9 +263,16 @@ class ObrasView extends View
         jQuery(document).on('click.obrasView', '#btn-salvar-obra', async function()
         {
             let id = jQuery('#obra-id').val();
+            let baseId = jQuery('#obra-base-id').val();
+            let nome = (jQuery('#obra-nome').val() || '').trim();
+            if (!baseId || !nome)
+            {
+                SstApi.toast('Selecione a Base Operacional e informe o Nome da Obra.', 'warning');
+                return;
+            }
             let payload = {
-                base_id: jQuery('#obra-base-id').val(),
-                nome: jQuery('#obra-nome').val(),
+                base_id: baseId,
+                nome: nome,
                 empresa: jQuery('#obra-empresa').val(),
                 coordenador: jQuery('#obra-coordenador').val(),
                 gerente: jQuery('#obra-gerente').val(),

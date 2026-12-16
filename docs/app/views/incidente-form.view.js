@@ -379,6 +379,12 @@ class IncidenteFormView extends View
             tst_responsavel: jQuery('#if-tst').val() || ''
         };
 
+        if (!payload.base_id || !payload.obra_id || !String(payload.local_ocorrencia || '').trim() || !payload.data_ocorrencia || !String(payload.fase_obra || '').trim() || !String(payload.servico_executado || '').trim())
+        {
+            SstApi.toast('Preencha os campos obrigatórios: Base, Obra, Local, Data, Fase da Obra e Serviço Executado.', 'warning');
+            return false;
+        }
+
         try
         {
             if (this.incidenteId)
@@ -387,8 +393,9 @@ class IncidenteFormView extends View
                 if (!silencioso)
                 {
                     SstApi.toast('Incidente atualizado com sucesso!');
+                    window.location.hash = '#/incidentes';
                 }
-                if (res && res.data)
+                else if (res && res.data)
                 {
                     this.preencherFormulario(res.data);
                 }
@@ -403,7 +410,7 @@ class IncidenteFormView extends View
                     if (!silencioso)
                     {
                         SstApi.toast('Incidente registrado com sucesso!');
-                        window.location.hash = '#/incidente-form/' + this.incidenteId;
+                        window.location.hash = '#/incidentes';
                     }
                     return true;
                 }

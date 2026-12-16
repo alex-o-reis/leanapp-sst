@@ -466,6 +466,28 @@ class SstDemoStore
     static acidentes(db, method, p1, p2, data, params)
     {
         let snaps = db.snapshots || {};
+        if (!db.acidente_detalhes || typeof db.acidente_detalhes !== 'object')
+        {
+            db.acidente_detalhes = {};
+        }
+        if (db.acidente_detalhe_1 && !db.acidente_detalhes['1'])
+        {
+            db.acidente_detalhes['1'] = JSON.parse(JSON.stringify(db.acidente_detalhe_1));
+        }
+
+        let enriquecerAcidente = function(reg)
+        {
+            if (!reg) return reg;
+            let b = (db.bases || []).find(function(x) { return Number(x.id) === Number(reg.base_id); }) || {};
+            let o = (db.obras || []).find(function(x) { return Number(x.id) === Number(reg.obra_id); }) || {};
+            return Object.assign({}, reg, {
+                base_codigo: b.codigo || reg.base_codigo || '',
+                base_nome: b.nome || reg.base_nome || '',
+                obra_nome: o.nome || reg.obra_nome || '',
+                competencia: reg.competencia || String(reg.data_ocorrencia || '').substring(0, 7)
+            });
+        };
+
         if (method === 'GET' && p1 === 'dashboard')
         {
             return snaps.acidentes_dashboard || { ano: 2026, anos: ['2026'], hht_configurado: false, tf_media: 0, kpis: {}, piramide_bird: {}, cruz_verde: { dias: [], historico: [] }, serie_mensal: [], por_obra: [] };
@@ -488,22 +510,85 @@ class SstDemoStore
             SstDemoStore.saveDb(db);
             return { message: 'HHT atualizado no modo demonstração!' };
         }
+        if (method === 'POST' && p1 === 'anexo')
+        {
+            let acidId = Number(p2);
+            let det = db.acidente_detalhes[String(acidId)] || (db.acidentes || []).find(function(a) { return Number(a.id) === acidId; });
+            if (!det) throw new Error('Acidente não encontrado.');
+            if (!Array.isArray(det.anexos)) det.anexos = [];
+            let novoAx = {
+                id: Date.now() + Math.floor(Math.random() * 1000),
+                acidente_id: acidId,
+                tipo: (data && data.tipo) || 'foto',
+                legenda: (data && (data.legenda || data.nome_original)) || 'Anexo',
+                nome_original: (data && data.nome_original) || 'arquivo',
+                arquivo_path: (data && data.arquivo_base64) || ''
+            };
+            det.anexos.push(novoAx);
+            db.acidente_detalhes[String(acidId)] = det;
+            if (acidId === 1) db.acidente_detalhe_1 = det;
+            SstDemoStore.saveDb(db);
+            return { message: 'Arquivo anexado!', data: novoAx };
+        }
+        if (method === 'DELETE' && p1 === 'anexo')
+        {
+            let axId = Number(p2);
+            Object.keys(db.acidente_detalhes).forEach(function(k)
+            {
+                let d = db.acidente_detalhes[k];
+                if (d && Array.isArray(d.anexos))
+                {
+                    d.anexos = d.anexos.filter(function(a) { return Number(a.id) !== axId; });
+                }
+            });
+            if (db.acidente_detalhe_1 && Array.isArray(db.acidente_detalhe_1.anexos))
+            {
+                db.acidente_detalhe_1.anexos = db.acidente_detalhe_1.anexos.filter(function(a) { return Number(a.id) !== axId; });
+            }
+            SstDemoStore.saveDb(db);
+            return { message: 'Anexo removido.' };
+        }
         if (method === 'GET' && p1)
         {
-            if (Number(p1) === 1 && db.acidente_detalhe_1) return db.acidente_detalhe_1;
-            return (db.acidentes || []).find(function(a) { return Number(a.id) === Number(p1); }) || {};
+            let idNum = Number(p1);
+            if (db.acidente_detalhes[String(idNum)]) return enriquecerAcidente(db.acidente_detalhes[String(idNum)]);
+            return enriquecerAcidente((db.acidentes || []).find(function(a) { return Number(a.id) === idNum; }) || {});
         }
         if (method === 'GET')
         {
-            return db.acidentes || [];
+            return (db.acidentes || []).map(enriquecerAcidente);
         }
-        if (method === 'POST' || method === 'PUT')
+        if (method === 'POST')
         {
-            return { message: 'Salvo no modo demonstração!', data: Object.assign({ id: p1 ? Number(p1) : Date.now() }, data) };
+            if (!Array.isArray(db.acidentes)) db.acidentes = [];
+            let maxId = db.acidentes.reduce(function(m, a) { return Math.max(m, Number(a.id || 0)); }, 1);
+            let novoId = maxId + 1;
+            let reg = enriquecerAcidente(Object.assign({ id: novoId, anexos: [] }, data || {}));
+            db.acidentes.unshift(reg);
+            db.acidente_detalhes[String(novoId)] = reg;
+            SstDemoStore.saveDb(db);
+            return { message: 'Acidente registrado com sucesso!', data: reg };
+        }
+        if (method === 'PUT' && p1)
+        {
+            let idNum = Number(p1);
+            if (!Array.isArray(db.acidentes)) db.acidentes = [];
+            let prevDet = db.acidente_detalhes[String(idNum)] || db.acidentes.find(function(a) { return Number(a.id) === idNum; }) || { id: idNum, anexos: [] };
+            let atualizado = enriquecerAcidente(Object.assign({}, prevDet, data || {}, { id: idNum, anexos: prevDet.anexos || [] }));
+            db.acidente_detalhes[String(idNum)] = atualizado;
+            if (idNum === 1) db.acidente_detalhe_1 = atualizado;
+            let idx = db.acidentes.findIndex(function(a) { return Number(a.id) === idNum; });
+            if (idx >= 0) db.acidentes[idx] = atualizado;
+            else db.acidentes.unshift(atualizado);
+            SstDemoStore.saveDb(db);
+            return { message: 'Registro de acidente atualizado!', data: atualizado };
         }
         if (method === 'DELETE')
         {
-            db.acidentes = (db.acidentes || []).filter(function(a) { return Number(a.id) !== Number(p1); });
+            let idNum = Number(p1);
+            db.acidentes = (db.acidentes || []).filter(function(a) { return Number(a.id) !== idNum; });
+            delete db.acidente_detalhes[String(idNum)];
+            if (idNum === 1) db.acidente_detalhe_1 = null;
             SstDemoStore.saveDb(db);
             return { message: 'Removido no modo demonstração.' };
         }
@@ -513,33 +598,84 @@ class SstDemoStore
     static incidentes(db, method, p1, p2, data, params)
     {
         let snaps = db.snapshots || {};
+        if (!Array.isArray(db.incidentes)) db.incidentes = [];
+
+        let enriquecerIncidente = function(reg)
+        {
+            if (!reg) return reg;
+            let b = (db.bases || []).find(function(x) { return Number(x.id) === Number(reg.base_id); }) || {};
+            let o = (db.obras || []).find(function(x) { return Number(x.id) === Number(reg.obra_id); }) || {};
+            return Object.assign({}, reg, {
+                base_codigo: b.codigo || reg.base_codigo || '',
+                base_nome: b.nome || reg.base_nome || '',
+                obra_nome: o.nome || reg.obra_nome || '',
+                competencia: reg.competencia || String(reg.data_ocorrencia || '').substring(0, 7)
+            });
+        };
+
         if (method === 'GET' && p1 === 'dashboard')
         {
             return snaps.incidentes_dashboard || { ano: 2026, anos: ['2026'], total: 0, por_mes: [], por_obra: [], por_fase: [] };
         }
+        if (method === 'POST' && p1 === 'anexo')
+        {
+            let incId = Number(p2);
+            let alvo = db.incidentes.find(function(i) { return Number(i.id) === incId; });
+            if (!alvo) throw new Error('Incidente não encontrado.');
+            if (!Array.isArray(alvo.anexos)) alvo.anexos = [];
+            let novoAx = {
+                id: Date.now() + Math.floor(Math.random() * 1000),
+                incidente_id: incId,
+                legenda: (data && (data.legenda || data.nome_original)) || 'Foto',
+                nome_original: (data && data.nome_original) || 'foto',
+                arquivo_path: (data && data.arquivo_base64) || ''
+            };
+            alvo.anexos.push(novoAx);
+            SstDemoStore.saveDb(db);
+            return { message: 'Foto adicionada!', data: novoAx };
+        }
+        if (method === 'DELETE' && p1 === 'anexo')
+        {
+            let axId = Number(p2);
+            db.incidentes.forEach(function(inc)
+            {
+                if (Array.isArray(inc.anexos))
+                {
+                    inc.anexos = inc.anexos.filter(function(a) { return Number(a.id) !== axId; });
+                }
+            });
+            SstDemoStore.saveDb(db);
+            return { message: 'Foto removida.' };
+        }
         if (method === 'GET' && p1)
         {
-            return (db.incidentes || []).find(function(i) { return Number(i.id) === Number(p1); }) || {};
+            return enriquecerIncidente(db.incidentes.find(function(i) { return Number(i.id) === Number(p1); }) || {});
         }
         if (method === 'GET')
         {
-            return db.incidentes || [];
+            return db.incidentes.map(enriquecerIncidente);
         }
         if (method === 'POST')
         {
-            let novo = Object.assign({ id: Date.now(), anexos: [] }, data);
-            db.incidentes = db.incidentes || [];
+            let novo = enriquecerIncidente(Object.assign({ id: Date.now(), anexos: [] }, data || {}));
             db.incidentes.unshift(novo);
             SstDemoStore.saveDb(db);
-            return { message: 'Incidente registrado no modo demonstração!', data: novo };
+            return { message: 'Incidente registrado com sucesso!', data: novo };
         }
-        if (method === 'PUT')
+        if (method === 'PUT' && p1)
         {
-            return { message: 'Incidente atualizado!', data: data };
+            let incId = Number(p1);
+            let idx = db.incidentes.findIndex(function(i) { return Number(i.id) === incId; });
+            let prev = idx >= 0 ? db.incidentes[idx] : { id: incId, anexos: [] };
+            let atualizado = enriquecerIncidente(Object.assign({}, prev, data || {}, { id: incId, anexos: prev.anexos || [] }));
+            if (idx >= 0) db.incidentes[idx] = atualizado;
+            else db.incidentes.unshift(atualizado);
+            SstDemoStore.saveDb(db);
+            return { message: 'Incidente atualizado com sucesso!', data: atualizado };
         }
         if (method === 'DELETE')
         {
-            db.incidentes = (db.incidentes || []).filter(function(i) { return Number(i.id) !== Number(p1); });
+            db.incidentes = db.incidentes.filter(function(i) { return Number(i.id) !== Number(p1); });
             SstDemoStore.saveDb(db);
             return { message: 'Incidente removido.' };
         }
@@ -688,23 +824,164 @@ class SstDemoStore
 
     static efetivo(db, method, p1, data, params)
     {
+        if (!db.efetivo_detalhes || typeof db.efetivo_detalhes !== 'object')
+        {
+            db.efetivo_detalhes = {};
+        }
+        if (db.efetivo_4 && !db.efetivo_detalhes['4'])
+        {
+            db.efetivo_detalhes['4'] = JSON.parse(JSON.stringify(db.efetivo_4));
+        }
+
+        let montarObraComBase = function(obraId)
+        {
+            let ob = (db.obras || []).find(function(o) { return Number(o.id) === Number(obraId); }) || {};
+            let b = (db.bases || []).find(function(x) { return Number(x.id) === Number(ob.base_id); }) || {};
+            return Object.assign({}, ob, {
+                base_codigo: b.codigo || '',
+                base_nome: b.nome || '',
+                base_logo_path: b.logo_path || b.logo_url || '',
+                base_logo_url: b.logo_url || b.logo_path || ''
+            });
+        };
+
+        let obterDetalheObra = function(obraId)
+        {
+            let key = String(Number(obraId));
+            let obraObj = montarObraComBase(obraId);
+            let salvo = db.efetivo_detalhes[key];
+            if (salvo)
+            {
+                let mergedObra = Object.assign({}, salvo.obra || {}, obraObj);
+                return {
+                    obra: mergedObra,
+                    meses: Array.isArray(salvo.meses) ? salvo.meses : [],
+                    criado_por: salvo.criado_por || ''
+                };
+            }
+            return { obra: obraObj, meses: [], criado_por: '' };
+        };
+
+        let atualizarResumoLista = function(obraId, meses, criadoPor)
+        {
+            let ob = montarObraComBase(obraId);
+            if (!Array.isArray(db.efetivo_lista)) db.efetivo_lista = [];
+            let ult = meses.length ? meses[meses.length - 1] : null;
+            let row = {
+                obra_id: Number(obraId),
+                base_id: Number(ob.base_id || 0),
+                base_codigo: ob.base_codigo || '',
+                base_nome: ob.base_nome || '',
+                obra_nome: ob.nome || '',
+                ult_periodo: ult ? (ult.competencia || '') : '',
+                mo_propria: ult ? Number(ult.mo_propria || 0) : 0,
+                mo_terceiros: ult ? Number(ult.mo_terceiros || 0) : 0,
+                total_meses: meses.length,
+                criado_por: criadoPor || (ult && ult.criado_por) || ''
+            };
+            let idx = db.efetivo_lista.findIndex(function(x) { return Number(x.obra_id) === Number(obraId); });
+            if (idx >= 0)
+            {
+                db.efetivo_lista[idx] = Object.assign({}, db.efetivo_lista[idx], row);
+            }
+            else if (ob.id)
+            {
+                db.efetivo_lista.push(row);
+            }
+        };
+
         if (method === 'GET' && p1)
         {
-            if (Number(p1) === 4 && db.efetivo_4) return db.efetivo_4;
-            let ob = (db.obras || []).find(function(o) { return Number(o.id) === Number(p1); }) || {};
-            let b = (db.bases || []).find(function(x) { return Number(x.id) === Number(ob.base_id); }) || {};
-            return { obra: Object.assign({}, ob, { base_codigo: b.codigo || '', base_logo_url: b.logo_url || '' }), meses: [], criado_por: '' };
+            return obterDetalheObra(Number(p1));
         }
         if (method === 'GET')
         {
-            return (db.efetivo_lista || []).filter(function(r)
+            let baseList = (db.obras || []).filter(function(o) { return Number(o.ativo) !== 0; }).map(function(o)
+            {
+                let det = db.efetivo_detalhes[String(o.id)];
+                let cached = (db.efetivo_lista || []).find(function(x) { return Number(x.obra_id) === Number(o.id); });
+                let b = (db.bases || []).find(function(x) { return Number(x.id) === Number(o.base_id); }) || {};
+                if (det)
+                {
+                    let ms = Array.isArray(det.meses) ? det.meses : [];
+                    let ult = ms.length ? ms[ms.length - 1] : null;
+                    return {
+                        obra_id: Number(o.id),
+                        base_id: Number(o.base_id || 0),
+                        base_codigo: b.codigo || '',
+                        base_nome: b.nome || '',
+                        obra_nome: o.nome || '',
+                        ult_periodo: ult ? (ult.competencia || '') : '',
+                        mo_propria: ult ? Number(ult.mo_propria || 0) : 0,
+                        mo_terceiros: ult ? Number(ult.mo_terceiros || 0) : 0,
+                        total_meses: ms.length,
+                        criado_por: det.criado_por || ''
+                    };
+                }
+                return cached || {
+                    obra_id: Number(o.id),
+                    base_id: Number(o.base_id || 0),
+                    base_codigo: b.codigo || '',
+                    base_nome: b.nome || '',
+                    obra_nome: o.nome || '',
+                    ult_periodo: '',
+                    mo_propria: 0,
+                    mo_terceiros: 0,
+                    total_meses: 0,
+                    criado_por: ''
+                };
+            });
+
+            return baseList.filter(function(r)
             {
                 if (params.base_id && Number(r.base_id) !== Number(params.base_id)) return false;
                 if (params.obra_id && Number(r.obra_id) !== Number(params.obra_id)) return false;
                 return true;
             });
         }
-        return { message: 'Efetivo salvo no modo demonstração!' };
+        if (method === 'PUT' || method === 'POST')
+        {
+            let obraId = Number(p1 || (data && data.obra_id) || 0);
+            if (!obraId) throw new Error('Selecione a obra.');
+            let criadoPor = String((data && data.criado_por) || '').trim();
+            let mesesInput = Array.isArray(data && data.meses) ? data.meses : [];
+            let mesesNorm = mesesInput
+                .filter(function(m) { return m && String(m.competencia || '').trim() !== ''; })
+                .map(function(m)
+                {
+                    return {
+                        competencia: String(m.competencia).trim().substring(0, 7),
+                        mo_propria: Math.max(0, Number(m.mo_propria || 0)),
+                        mo_terceiros: Math.max(0, Number(m.mo_terceiros || 0)),
+                        criado_por: criadoPor
+                    };
+                })
+                .sort(function(a, b) { return a.competencia.localeCompare(b.competencia); });
+
+            let obraObj = montarObraComBase(obraId);
+            db.efetivo_detalhes[String(obraId)] = {
+                obra: obraObj,
+                meses: mesesNorm,
+                criado_por: criadoPor
+            };
+            if (obraId === 4)
+            {
+                db.efetivo_4 = db.efetivo_detalhes[String(obraId)];
+            }
+            atualizarResumoLista(obraId, mesesNorm, criadoPor);
+            SstDemoStore.saveDb(db);
+            return { message: 'Efetivo atualizado com sucesso!', data: mesesNorm };
+        }
+        if (method === 'DELETE' && p1)
+        {
+            let obraId = Number(p1);
+            let obraObj = montarObraComBase(obraId);
+            db.efetivo_detalhes[String(obraId)] = { obra: obraObj, meses: [], criado_por: '' };
+            atualizarResumoLista(obraId, [], '');
+            SstDemoStore.saveDb(db);
+            return { message: 'Lançamentos de efetivo removidos com sucesso.' };
+        }
+        return { message: 'Efetivo atualizado com sucesso!' };
     }
 
     static nrs(db, method, p1, params)
@@ -1115,7 +1392,14 @@ class SstDemoStore
         }
         if (method === 'POST')
         {
-            let item = { id: db.seq.bases++, codigo: String(data.codigo || '').toUpperCase(), nome: data.nome || '', ativo: 1 };
+            let item = {
+                id: db.seq.bases++,
+                codigo: String(data.codigo || '').toUpperCase(),
+                nome: data.nome || '',
+                logo_path: data.logo_base64 || '',
+                logo_url: data.logo_base64 || '',
+                ativo: Number(data.ativo ?? 1)
+            };
             db.bases.push(item);
             SstDemoStore.saveDb(db);
             return { message: 'Base cadastrada!', data: item };
@@ -1123,7 +1407,24 @@ class SstDemoStore
         if (method === 'PUT')
         {
             let b = db.bases.find(function(x) { return Number(x.id) === Number(id); });
-            if (b) Object.assign(b, { codigo: String(data.codigo || b.codigo).toUpperCase(), nome: data.nome || b.nome, ativo: Number(data.ativo ?? b.ativo) });
+            if (b)
+            {
+                Object.assign(b, {
+                    codigo: String(data.codigo || b.codigo).toUpperCase(),
+                    nome: data.nome || b.nome,
+                    ativo: Number(data.ativo ?? b.ativo)
+                });
+                if (data.remover_logo)
+                {
+                    b.logo_path = '';
+                    b.logo_url = '';
+                }
+                else if (data.logo_base64)
+                {
+                    b.logo_path = data.logo_base64;
+                    b.logo_url = data.logo_base64;
+                }
+            }
             SstDemoStore.saveDb(db);
             return { message: 'Base atualizada!', data: b };
         }
